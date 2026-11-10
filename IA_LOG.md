@@ -1,110 +1,189 @@
 # Registro de Uso da Inteligência Artificial — IA_LOG
 
-**Projeto:** Knowledge Base — Smart-Base  
-**Disciplina:** Banco de Dados II  
-**Instituição:** Unifacvest
+**Projeto:** Knowledge Base — Smart-Base (Catálogo de Conhecimento Corporativo)  
+**Disciplina:** Banco de Dados II — Ciência da Computação — Unifacvest  
+**Professor:** Willen Leolatto Carneiro  
+**Trilha de expansão:** Trilha B — Motor de Busca (Typesense)  
+**Desenvolvimento:** individual  
+**Última atualização:** 10/11/2026
 
-## 1. Objetivo
+---
 
-Este documento registra a utilização de ferramentas de Inteligência Artificial como apoio ao desenvolvimento do projeto, conforme solicitado nas diretrizes da disciplina.
+## 1. Objetivo deste registro
 
-A IA foi utilizada como copiloto técnico. As implementações, execuções de comandos, validações e decisões foram acompanhadas pelos integrantes da equipe.
+Atender às seções 4 (O Papel da IA), 5 (Prompts Exemplares) e 6.4 (Auditoria — `IA_LOG.md`) das Diretrizes do Projeto: documentar os prompts utilizados e as adaptações manuais feitas durante o desenvolvimento.
 
-## 2. Atividades realizadas com apoio da IA
+**Como ler este documento:**
 
-### 2.1. Modelagem do banco de dados
+- Os seis prompts da seção 3 são **versões consolidadas e representativas** das solicitações feitas às ferramentas de IA ao longo do projeto, organizadas por área, no formato recomendado pelas Diretrizes (função atribuída à IA, contexto e tarefa). **Não são transcrições literais** de conversas.
+- Depois de cada prompt, a seção **"Adaptações e decisões do aluno"** separa três coisas: o que foi **sugerido pela IA**, o que foi **decidido pelo aluno** e o que está **implementado** no repositório. Só foram registradas decisões que podem ser conferidas nos arquivos e na documentação do projeto.
 
-**Objetivo:** apoiar a elaboração do modelo relacional, identificação das entidades, relacionamentos e restrições de integridade.
+## 2. Ferramentas utilizadas e forma de trabalho
 
-**Atuação da IA:** auxílio na análise da estrutura, relacionamentos muitos-para-muitos, chaves, índices e regras de integridade.
+| Ferramenta | Uso no projeto |
+|---|---|
+| ChatGPT | Análise de requisitos, organização das etapas, preparação das instruções técnicas e revisão dos resultados apresentados. |
+| Claude Code | Inspeção do repositório, implementação de código e documentação, execução de testes (inclusive em contêineres descartáveis) e relatórios de verificação. |
+| Claude e Antigravity | Geração das duas massas de dados fictícios originais que deram origem à base consolidada de 1.000 artigos (seção 6 do README). |
 
-**Adaptação humana:** análise das propostas, definição das regras do projeto e validação do schema SQL.
+**Forma de trabalho adotada pelo aluno (desenvolvimento individual):**
 
-### 2.2. Infraestrutura com Docker
+1. O aluno apresentava a necessidade e definia as regras de cada etapa.
+2. As instruções eram preparadas com apoio do ChatGPT.
+3. O Claude Code inspecionava o projeto e **propunha** as alterações; arquivos só eram criados ou modificados **após autorização explícita** do aluno, etapa por etapa.
+4. Gravações nos bancos reais (PostgreSQL e Typesense) exigiam autorização separada; testes com escrita eram feitos primeiro em contêineres descartáveis.
+5. **Todas as operações Git** (commits, push, branches) foram executadas exclusivamente pelo aluno.
 
-**Objetivo:** configurar os serviços necessários para execução do projeto.
+---
 
-**Atuação da IA:** orientação para configuração do PostgreSQL e Typesense por meio do Docker Compose.
+## 3. Prompts consolidados
 
-**Adaptação humana:** criação e execução dos arquivos de configuração e verificação dos contêineres.
+### PROMPT 1 — INFRAESTRUTURA E DEVOPS
 
-### 2.3. Geração e consolidação de dados fictícios
+> "Atue como um Engenheiro DevOps Sênior. Estou desenvolvendo um projeto chamado Knowledge Base, um catálogo de conhecimento corporativo que utiliza PostgreSQL como banco de dados principal e Typesense como mecanismo de busca.
+> Utilizo Docker para executar os serviços e Node.js para desenvolver a aplicação.
+> Analise a estrutura da infraestrutura e crie ou revise o arquivo docker-compose.yml para orquestrar os serviços necessários, utilizando volumes persistentes, variáveis de ambiente e configurações adequadas.
+> Forneça também orientações para inicializar, verificar e administrar os contêineres, garantindo que a infraestrutura possa ser reproduzida em outro computador."
 
-**Objetivo:** construir uma massa de dados para demonstrar a persistência e a recuperação de informações.
+**Resultado no projeto:** `docker-compose.yml` com `postgres:16` (com verificação de saúde `pg_isready`) e `typesense/typesense:30.2`, volumes persistentes `postgres_data` e `typesense_data`, configuração lida do `.env`; `.env.example` versionado sem credenciais reais; `.nvmrc` e campo `engines` fixando Node.js 22 a 24.
 
-**Atuação da IA:** apoio no planejamento, análise e desenvolvimento dos scripts de comparação e consolidação dos catálogos fictícios.
+#### Adaptações e decisões do aluno
 
-**Adaptação humana:** execução dos scripts, análise dos resultados e validação das quantidades consolidadas.
+- **Decisão do aluno:** escolha da **Trilha B** com **Typesense** (as Diretrizes citam Elasticsearch ou alternativas). A escolha ficou registrada no README e encerra a pendência que constava no modelo lógico.
+- **Decisão do aluno:** não incluir pgAdmin, presente no prompt exemplar das Diretrizes; a administração do banco é feita com `psql` dentro do contêiner.
+- **Decisão do aluno:** um único `.env` para Docker Compose, API e Seeder, com `.env.example` versionado e `.env` protegido pelo `.gitignore`.
+- **Sugestão da IA, aprovada pelo aluno:** declarar a versão do Node.js (`engines` e `.nvmrc`) depois de identificar que o terminal não interativo usava o Node.js 20 do sistema, fora da faixa exigida.
+- **Pendente (registrado no README):** verificação de saúde do serviço Typesense no Compose; o schema é aplicado por comando manual, não automaticamente pelo Compose.
 
-### 2.4. Integração com Typesense
+---
 
-**Objetivo:** implementar a Trilha B de expansão, utilizando um mecanismo externo de busca textual.
+### PROMPT 2 — MODELAGEM DE DADOS
 
-**Atuação da IA:** orientação para configuração do cliente Typesense, criação da coleção, indexação dos artigos e implementação do serviço de pesquisa.
+> "Atue como um Arquiteto de Banco de Dados Sênior. Estou desenvolvendo um catálogo de conhecimento corporativo chamado Knowledge Base, utilizando PostgreSQL 16.
+> Preciso de uma modelagem relacional que permita armazenar artigos, autores, categorias e tags, considerando que um artigo pode possuir vários autores, categorias e tags.
+> Projete um modelo normalizado, com chaves primárias, chaves estrangeiras, restrições de integridade e índices adequados.
+> Crie o schema SQL e a documentação do modelo entidade-relacionamento. Explique as decisões de modelagem e considere a integridade dos relacionamentos."
 
-**Adaptação humana:** configuração do ambiente, execução da sincronização e validação dos documentos indexados.
+**Resultado no projeto:** `database/schema/01_schema.sql` com sete tabelas (`autores`, `categorias`, `tags`, `artigos`, `artigo_autores`, `artigo_categorias`, `artigo_tags`); documentação em `docs/DER.md` e `docs/MODELAGEM_LOGICA.md`.
 
-### 2.5. Desenvolvimento da API
+#### Adaptações e decisões do aluno
 
-**Objetivo:** disponibilizar a pesquisa textual por meio de uma API REST.
+- **Decisão do aluno:** regras de negócio do DER — todo artigo com **ao menos um autor e uma categoria**, tags opcionais, status `rascunho`/`publicado`/`arquivado`, slug único e sem histórico de versões nesta etapa.
+- **Implementação revisada pelo aluno:** como chave estrangeira não garante "ao menos uma associação", foram usados **gatilhos de restrição adiáveis** (`CONSTRAINT TRIGGER ... DEFERRABLE INITIALLY DEFERRED`), conferidos no `COMMIT`.
+- **Decisão do aluno:** unicidade sem diferenciar maiúsculas para e-mail, slug, nome de categoria e de tag, por **índices únicos com `LOWER()`**.
+- **Decisão do aluno:** `criado_em` imutável (gatilho que impede a alteração) e `atualizado_em` mantido por gatilho; `ON DELETE CASCADE` nas associações de artigos e `ON DELETE RESTRICT` para autores, categorias e tags.
+- **Ajuste do aluno sobre a proposta inicial:** a ordem de autoria (`ordem_autoria`), cogitada no DER, **não foi implementada**; o modelo lógico registra que a ordem não é armazenada.
+- **Implementação:** índices em `criado_em`, `status` e nas colunas de chave estrangeira do lado associativo.
 
-**Atuação da IA:** apoio à organização da arquitetura em rotas, controllers e services, além da implementação inicial do endpoint de busca.
+---
 
-**Adaptação humana:** criação e revisão dos arquivos, execução da aplicação e testes das requisições.
+### PROMPT 3 — MASSA DE DADOS E SEEDER
 
-### 2.6. Documentação
+> "Atue como um Engenheiro de Dados Sênior. Estou desenvolvendo um catálogo de conhecimento corporativo utilizando PostgreSQL e Node.js.
+> Preciso demonstrar a eficiência das consultas e da recuperação de informação utilizando uma base com milhares de registros fictícios.
+> Desenvolva uma estratégia de geração automatizada de dados que produza artigos com títulos, resumos, conteúdos, autores, categorias, tags, datas e diferentes estados de publicação.
+> Os dados devem manter coerência com o modelo relacional, respeitar os relacionamentos e permitir a reprodução dos testes.
+> Implemente mecanismos de validação para conferir a quantidade de registros e a integridade dos dados antes da importação."
 
-**Objetivo:** documentar a arquitetura, tecnologias, instruções de execução e funcionalidades.
+**Resultado no projeto:**
 
-**Atuação da IA:** revisão e organização do README e apoio à análise de aderência às diretrizes da disciplina.
+- Base consolidada de **1.000 artigos**, a partir de duas massas geradas com Claude e Antigravity e unificadas pelos scripts de `scripts/consolidacao/` (uso histórico).
+- **4.000 artigos de expansão** gerados por `seed/gerador/gerar_expansao.py` a partir de 200 tópicos técnicos novos, com semente fixa (execuções repetidas produzem arquivos idênticos) e verificador `seed/gerador/verificar_expansao.py`.
+- Massa versionada em `seed/data/` e Seeder `seed/seed.py` executado por `npm run seed`: validação completa antes de acessar o banco, importação em **uma transação** e reexecução **sem duplicar** registros.
 
-**Adaptação humana:** conferência das informações e atualização da documentação conforme o estado real do projeto.
+#### Adaptações e decisões do aluno
 
-### 2.7. Seeder com 1.000 artigos consolidados
+- **Decisão do aluno:** o Seeder foi implementado em **Python** (o prompt cita Node.js); o comando de execução continua sendo `npm run seed`, por meio do lançador `seed/executar.js`.
+- **Decisão do aluno:** exportar a base consolidada do banco `knowledge_base` em vez de reconstruí-la a partir dos bancos originais; a exportação reproduziu os arquivos byte a byte.
+- **Decisão do aluno:** preservar integralmente os 1.000 artigos originais; a expansão fica em **arquivos separados** (`artigos_expansao.jsonl`, `tags_expansao.json`), e os arquivos originais foram conferidos por hash SHA-256 antes e depois.
+- **Decisão do aluno:** exigir conteúdo variado, e não apenas troca de títulos. **Sugestão da IA aprovada:** 20 formatos de artigo por tópico, autores escolhidos pelas áreas em que já publicam e reaproveitamento de categorias e tags existentes.
+- **Medição registrada:** 42% das frases da expansão são exclusivas de um artigo (5,7% na base original), e nenhum par de artigos tem todas as frases em comum. **Limitação:** artigos do mesmo tópico compartilham parte do texto.
+- **Decisão do aluno:** **backup verificado** do banco real (restauração em contêiner descartável idêntica ao original) **antes** de importar a expansão no ambiente de desenvolvimento.
+- **Resultado:** 5.000 artigos, 54 autores, 17 categorias e 695 tags no PostgreSQL; impressão digital dos 1.000 artigos originais igual antes e depois da importação.
 
-**Objetivo:** permitir popular uma instalação limpa com um único comando (`npm run seed`), sem depender dos bancos de preparação usados na consolidação.
+---
 
-**Atuação da IA:** o ChatGPT analisou os requisitos e preparou as instruções; o Claude Code inspecionou as alterações pendentes, criou o script de exportação do banco `knowledge_base` para `seed/data/`, revisou o Seeder em Python (transação única, reexecução sem duplicidade, criação da coleção do Typesense apenas quando inexistente), corrigiu um trecho corrompido do `style.css`, passou a ler host, porta e coleção do Typesense pelo `.env` e atualizou o README.
+### PROMPT 4 — MOTOR DE BUSCA TYPESENSE
 
-**Adaptação humana:** definição das regras da etapa (não alterar o schema, não apagar dados nem coleções, manter os 1.000 artigos existentes), revisão dos resultados e execução exclusiva das operações Git.
+> "Atue como um Engenheiro de Dados especializado em mecanismos de busca. Estou desenvolvendo o Knowledge Base, que utiliza PostgreSQL como banco principal e Typesense como motor de busca textual.
+> Projete e implemente a integração entre os dois serviços, permitindo indexar os artigos armazenados no PostgreSQL e realizar pesquisas textuais rápidas.
+> Considere campos como título, resumo, conteúdo, autores, categorias e status.
+> Implemente mecanismos de sincronização, verificação de consistência e recuperação de documentos divergentes.
+> A solução deve preservar o PostgreSQL como fonte principal dos dados e permitir reconstruir o índice do Typesense quando necessário."
 
-**Validação:** a exportação reproduziu byte a byte a massa versionada; o Seeder foi testado em contêineres descartáveis (banco vazio, falha no PostgreSQL, falha no Typesense e reexecução) e no ambiente real, sem inserir duplicatas.
+**Resultado no projeto:** coleção `artigos` com título, resumo, conteúdo, autores, categorias, tags, status e data de criação; busca com pesos 5, 3 e 1 (título, resumo e conteúdo); módulo `src/services/indexacaoTypesense.js` e ferramenta `npm run sync:typesense` (sincronização completa, reindexação por `--ids` e verificação somente leitura por `--somente-verificar`).
 
-### 2.8. Expansão para 5.000 artigos
+#### Adaptações e decisões do aluno
 
-**Objetivo:** acrescentar 4.000 artigos fictícios à base consolidada, preservando integralmente os 1.000 artigos originais.
+- **Decisão do aluno:** o **PostgreSQL é a fonte principal**; falhas no Typesense nunca desfazem dados do banco, e a coleção nunca é apagada nem recriada (registrado em `docs/DECISOES.md`, D-002).
+- **Problema encontrado e analisado:** a verificação de consistência identificou 2 documentos (artigos 221 e 1447) com um caractere acentuado perdido no Typesense, embora corretos no PostgreSQL e nos arquivos de origem. A IA levantou uma hipótese (divisão do corpo da requisição no meio de um caractere UTF-8); **a reprodução em ambiente descartável não confirmou a hipótese**, e a causa foi registrada como não comprovada.
+- **Sugestão da IA, aprovada pelo aluno:** enviar os documentos com caracteres não ASCII escapados e **verificar campo a campo** depois de cada importação, reenviando os divergentes.
+- **Decisão do aluno:** autorizar, separadamente, a reindexação **apenas** dos artigos 221 e 1447 no ambiente real. Resultado: 5.000 documentos verificados, 0 divergências.
+- **Decisão do aluno:** a busca retorna todos os status por padrão, com filtro opcional `status`; os relacionados consideram apenas artigos publicados (D-001).
 
-**Atuação da IA:** o ChatGPT organizou as etapas (análise, geração, integração e importação) e as instruções. O Claude Code analisou a base, propôs o plano, escreveu 200 tópicos técnicos novos e o gerador `seed/gerador/gerar_expansao.py` (20 formatos de artigo por tópico, semente fixa, autores escolhidos pelas áreas em que já publicam, reaproveitamento de categorias e tags), criou o verificador `verificar_expansao.py`, ajustou o Seeder para ler base e expansão e atualizou a documentação.
+---
 
-**Adaptação humana:** definição das regras (não alterar os 1.000 originais nem o schema, arquivos de expansão separados, conteúdo variado, autorização prévia para cada alteração e para gravações no ambiente real), aprovação de cada etapa e execução exclusiva das operações Git.
+### PROMPT 5 — API BACKEND
 
-**Validação:**
+> "Atue como um Desenvolvedor Backend Sênior especializado em Node.js e Express.
+> Estou desenvolvendo uma API REST para o Knowledge Base, um catálogo de conhecimento corporativo que utiliza PostgreSQL e Typesense.
+> Implemente rotas para pesquisar artigos, consultar registros individuais, recuperar artigos relacionados e cadastrar novos artigos.
+> Considere validação de parâmetros, tratamento de erros, integridade referencial, transações no PostgreSQL e sincronização com o Typesense.
+> Mantenha a arquitetura organizada em rotas, controllers e services, seguindo boas práticas de desenvolvimento."
 
-- Hashes SHA-256 dos quatro arquivos da base e do schema idênticos antes e depois.
-- Duas execuções do gerador produziram arquivos idênticos.
-- Verificação sem erros: títulos, slugs, resumos e conteúdos únicos; todos os artigos com autor e categoria; nenhuma tag nova duplicando tag da base.
-- Diversidade medida por reaproveitamento de frases: 42% das frases são exclusivas de um artigo (5,7% na base original), e nenhum par de artigos tem todas as frases em comum (1.107 pares na base original).
-- Teste em contêineres descartáveis: 5.000 artigos, 54 autores, 17 categorias e 695 tags no PostgreSQL; 5.000 documentos no Typesense; reexecução sem duplicação; impressão digital dos 1.000 artigos originais igual antes e depois da expansão.
+**Resultado no projeto:** `GET /api/busca`, `GET /api/busca/:id/relacionados`, `GET /api/artigos/:id` e `POST /api/artigos`, organizados em `src/routes`, `src/controllers` e `src/services`.
 
-**Limitação registrada:** os artigos da expansão são compostos a partir de blocos de texto escritos por tópico; artigos do mesmo tópico compartilham parte das frases, embora em proporção menor que a base original.
+#### Adaptações e decisões do aluno
 
-## 3. Correções e adaptações técnicas
+- **Correções aprovadas pelo aluno após auditoria:** `pagina=1.5` gerava erro 500 e passou a responder 400; `limite` inválido deixou de ser trocado silenciosamente; relacionados de artigo inexistente passaram a responder 404; `express.json()` foi registrado antes das rotas.
+- **Decisão do aluno:** implementar o cadastro (`POST /api/artigos`) para atender ao item "criação estruturada de registros" das Diretrizes, **sem** autenticação nem CRUD completo.
+- **Decisões do aluno sobre o cadastro:** autores localizados por e-mail e categorias por nome, **sem criação automática**; tags inexistentes criadas automaticamente; slug gerado a partir do título; gravação em **uma transação** com `ROLLBACK` em qualquer erro; indexação no Typesense **somente depois do `COMMIT`**, sem desfazer o cadastro se o Typesense falhar (resposta 201 com indexação pendente).
+- **Decisão do aluno:** HTTP **422** para autor ou categoria inexistente, documentado no README.
+- **Limitação registrada:** JSON malformado responde 400 com a página de erro padrão do Express (HTML).
 
-Durante o desenvolvimento, foram identificadas situações que exigiram ajustes:
+---
 
-- Conversão de valores numéricos retornados pelo PostgreSQL para o formato aceito pelo Typesense.
-- Correção da importação dos documentos para evitar falhas durante a indexação.
-- Ajustes na configuração das conexões entre os serviços.
-- Validação dos parâmetros de pesquisa e paginação na API.
+### PROMPT 6 — TESTES E CONSISTÊNCIA
 
-As correções foram testadas no ambiente de desenvolvimento.
+> "Atue como um Engenheiro de Qualidade de Software especializado em aplicações backend e bancos de dados.
+> Analise o projeto Knowledge Base, que utiliza Node.js, PostgreSQL e Typesense.
+> Desenvolva testes para verificar a integridade dos dados, o funcionamento das rotas da API, a persistência das operações e a consistência entre o banco relacional e o mecanismo de busca.
+> Utilize ambientes descartáveis para testes destrutivos, preservando os dados existentes no ambiente real.
+> Apresente os resultados dos testes, identificando falhas, divergências e possíveis correções."
 
-## 4. Responsabilidade dos integrantes
+**Resultado no projeto:** testes executados durante o desenvolvimento, com resultados registrados no README (seções 8.6 e 8.7) e em `docs/DECISOES.md`.
 
-A Inteligência Artificial foi utilizada como ferramenta de apoio, não como substituta do desenvolvimento e da compreensão técnica.
+#### Adaptações e decisões do aluno
 
-Os integrantes são responsáveis por revisar as sugestões, executar os procedimentos, compreender as implementações e validar os resultados.
+- **Decisão do aluno:** testes que gravam dados foram executados **somente em contêineres descartáveis** (PostgreSQL e Typesense temporários, em portas diferentes), removidos ao final; nos serviços reais, apenas consultas de leitura, salvo autorizações específicas.
+- **Validação da preservação dos dados reais:** impressões digitais do PostgreSQL (artigos e vínculos) e do Typesense (exportação completa) comparadas antes e depois dos testes.
+- **Cenários cobertos:** Seeder (códigos de saída 0, 1 e 2, reexecução sem duplicação, falha no PostgreSQL e no Typesense); filtros e paginação da busca, comparando API, Typesense e PostgreSQL; relacionados apenas publicados; cadastro (válido, várias tags, autor ou categoria inexistente, corpo inválido, slug duplicado, falha no PostgreSQL com `ROLLBACK`, Typesense indisponível após o `COMMIT`); verificação e correção de divergências no índice.
+- **Registro honesto de resultados:** a tentativa de reproduzir a perda de acentos não reproduziu o problema; isso foi documentado como limitação, sem afirmar uma causa não comprovada.
+- **Os testes não ficaram versionados como suíte automatizada** no repositório: foram executados por scripts temporários durante as etapas, e seus resultados estão documentados.
 
-## 5. Observação
+---
 
-Este registro apresenta as atividades realizadas com apoio da IA de forma resumida. Os prompts e as decisões específicas poderão ser complementados durante as próximas etapas do desenvolvimento.
+## 4. Correções e adaptações técnicas relevantes
+
+| Situação encontrada | Tratamento |
+|---|---|
+| Trecho de comando colado por engano no fim de `public/css/style.css` | Trecho corrigido, restaurando o conteúdo versionado |
+| Endereço do Typesense fixo no código | Passou a ser lido do `.env` (`TYPESENSE_HOST`, `TYPESENSE_PORT`, `TYPESENSE_COLLECTION`) |
+| Sincronizador encerrava com sucesso mesmo com documentos rejeitados | Passou a encerrar com erro e, depois, a verificar a consistência |
+| Node.js 20 do sistema usado em terminais não interativos | `engines`, `.nvmrc`; o Seeder repassa ao sincronizador o mesmo Node.js que o iniciou e avisa versões fora de 22 a 24 |
+| Validação de paginação e de status na busca | Respostas 400 para valores inválidos; filtro de status validado por lista fechada |
+| 2 documentos com acento perdido no Typesense | Detectados pela verificação e reindexados com autorização; 0 divergências depois |
+
+## 5. Responsabilidade e declaração de trabalho individual
+
+O projeto foi desenvolvido **individualmente**. O histórico do Git contém commits de um único autor, e não há participação de outra pessoa a declarar.
+
+A Inteligência Artificial foi utilizada como copiloto técnico, e não como substituta do entendimento do projeto. Cabe ao aluno:
+
+- definir os requisitos e as regras de cada etapa;
+- revisar e autorizar cada alteração proposta;
+- decidir sobre gravações nos ambientes reais;
+- executar todas as operações de versionamento;
+- validar os resultados apresentados.
+
+As decisões de comportamento do sistema estão registradas em `docs/DECISOES.md`.

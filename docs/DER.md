@@ -2,14 +2,14 @@
 
 **Projeto:** Knowledge Base  
 **Disciplina:** Banco de Dados II  
-**Versão:** 1.0  
-**Status:** Modelagem conceitual definida
+**Versão:** 1.1  
+**Status:** Modelagem implementada em `database/schema/01_schema.sql`
 
 ## 1. Objetivo
 
 Definir as entidades, atributos e relacionamentos necessários para armazenar, organizar e recuperar artigos.
 
-A modelagem considera a utilização de PostgreSQL como banco relacional principal e um mecanismo externo especializado em busca textual, conforme a Trilha 2 do projeto.
+A modelagem considera a utilização de PostgreSQL como banco relacional principal e um mecanismo externo especializado em busca textual, conforme a Trilha B (Motor de Busca) das diretrizes. A ferramenta escolhida foi o Typesense.
 
 ## 2. Regras de negócio
 
@@ -84,7 +84,8 @@ Relaciona artigos aos seus autores.
 |---|---|
 | artigo_id | Referência ao artigo |
 | autor_id | Referência ao autor |
-| ordem_autoria | Ordem de apresentação dos autores |
+
+A ordem de apresentação dos autores (`ordem_autoria`), considerada no planejamento inicial, não foi implementada: a ordem não é armazenada, e as consultas apresentam os autores em ordem alfabética (ver `MODELAGEM_LOGICA.md`, seção 2.5).
 
 ### 4.2. ARTIGO_CATEGORIAS
 
@@ -131,8 +132,8 @@ erDiagram
         text resumo
         text conteudo
         varchar status
-        timestamp criado_em
-        timestamp atualizado_em
+        timestamptz criado_em
+        timestamptz atualizado_em
     }
 
     CATEGORIAS {
@@ -149,7 +150,6 @@ erDiagram
     ARTIGO_AUTORES {
         bigint artigo_id PK, FK
         bigint autor_id PK, FK
-        integer ordem_autoria
     }
 
     ARTIGO_CATEGORIAS {
@@ -181,9 +181,9 @@ As referências serão implementadas por meio de chaves estrangeiras.
 
 **Regra importante:** uma chave estrangeira garante que o autor ou a categoria relacionados existam, mas não garante sozinha que todo artigo tenha pelo menos um autor e uma categoria.
 
-Essa regra deverá ser garantida durante a operação de cadastro, preferencialmente com transação no banco e validação no backend.
+Essa regra é garantida no próprio PostgreSQL por gatilhos de restrição adiáveis (`CONSTRAINT TRIGGER ... DEFERRABLE INITIALLY DEFERRED`), verificados ao final da transação. O cadastro pela API (`POST /api/artigos`) e o Seeder gravam o artigo e suas associações na mesma transação, e a API também valida os dados antes de enviá-los ao banco.
 
-O slug deverá possuir uma restrição de unicidade.
+O slug possui restrição de unicidade sem diferenciar maiúsculas (índice único sobre `LOWER(slug)`).
 
 ## 8. Status dos artigos
 
@@ -199,7 +199,7 @@ Um artigo arquivado poderá voltar ao estado publicado.
 
 - Histórico de versões dos artigos.
 - Controle avançado de permissões.
-- Interface gráfica.
+- Interface gráfica como requisito (foi criada apenas uma interface web complementar de demonstração).
 - Gerenciamento de múltiplas organizações.
 
 Essas funcionalidades poderão ser consideradas em futuras evoluções, mas não fazem parte da modelagem inicial.
@@ -211,10 +211,10 @@ Essas funcionalidades poderão ser consideradas em futuras evoluções, mas não
 - [x] Definir regras de negócio.
 - [x] Definir status de publicação.
 - [x] Definir utilização de slug.
-- [ ] Revisar os atributos e tipos de dados.
-- [ ] Definir o schema físico do PostgreSQL.
-- [ ] Criar o arquivo SQL de implementação.
-- [ ] Implementar e testar as restrições de integridade.
+- [x] Revisar os atributos e tipos de dados.
+- [x] Definir o schema físico do PostgreSQL.
+- [x] Criar o arquivo SQL de implementação (`database/schema/01_schema.sql`).
+- [x] Implementar e testar as restrições de integridade.
 
 ## 11. Histórico de alterações
 
@@ -222,3 +222,4 @@ Essas funcionalidades poderão ser consideradas em futuras evoluções, mas não
 |---|---|
 | 0.1 | Planejamento inicial da modelagem. |
 | 1.0 | Definição das entidades, relacionamentos e regras de negócio. |
+| 1.1 | Alinhamento com o schema implementado: remoção de `ordem_autoria`, datas `timestamptz`, regra de autor e categoria obrigatórios por gatilhos adiáveis, Trilha B com Typesense. |

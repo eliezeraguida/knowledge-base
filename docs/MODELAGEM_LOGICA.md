@@ -6,9 +6,9 @@ Este documento descreve a modelagem lógica do banco de dados do projeto Knowled
 
 O sistema permitirá cadastrar, organizar e recuperar artigos, tutoriais e soluções por meio de autores, categorias e tags.
 
-O banco de dados será implementado em PostgreSQL 16.
+O banco de dados está implementado em PostgreSQL 16, no arquivo `database/schema/01_schema.sql`.
 
-A modelagem será desenvolvida de forma incremental, permitindo ajustes conforme a implementação e os testes.
+A modelagem foi desenvolvida de forma incremental; este documento foi revisado para corresponder ao schema implementado (ver seção 14).
 
 ## 2. Entidades e tabelas
 
@@ -34,7 +34,7 @@ Armazena os conteúdos publicados ou em preparação.
 | id | BIGINT | PK, geração automática |
 | titulo | VARCHAR(200) | Obrigatório |
 | slug | VARCHAR(220) | Obrigatório, único |
-| resumo | TEXT | Obrigatório |
+| resumo | TEXT | Opcional no banco; exigido pela API (`POST /api/artigos`) e pelo Seeder, e necessário à indexação no Typesense |
 | conteudo | TEXT | Obrigatório |
 | status | VARCHAR(20) | Obrigatório, padrão `rascunho` |
 | criado_em | TIMESTAMPTZ | Obrigatório, padrão data atual, imutável após criação |
@@ -163,12 +163,12 @@ Os seguintes campos deverão ser únicos, independentemente de letras maiúscula
 
 O nome do autor poderá se repetir.
 
-A garantia será implementada em duas camadas:
+A garantia está implementada em duas camadas:
 
-1. O Node.js normalizará os valores antes de armazená-los.
-2. O PostgreSQL garantirá a unicidade por meio de índices únicos baseados em `LOWER()`.
+1. O PostgreSQL garante a unicidade por meio de índices únicos baseados em `LOWER()` (`uq_autores_email`, `uq_artigos_slug`, `uq_categorias_nome`, `uq_tags_nome`).
+2. A API e o Seeder localizam autores, categorias e tags sem diferenciar maiúsculas; a API gera o slug sem acentos e em minúsculas e reaproveita tags existentes com outra grafia.
 
-A normalização no backend melhora a consistência dos dados, enquanto o PostgreSQL protege a integridade mesmo em operações realizadas diretamente no banco.
+O PostgreSQL protege a integridade mesmo em operações realizadas diretamente no banco.
 
 ## 7. Datas e atualização automática
 
@@ -203,12 +203,12 @@ A implementação deverá considerar também exclusões e alterações nas tabel
 
 A validação será dividida entre duas camadas.
 
-### Node.js
+### Aplicação (API em Node.js e Seeder em Python)
 
 Responsável por:
 
-- Validar os dados recebidos.
-- Normalizar e-mails, slugs, categorias e tags.
+- Validar os dados recebidos (campos obrigatórios, tamanhos e status permitidos).
+- Localizar autores, categorias e tags sem diferenciar maiúsculas e gerar o slug.
 - Apresentar mensagens de erro compreensíveis.
 - Impedir operações inválidas antes de enviá-las ao banco.
 
@@ -226,34 +226,36 @@ Responsável por:
 
 ## 10. Índices
 
-As chaves primárias e restrições de unicidade já criarão índices automaticamente.
+As chaves primárias criam índices automaticamente, e a unicidade sem diferenciar maiúsculas usa os índices únicos sobre `LOWER()` da seção 6.
 
-Também será criado um índice para `ARTIGOS.criado_em`, considerando consultas e ordenações por data de criação.
+Índices adicionais implementados:
 
-As chaves estrangeiras não criam automaticamente índices no lado que referencia os registros.
+| Índice | Finalidade |
+|---|---|
+| `idx_artigos_criado_em` | Consultas e ordenações por data de criação |
+| `idx_artigos_status` | Filtros por status (por exemplo, relacionados somente publicados) |
+| `idx_artigo_autores_autor_id` | Chave estrangeira no lado associativo |
+| `idx_artigo_categorias_categoria_id` | Chave estrangeira no lado associativo |
+| `idx_artigo_tags_tag_id` | Chave estrangeira no lado associativo |
 
-A necessidade de índices adicionais será avaliada conforme as consultas implementadas e os testes.
-
-Não serão criados índices duplicados para colunas que já possuam índices adequados.
+As chaves primárias compostas das tabelas associativas já atendem às consultas pela primeira coluna (`artigo_id`), por isso não há índices duplicados para ela.
 
 ## 11. Busca textual
 
 O PostgreSQL será responsável pela persistência e integridade dos dados.
 
-A recuperação de informação será complementada por um motor externo de busca textual, conforme a Trilha 2 do projeto.
+A recuperação de informação é complementada por um motor externo de busca textual, conforme a Trilha B (Motor de Busca) das diretrizes. A ferramenta escolhida foi o **Typesense**, integrado ao backend Node.js.
 
-A ferramenta escolhida será integrada ao backend Node.js.
+Fluxo implementado:
 
-O fluxo esperado será:
+1. O artigo é cadastrado (pela API ou pelo Seeder).
+2. O conteúdo é armazenado no PostgreSQL, que é a fonte principal dos dados.
+3. Depois da confirmação da transação, o backend envia o documento ao Typesense (`src/services/indexacaoTypesense.js`) e confere a consistência.
+4. O usuário realiza uma pesquisa textual (`GET /api/busca`).
+5. O Typesense retorna os resultados por relevância.
+6. Os dados completos de um artigo são consultados no PostgreSQL (`GET /api/artigos/:id`).
 
-1. O artigo é cadastrado.
-2. O conteúdo é armazenado no PostgreSQL.
-3. O backend envia os dados necessários ao motor de busca.
-4. O usuário realiza uma pesquisa textual.
-5. O motor retorna os resultados encontrados.
-6. O backend disponibiliza os artigos correspondentes.
-
-A escolha definitiva entre Typesense e Elasticsearch será registrada separadamente.
+As decisões sobre filtros de status e sobre a indexação estão em `docs/DECISOES.md` (D-001 e D-002).
 
 ## 12. Fora do escopo inicial
 
@@ -265,19 +267,17 @@ Não fazem parte do MVP:
 - Implementação simultânea de Typesense e Elasticsearch.
 - Recursos adicionais de busca que não sejam necessários à demonstração da recuperação de informação.
 
-## 13. Pendências antes do schema.sql
+## 13. Pendências definidas antes do schema (resolvidas)
 
-Antes da implementação definitiva do SQL, ainda será necessário:
-
-1. Definir a implementação técnica da proteção de `criado_em`, mantendo sua imutabilidade no PostgreSQL.
-2. Avaliar índices nas colunas que são chaves estrangeiras.
-3. Detalhar os eventos dos triggers de restrição e validar o comportamento com exclusões em cascata.
-4. Definir a ferramenta de busca textual da Trilha 2.
+| Pendência | Como foi resolvida no schema |
+|---|---|
+| Proteção de `criado_em` | Gatilho `trg_artigos_proteger_criado_em` (`BEFORE UPDATE`) rejeita alterações da data |
+| Índices nas chaves estrangeiras | Índices no lado associativo (seção 10) |
+| Gatilhos de restrição e exclusões em cascata | `trg_validar_artigo_autores`, `trg_validar_remocao_autor`, `trg_validar_artigo_categorias` e `trg_validar_remocao_categoria`, adiáveis; ignoram artigos que deixaram de existir |
+| Ferramenta de busca textual | Typesense (Trilha B) |
 
 ## 14. Histórico de decisões
 
 Este documento registra as decisões de modelagem lógica aprovadas durante o desenvolvimento do projeto.
 
-A estrutura poderá ser atualizada conforme a implementação, os testes e as necessidades identificadas.
-
-As alterações deverão ser documentadas para manter a coerência entre a modelagem, o banco implementado e o backend.
+Revisão de 10/11/2026: alinhamento com o schema implementado — `resumo` opcional no banco, índices efetivamente criados, pendências resolvidas, Typesense como ferramenta da Trilha B e validação feita pela API e pelo Seeder.

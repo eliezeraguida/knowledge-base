@@ -6,7 +6,8 @@ Sistema de gerenciamento e recuperação de informações por meio de artigos e 
 **Curso:** Ciência da Computação — Unifacvest  
 **Professor:** Willen Leolatto Carneiro  
 **Prazo de entrega:** 10/11/2026  
-**Status:** Em desenvolvimento
+**Desenvolvimento:** individual  
+**Status:** MVP funcional — 5.000 artigos, busca no Typesense e cadastro pela API
 
 ---
 
@@ -31,11 +32,14 @@ O sistema contempla:
 - Organização de artigos por categorias.
 - Classificação de artigos por tags.
 - Integridade dos relacionamentos.
+- Cadastro estruturado de artigos pela API (`POST /api/artigos`), com transação no PostgreSQL e indexação no Typesense.
 - Pesquisa textual nos conteúdos.
 - Recuperação de resultados conforme a relevância.
+- Filtro opcional por status (`publicado`, `rascunho`, `arquivado`).
 - Consulta individual de artigos.
 - Identificação de artigos relacionados por categorias e tags.
 - Paginação dos resultados.
+- Sincronização e verificação de consistência entre PostgreSQL e Typesense.
 - Interface web para demonstrar as funcionalidades.
 
 O foco acadêmico principal continua sendo o backend, a persistência dos dados e a recuperação da informação.
@@ -150,6 +154,14 @@ O PostgreSQL permanece como fonte principal dos dados. O índice do Typesense é
 5. O frontend apresenta o conteúdo completo em uma janela de detalhes.
 6. A aplicação solicita os artigos relacionados ao artigo selecionado.
 
+### Fluxo de cadastro de um artigo
+
+1. O cliente (por exemplo, o Postman) envia `POST /api/artigos` com o artigo em JSON.
+2. O controller valida o corpo.
+3. O serviço grava artigo, tags novas e relacionamentos em uma única transação no PostgreSQL.
+4. Depois do `COMMIT`, o artigo é indexado no Typesense.
+5. A API responde 201 com o artigo completo (detalhes na seção 8.4).
+
 ### Recuperação de artigos relacionados
 
 A identificação de artigos relacionados utiliza os relacionamentos armazenados no PostgreSQL.
@@ -159,7 +171,7 @@ O critério atual considera:
 - Categorias em comum: 2 pontos.
 - Tags em comum: 1 ponto.
 
-Os artigos são ordenados pela pontuação de relevância, com limite de até 10 resultados.
+Os artigos são ordenados pela pontuação de relevância, com limite de até 10 resultados. Somente artigos publicados entram como relacionados (decisão D-001).
 
 Essa funcionalidade utiliza os relacionamentos existentes no banco de dados, sem depender de similaridade semântica ou inteligência artificial.
 
@@ -196,7 +208,7 @@ O banco contempla:
 - Proteção da data de criação.
 - Regras de associação entre artigos, autores e categorias.
 
-O diagrama entidade-relacionamento e a documentação da modelagem estão disponíveis na pasta `docs`.
+O diagrama entidade-relacionamento e a documentação da modelagem estão disponíveis na pasta `docs` (`DER.md` e `MODELAGEM_LOGICA.md`). As decisões de comportamento do sistema estão em `docs/DECISOES.md`.
 
 ## 6. Massa de dados fictícios
 
@@ -267,9 +279,11 @@ Ele:
 1. Lê a base e a expansão e valida os 5.000 artigos em conjunto (campos obrigatórios, tamanhos, status, datas, duplicidades e referências) antes de acessar o banco.
 2. Importa autores, categorias, tags, artigos e vínculos em **uma única transação**. As regras do schema "artigo com pelo menos um autor e uma categoria" são conferidas no `COMMIT`; se algo falhar, nada é gravado.
 3. É **idempotente**: registros já existentes (mesmo e-mail, nome ou slug) são ignorados e nunca atualizados. Reexecutar não duplica dados.
-4. Só depois de a importação ser confirmada, verifica a coleção do Typesense: **cria apenas se não existir** (nunca apaga nem recria) e sincroniza os documentos com `upsert`, reutilizando `src/services/sincronizarTypesense.js`.
+4. Só depois de a importação ser confirmada, verifica a coleção do Typesense: **cria apenas se não existir** (nunca apaga nem recria) e sincroniza os documentos com `upsert`, reutilizando `src/services/sincronizarTypesense.js` (seção 7). Ao final, os documentos indexados são comparados campo a campo com o PostgreSQL.
 
-Códigos de saída: `0` sucesso; `1` erro de validação ou de PostgreSQL (o Typesense não é acionado); `2` PostgreSQL importado, mas falha no Typesense (os dados importados são preservados; basta rodar `npm run seed` novamente).
+O sincronizador é executado com o **mesmo Node.js que iniciou `npm run seed`** (repassado por `seed/executar.js`). Se a versão estiver fora da faixa 22 a 24, o Seeder exibe um aviso; use `nvm use` antes.
+
+Códigos de saída: `0` sucesso; `1` erro de validação ou de PostgreSQL (o Typesense não é acionado); `2` PostgreSQL importado, mas falha ou divergência no Typesense (os dados importados são preservados; basta rodar `npm run seed` ou `npm run sync:typesense` novamente).
 
 O Seeder não altera o schema, não cria tabelas e não apaga bancos, dados ou coleções.
 
@@ -307,13 +321,40 @@ A consulta utiliza os campos `titulo`, `resumo` e `conteudo`, com pesos de relev
 
 Isso significa que uma correspondência no título recebe prioridade maior do que uma correspondência apenas no conteúdo.
 
-### Estado da indexação
+### Indexação e consistência
 
-A carga inicial de 1.000 artigos foi executada com sucesso no ambiente de desenvolvimento (1.000 documentos, 0 falhas).
+A indexação está concentrada em `src/services/indexacaoTypesense.js` (decisão [D-002](docs/DECISOES.md#d-002--indexação-centralizada-e-consistência-entre-postgresql-e-typesense)). O PostgreSQL é a fonte principal: o módulo apenas lê o banco e nunca desfaz nada nele.
 
-Com a expansão, o Seeder sincroniza os 5.000 artigos. Em ambiente descartável, a sincronização resultou em 5.000 documentos na coleção, igual ao total do PostgreSQL. A coleção existente é preservada: os documentos são enviados com `upsert`, sem apagar nem recriar a coleção.
+- Os documentos são montados a partir do PostgreSQL e enviados ao Typesense em lotes de 250, com `upsert` (cria ou substitui pelo `id`). A coleção nunca é apagada nem recriada.
+- O JSON enviado tem os caracteres não ASCII escapados (por exemplo, `á` vira `\u00e1`), de modo que o corpo da requisição contém apenas bytes ASCII. O Typesense armazena o texto original, com acentos.
+- Após cada importação, os documentos são comparados campo a campo com o PostgreSQL; os que falharem ou divergirem são reenviados uma vez, individualmente, e verificados de novo.
+- Documentos no Typesense sem artigo correspondente são apenas informados, nunca apagados.
 
-A sincronização automática do índice após futuras alterações nos artigos permanece como etapa de desenvolvimento.
+Ferramenta de linha de comando:
+
+```bash
+npm run sync:typesense
+```
+
+```bash
+npm run sync:typesense -- --somente-verificar
+```
+
+```bash
+npm run sync:typesense -- --ids 221,1447
+```
+
+| Comando | O que faz | Grava no Typesense? |
+|---|---|---|
+| `npm run sync:typesense` | Sincroniza todos os artigos e verifica | Sim |
+| `... -- --ids 221,1447` | Reindexa somente os artigos informados e verifica | Sim, apenas esses |
+| `... -- --somente-verificar` | Compara PostgreSQL e Typesense e lista divergências | Não |
+
+Código de saída: `0` quando o Typesense está consistente com o PostgreSQL; `1` em falha de importação, divergência ou erro de conexão.
+
+**Situação atual (10/11/2026):** a verificação havia encontrado 2 documentos divergentes (artigos 221 e 1447, com um caractere acentuado perdido no campo `conteudo` durante uma carga anterior). Os dois foram reindexados com `--ids 221,1447`, e a verificação seguinte resultou em 5.000 documentos verificados, 0 ausentes e 0 divergentes. Ver D-002.
+
+A sincronização automática do índice após alterações nos artigos pela API será feita pelo mesmo módulo (`indexarArtigos`), quando o cadastro for implementado.
 
 ## 8. API REST
 
@@ -329,13 +370,16 @@ A aplicação disponibiliza endpoints para pesquisa, consulta individual e recup
 
 | Parâmetro | Obrigatório | Descrição |
 |---|---|---|
-| `q` | Sim | Termo da pesquisa |
+| `q` | Sim | Termo da pesquisa. `*` retorna todos os documentos (útil para demonstração) |
+| `status` | Não | Filtra por `publicado`, `rascunho` ou `arquivado`. Sem o parâmetro, a busca considera **todos os status** |
 | `pagina` | Não | Número da página. Padrão: 1 |
 | `limite` | Não | Resultados por página. Padrão: 10. Máximo: 50 |
 
+O valor de `status` não diferencia maiúsculas de minúsculas e ignora espaços nas pontas (`PUBLICADO` equivale a `publicado`). Informado vazio (`status=`), equivale a não filtrar. A regra está registrada na decisão [D-001](docs/DECISOES.md#d-001--status-dos-artigos-nas-buscas-da-api).
+
 **Exemplos:**
 
-Pesquisa simples:
+Pesquisa simples (todos os status):
 
 `GET http://localhost:3000/api/busca?q=refatoração`
 
@@ -343,19 +387,49 @@ Pesquisa com paginação:
 
 `GET http://localhost:3000/api/busca?q=refatoração&pagina=2&limite=5`
 
+Pesquisa somente em rascunhos:
+
+`GET http://localhost:3000/api/busca?q=docker&status=rascunho`
+
+Todos os documentos de um status (demonstração com `q=*`):
+
+`GET http://localhost:3000/api/busca?q=*&status=arquivado`
+
 **Exemplo de resposta:**
 
 ```json
 {
-  "termo": "refatoração",
-  "total": 23,
+  "termo": "docker",
+  "status": "rascunho",
+  "total": 29,
   "pagina": 1,
   "limite": 10,
   "resultados": []
 }
 ```
 
-O campo `resultados` contém os artigos encontrados. O exemplo apresenta apenas a estrutura resumida da resposta.
+O campo `status` da resposta mostra o filtro aplicado (`null` quando a busca considera todos os status). O campo `resultados` contém os artigos encontrados; o exemplo apresenta apenas a estrutura resumida da resposta.
+
+Contagens conferidas em 10/11/2026 (API, Typesense e PostgreSQL iguais):
+
+| Consulta | Todos | `publicado` | `rascunho` | `arquivado` |
+|---|---:|---:|---:|---:|
+| `q=*` | 5.000 | 3.567 | 807 | 626 |
+| `q=docker` | 173 | 124 | 29 | 20 |
+
+**Respostas:**
+
+| Situação | Status HTTP |
+|---|---|
+| Pesquisa válida | 200 |
+| `q` ausente ou vazio | 400 |
+| `pagina` que não seja inteiro maior ou igual a 1 (ex.: `0`, `1.5`, `abc`) | 400 |
+| `limite` que não seja inteiro entre 1 e 50 (ex.: `0`, `51`, `2.5`, `xyz`) | 400 |
+| `status` fora de `publicado`, `rascunho` e `arquivado` (ex.: `invalido`, `publicados`) | 400 |
+| Parâmetro repetido (ex.: `status=publicado&status=rascunho`) | 400 |
+| Falha ao consultar o Typesense | 500 |
+
+Quando `pagina` ou `limite` não são informados, são usados os padrões 1 e 10.
 
 ### 8.2. Consulta individual de artigo
 
@@ -384,6 +458,8 @@ A resposta inclui:
 
 A consulta utiliza o PostgreSQL como fonte dos dados.
 
+**Respostas:** 200 com o artigo; 400 para identificador inválido (não inteiro ou menor que 1); 404 para artigo inexistente.
+
 ### 8.3. Artigos relacionados
 
 **Endpoint:**
@@ -400,14 +476,125 @@ A classificação utiliza categorias e tags em comum, considerando os pesos defi
 
 O endpoint retorna até 10 artigos, ordenados conforme a pontuação de relevância.
 
-### 8.4. Validações implementadas
+**Somente artigos publicados são retornados como relacionados** (decisão [D-001](docs/DECISOES.md#d-001--status-dos-artigos-nas-buscas-da-api)). O artigo de origem pode ter qualquer status. Cada item traz `id`, `titulo`, `resumo`, `status` e `relevancia`, o que permite conferir o filtro no Postman. Como rascunhos e arquivados não entram, alguns artigos podem ter menos de 10 relacionados.
+
+**Respostas:** 200 com a lista (que pode estar vazia se não houver categorias ou tags em comum); 400 para identificador inválido; 404 quando o artigo de origem não existe.
+
+### 8.4. Cadastro de artigo
+
+**Endpoint:**
+
+`POST /api/artigos` — corpo JSON (`Content-Type: application/json`).
+
+| Campo | Obrigatório | Regras |
+|---|---|---|
+| `titulo` | Sim | Texto não vazio, até 200 caracteres. Gera o `slug` (sem acentos, minúsculo, com hífens) |
+| `resumo` | Sim | Texto não vazio |
+| `conteudo` | Sim | Texto não vazio |
+| `status` | Não | `publicado`, `rascunho` ou `arquivado` (sem diferenciar maiúsculas). Padrão: `rascunho` |
+| `autores` | Sim | Lista de **e-mails** de autores já cadastrados (ao menos 1, até 20) |
+| `categorias` | Sim | Lista de **nomes** de categorias já cadastradas (ao menos 1, até 20) |
+| `tags` | Não | Lista de nomes (até 50 caracteres cada, até 20). Tags inexistentes são **criadas automaticamente**; existentes são reaproveitadas sem diferenciar maiúsculas |
+
+Autores e categorias são localizados sem diferenciar maiúsculas e **nunca são criados** pela API. Itens repetidos nas listas são ignorados. Campos fora da tabela (por exemplo, `slug` ou `id`) são rejeitados.
+
+**Funcionamento:**
+
+1. Valida o corpo.
+2. Em **uma transação** no PostgreSQL: localiza autores e categorias, gera o slug, insere o artigo, cria as tags inexistentes e grava os relacionamentos. Qualquer erro provoca `ROLLBACK` — nada fica gravado.
+3. **Depois do `COMMIT`**, indexa o artigo no Typesense com `indexarArtigos` (`src/services/indexacaoTypesense.js`), que importa e confere o documento. Uma falha no Typesense **não desfaz** o cadastro: a resposta informa a indexação como `pendente` e o comando para concluí-la.
+
+**Exemplo de requisição (Postman):**
+
+```json
+{
+  "titulo": "Índices parciais na prática",
+  "resumo": "Como indexar apenas as linhas que interessam.",
+  "conteudo": "## Visão geral\n\nUm índice parcial cobre somente as linhas que atendem a uma condição.",
+  "status": "publicado",
+  "autores": ["marina.teles@knowledgebase.example"],
+  "categorias": ["SQL e PostgreSQL"],
+  "tags": ["postgresql", "indices-parciais"]
+}
+```
+
+**Exemplo de resposta (201 Created, cabeçalho `Location: /api/artigos/5001`):**
+
+```json
+{
+  "mensagem": "Artigo cadastrado e indexado.",
+  "artigo": {
+    "id": "5001",
+    "titulo": "Índices parciais na prática",
+    "slug": "indices-parciais-na-pratica",
+    "status": "publicado",
+    "autores": [{ "id": 1, "nome": "..." }],
+    "categorias": [{ "id": 2, "nome": "SQL e PostgreSQL" }],
+    "tags": [{ "id": 10, "nome": "postgresql" }, { "id": 696, "nome": "indices-parciais" }]
+  },
+  "tags_criadas": ["indices-parciais"],
+  "indexacao": { "status": "indexado" }
+}
+```
+
+O objeto `artigo` tem o mesmo formato de `GET /api/artigos/:id` (o exemplo omite `resumo`, `conteudo` e datas). Os identificadores são ilustrativos.
+
+Se o Typesense estiver indisponível, a resposta continua **201**, com:
+
+```json
+"indexacao": {
+  "status": "pendente",
+  "mensagem": "O artigo foi gravado no PostgreSQL, mas não foi possível indexá-lo no Typesense agora. Execute: npm run sync:typesense -- --ids 5001",
+  "erro": "connect ECONNREFUSED ..."
+}
+```
+
+Até a indexação ser concluída, o artigo é encontrado em `GET /api/artigos/:id`, mas ainda não aparece em `GET /api/busca`.
+
+**Respostas:**
+
+| Situação | Status HTTP | Corpo |
+|---|---|---|
+| Artigo criado (indexado ou com indexação pendente) | 201 | `mensagem`, `artigo`, `tags_criadas`, `indexacao`; cabeçalho `Location` |
+| Corpo inválido: campo obrigatório ausente, tamanho excedido, `status` inválido, listas vazias, campo não aceito, corpo que não é objeto JSON | 400 | `erro` e `detalhes` (lista de problemas) |
+| JSON malformado | 400 | Resposta padrão do Express (HTML) |
+| Autor ou categoria inexistente | **422** | `erro`, `autores_inexistentes`, `categorias_inexistentes` |
+| Já existe artigo com o mesmo slug (títulos que diferem só em acentos, maiúsculas ou pontuação geram o mesmo slug) | 409 | `erro` e `slug` |
+| Erro inesperado no banco | 500 | `erro` — nada foi gravado |
+
+Foi adotado **422** para autor ou categoria inexistente porque a requisição está bem formada, mas referencia registros que não existem; **404** fica reservado para recursos acessados pela URL.
+
+### 8.5. Validações implementadas
 
 - Pesquisa sem termo retorna erro HTTP 400.
-- Paginação inválida é rejeitada.
+- `pagina` e `limite` são aceitos somente como números inteiros dentro da faixa permitida; valores inválidos retornam HTTP 400 com a indicação do parâmetro.
 - O limite máximo de resultados por página é 50.
-- Erros inesperados são tratados pela API.
+- `status` é aceito somente como `publicado`, `rascunho` ou `arquivado` (sem diferenciar maiúsculas); outros valores e parâmetros repetidos retornam HTTP 400. Apenas valores dessa lista chegam ao filtro do Typesense.
+- Identificadores de artigo inválidos retornam HTTP 400, e artigos inexistentes retornam HTTP 404 (consulta individual e relacionados).
+- Erros inesperados são tratados pela API e retornam HTTP 500 sem detalhes internos.
+- Cadastro: validação de campos, tamanhos e valores conforme o schema; autores e categorias precisam existir (422); slug único (409); gravação transacional com `ROLLBACK` em qualquer erro.
 
-### 8.5. Testes realizados
+### 8.6. Testes do cadastro (ambiente descartável, 10/11/2026)
+
+Executados em contêineres descartáveis (PostgreSQL e Typesense temporários, com 2 autores, 2 categorias e 1 tag de teste), removidos ao final. Nenhum dado foi gravado nos serviços reais.
+
+| Teste | Resultado |
+|---|---|
+| Cadastro válido | 201, `Location` correto, status padrão `rascunho`, slug gerado, autor localizado por e-mail sem diferenciar maiúsculas, documento indexado com acentos preservados |
+| Várias tags | 201; repetições removidas; tag existente reaproveitada (`PostgreSQL` → `postgresql`); 2 tags novas criadas |
+| Tag existente com outra grafia | reaproveitada, nenhuma tag criada |
+| Autor inexistente / categoria inexistente | 422 com a lista dos inexistentes; nada gravado (nem tags novas) |
+| Campos obrigatórios ausentes, listas vazias, tamanhos excedidos, título sem letras, tags inválidas, campo não aceito, corpo que não é objeto, JSON malformado | 400; nada gravado |
+| Status inválido (`excluido`, numérico) / `PUBLICADO` | 400 / aceito como `publicado` |
+| Título equivalente a um existente | 409 com o slug; nada gravado (sem tag órfã) |
+| Falha provocada no PostgreSQL ao gravar os vínculos | 500; artigo e tag nova desfeitos pelo `ROLLBACK`; contagens iguais; o mesmo cadastro funciona depois |
+| Typesense indisponível após o `COMMIT` | 201 com `indexacao.status = pendente`; artigo no PostgreSQL e ausente no Typesense; `npm run sync:typesense -- --ids <id>` concluiu a indexação |
+| Busca do artigo cadastrado (com e sem `status`) | encontrado; filtro de status correto |
+| Consulta individual e relacionados | 200, conteúdo idêntico ao enviado |
+
+### 8.7. Testes realizados anteriormente
+
+Registrados na primeira etapa da API, quando a base tinha 1.000 artigos (as quantidades de resultados mudaram com a expansão para 5.000).
 
 | Teste | Resultado |
 |---|---|
@@ -450,6 +637,7 @@ knowledge-base/
 ├── .gitignore
 ├── .env              (não versionado)
 ├── .env.example
+├── .nvmrc            (Node.js 22)
 ├── docker-compose.yml
 ├── package.json
 ├── package-lock.json
@@ -459,7 +647,7 @@ knowledge-base/
 ├── database/
 │   ├── schema/
 │   │   └── 01_schema.sql
-│   └── seeds/
+│   └── seeds/                (não versionado: massas originais e consolidação, ignorado pelo .gitignore)
 │       ├── originais/
 │       │   ├── antigravity/
 │       │   └── claude/
@@ -467,6 +655,7 @@ knowledge-base/
 │       └── relatorios/
 │
 ├── docs/
+│   ├── DECISOES.md
 │   ├── DER.md
 │   └── MODELAGEM_LOGICA.md
 │
@@ -489,7 +678,7 @@ knowledge-base/
 │   └── seed.py               (Seeder)
 │
 ├── scripts/
-│   └── consolidacao/
+│   └── consolidacao/         (histórico: consolidação inicial; não faz parte da execução)
 │       ├── 01_comparar_catalogos.py
 │       └── 02_consolidar_bancos.js
 │
@@ -506,6 +695,7 @@ knowledge-base/
     │   └── typesense.js
     │
     ├── controllers/
+    │   ├── artigoController.js       (POST /api/artigos)
     │   └── buscaController.js
     │
     ├── routes/
@@ -513,19 +703,34 @@ knowledge-base/
     │   └── artigoRoutes.js
     │
     ├── services/
+    │   ├── artigoService.js          (cadastro transacional de artigos)
     │   ├── buscaService.js
-    │   └── sincronizarTypesense.js
+    │   ├── indexacaoTypesense.js     (preparação, envio e verificação dos documentos)
+    │   └── sincronizarTypesense.js   (ferramenta "npm run sync:typesense")
     │
     └── server.js
 ```
 
 ## 11. Configuração do ambiente
 
+### Sequência resumida (instalação nova)
+
+Na pasta do projeto, depois de clonar o repositório (cada passo é detalhado nas subseções a seguir):
+
+1. `cp .env.example .env` e troque a senha e a chave.
+2. `nvm install` e `nvm use` (Node.js 22).
+3. `npm install`
+4. `docker compose up -d`
+5. Aplicar o schema (comando na subseção "Aplicação do schema").
+6. `npm run seed` — importa os 5.000 artigos e sincroniza o Typesense.
+7. `npm run sync:typesense -- --somente-verificar` — confere a consistência (opcional).
+8. `npm run dev` — inicia a API em `http://localhost:3000`.
+
 ### Requisitos
 
 - Docker.
 - Docker Compose.
-- Node.js versão 22 a 24.
+- Node.js versão 22 a 24 (declarado em `package.json`, campo `engines`, e em `.nvmrc`).
 - Python 3.10 ou superior, com o módulo `venv` (no Debian/Ubuntu: `sudo apt install python3-venv`).
 - Git.
 
@@ -564,6 +769,24 @@ Para verificar os serviços:
 docker compose ps
 ```
 
+### Versão do Node.js com NVM
+
+O arquivo `.nvmrc` fixa o Node.js 22. Com o [NVM](https://github.com/nvm-sh/nvm) instalado, selecione a versão na pasta do projeto antes de qualquer comando `npm`:
+
+```bash
+nvm install
+```
+
+```bash
+nvm use
+```
+
+```bash
+node --version
+```
+
+O último comando deve mostrar `v22.x`. Se a máquina tiver outro Node.js instalado pelo sistema (por exemplo, a versão 20), ele pode ser usado por terminais em que o NVM não é carregado, como scripts automáticos e algumas ferramentas; nesses casos, execute `nvm use` antes ou chame o Node.js do NVM explicitamente. O campo `engines` faz o `npm` avisar quando a versão estiver fora da faixa 22 a 24.
+
 ### Instalação das dependências
 
 ```bash
@@ -572,13 +795,13 @@ npm install
 
 ### Aplicação do schema
 
-Em uma instalação nova, depois de iniciar o PostgreSQL, o schema pode ser aplicado com:
+O Docker Compose cria o banco vazio, mas **não aplica o schema** automaticamente. Em uma instalação nova, depois de iniciar o PostgreSQL, aplique-o uma única vez (o comando lê usuário e banco do `.env`):
 
 ```bash
-cat database/schema/01_schema.sql | docker exec -i knowledge-base-postgres psql -U SEU_USUARIO -d SEU_BANCO
+set -a; . ./.env; set +a; docker exec -i knowledge-base-postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < database/schema/01_schema.sql
 ```
 
-Os valores de usuário e banco devem corresponder às configurações do arquivo `.env`.
+O schema cria as tabelas; executá-lo de novo em um banco já preparado resulta em erro de tabela existente, sem alterar os dados.
 
 ### Carga dos dados (Seeder)
 
@@ -616,6 +839,8 @@ A API fica disponível em:
 curl http://localhost:3000/
 ```
 
+A raiz `/` devolve a página da interface web (`public/index.html`), servida antes da rota JSON de verificação definida em `src/server.js`. Para conferir a API, use as rotas `/api` abaixo.
+
 ### Teste da busca
 
 ```bash
@@ -635,9 +860,43 @@ curl http://localhost:3000/api/artigos/405
 curl http://localhost:3000/api/busca/5/relacionados
 ```
 
+### Teste de busca com filtro de status
+
+```bash
+curl -G "http://localhost:3000/api/busca" --data-urlencode "q=docker" --data-urlencode "status=rascunho"
+```
+
+### Teste de cadastro
+
+O corpo de exemplo usa autor, categoria e tag existentes na massa de dados (seção 8.4). Este comando **grava** um artigo no PostgreSQL e no Typesense.
+
+```bash
+curl -i -X POST http://localhost:3000/api/artigos -H "Content-Type: application/json" -d '{"titulo":"Índices parciais na prática","resumo":"Como indexar apenas as linhas que interessam.","conteudo":"Um índice parcial cobre somente as linhas que atendem a uma condição.","status":"publicado","autores":["marina.teles@knowledgebase.example"],"categorias":["SQL e PostgreSQL"],"tags":["postgresql","indices-parciais"]}'
+```
+
+### Roteiro de demonstração (Postman)
+
+| # | Requisição | Resultado esperado |
+|---|---|---|
+| 1 | `GET /api/busca?q=*` | 200, `total` 5.000 (antes de qualquer cadastro) |
+| 2 | `GET /api/busca?q=*&status=publicado` | 200, `total` 3.567 |
+| 3 | `GET /api/busca?q=docker&pagina=2&limite=5` | 200, 5 resultados da página 2 |
+| 4 | `GET /api/busca?q=docker&pagina=1.5` | 400 |
+| 5 | `GET /api/artigos/221` | 200, artigo completo com autores, categorias e tags |
+| 6 | `GET /api/busca/221/relacionados` | 200, até 10 artigos publicados |
+| 7 | `POST /api/artigos` com o corpo de exemplo | 201, cabeçalho `Location` e `indexacao.status = indexado` |
+| 8 | Repetir a requisição 7 | 409 (slug duplicado) |
+| 9 | `POST /api/artigos` com autor inexistente | 422 |
+| 10 | `GET` na URL do cabeçalho `Location` da requisição 7 | 200, artigo recém-criado |
+| 11 | `GET /api/busca?q=parciais` | 200, inclui o artigo recém-criado |
+
+Depois do cadastro, a quantidade de artigos passa a ser 5.001 no PostgreSQL e no Typesense; a consistência pode ser conferida com `npm run sync:typesense -- --somente-verificar`.
+
 ## 12. Controle de versão
 
 O Git é utilizado para registrar a evolução do projeto.
+
+O projeto foi desenvolvido **individualmente**; o histórico de commits contém um único autor, e todas as operações de versionamento foram feitas pelo aluno.
 
 Os commits devem descrever as alterações realizadas, utilizando mensagens claras e objetivas.
 
@@ -668,7 +927,7 @@ Sua utilização contempla:
 - Explicação de conceitos e resolução de erros.
 - Revisão da documentação.
 
-As decisões técnicas, adaptações, testes e utilização da IA deverão ser registrados no arquivo `IA_LOG.md`, conforme solicitado nas diretrizes do trabalho.
+O arquivo [`IA_LOG.md`](IA_LOG.md) apresenta os prompts consolidados utilizados em cada área (infraestrutura, modelagem, massa de dados, Typesense, API e testes), no formato recomendado pelas diretrizes, e as adaptações e decisões tomadas pelo aluno.
 
 ## 14. Etapas de desenvolvimento
 
@@ -708,17 +967,37 @@ As decisões técnicas, adaptações, testes e utilização da IA deverão ser r
 - [x] Preservação dos arquivos da base consolidada, conferida por hash.
 - [x] Seeder lendo base e expansão, com validação conjunta dos 5.000 artigos antes de acessar o banco.
 - [x] Teste em ambiente descartável: 5.000 artigos no PostgreSQL e no Typesense, 0 duplicações na reexecução e base original inalterada.
+- [x] Backup do banco `knowledge_base` verificado por restauração e importação da expansão no ambiente de desenvolvimento (5.000 artigos no PostgreSQL e no Typesense).
 
-### Pendente nesta entrega
+### Pendências do MVP
 
-- [ ] Importar a expansão no ambiente de desenvolvimento (após backup), com `npm run seed`.
+As decisões de comportamento estão registradas em [`docs/DECISOES.md`](docs/DECISOES.md).
+
+Obrigatórias:
+
+- [x] Implementar `POST /api/artigos` para cadastro estruturado de artigos, com transação no PostgreSQL e indexação no Typesense (testado em ambiente descartável).
+- [ ] Cadastrar um artigo de demonstração no ambiente de desenvolvimento pelo Postman — aguarda autorização.
+- [x] Implementar o filtro opcional `status` em `GET /api/busca` e restringir os relacionados a artigos publicados ([D-001](docs/DECISOES.md#d-001--status-dos-artigos-nas-buscas-da-api)).
+- [x] Registrar os prompts utilizados no `IA_LOG.md` e declarar que o projeto foi desenvolvido individualmente.
+- [x] Revisar este README para quem acabou de clonar o repositório (aplicação do schema, rota `GET /`, números e estrutura de pastas) e incluir o roteiro de demonstração no Postman.
+
+Importantes para estabilidade:
+
+- [x] Validar `pagina` e `limite` como números inteiros na busca (antes, `pagina=1.5` gerava erro 500).
+- [x] Responder 404 em `GET /api/busca/:id/relacionados` quando o artigo não existir.
+- [x] Registrar `express.json()` antes das rotas, preparando o cadastro por `POST`.
+- [x] Criar uma verificação de consistência entre PostgreSQL e Typesense (`npm run sync:typesense -- --somente-verificar`).
+- [x] Separar as funções de indexação em um módulo reutilizável pela API e pelo Seeder (`src/services/indexacaoTypesense.js`).
+- [x] Reindexar no ambiente de desenvolvimento os 2 documentos com um caractere acentuado perdido (artigos 221 e 1447); verificação seguinte com 0 divergências.
+- [x] Declarar a versão do Node.js (22 a 24) no projeto (`engines` e `.nvmrc`).
+- [ ] Adicionar verificação de saúde ao serviço Typesense no `docker-compose.yml`.
 
 ### Melhorias futuras
 
-- [ ] Implementar sincronização automática entre PostgreSQL e Typesense após alterações nos artigos.
+- [ ] Implementar sincronização automática entre PostgreSQL e Typesense após edições e exclusões de artigos (hoje a API só cadastra; o cadastro já indexa o novo artigo).
 - [ ] Validar a instalação completa a partir de um clone novo do repositório.
-- [ ] Revisar o histórico de commits e a participação da dupla.
-- [ ] Preparar a demonstração da recuperação de informação.
+- [ ] Aplicar o schema automaticamente na primeira inicialização do contêiner PostgreSQL.
+- [ ] Responder em JSON quando o corpo da requisição for um JSON malformado (hoje: 400 com página HTML do Express).
 - [ ] Realizar testes comparativos de desempenho da busca.
 
 ## 15. Considerações finais
@@ -733,4 +1012,4 @@ O projeto também possui uma interface web complementar, que permite demonstrar 
 
 O desenvolvimento prioriza a integridade dos dados, a recuperação de informações, a organização da arquitetura e a reprodução do ambiente por meio de ferramentas de conteinerização.
 
-Nesta entrega, o projeto conta com uma carga reproduzível de 5.000 artigos: 1.000 consolidados e 4.000 da expansão. As melhorias listadas na seção 14 seguem como próximas etapas.
+Nesta entrega, o projeto conta com uma carga reproduzível de 5.000 artigos (1.000 consolidados e 4.000 da expansão), busca textual com filtro de status, cadastro de artigos pela API com transação no PostgreSQL e indexação verificada no Typesense. As melhorias listadas na seção 14 seguem como próximas etapas.
