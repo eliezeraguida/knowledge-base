@@ -1,0 +1,70 @@
+[
+ {
+  "nome": "Banco de Dados",
+  "descricao": "Conceitos de modelagem, armazenamento e consistência em sistemas gerenciadores de bancos de dados."
+ },
+ {
+  "nome": "Boas Práticas",
+  "descricao": "Recomendações, listas de verificação e erros comuns a evitar."
+ },
+ {
+  "nome": "Computação em Nuvem",
+  "descricao": "Modelos de serviço, armazenamento, escalabilidade e custos na nuvem."
+ },
+ {
+  "nome": "Conceitos Fundamentais",
+  "descricao": "Artigos introdutórios que explicam ideias básicas e vocabulário essencial."
+ },
+ {
+  "nome": "Docker e Virtualização",
+  "descricao": "Contêineres, imagens, máquinas virtuais e isolamento de ambientes."
+ },
+ {
+  "nome": "Engenharia de Software",
+  "descricao": "Processos, versionamento, qualidade e entrega contínua de software."
+ },
+ {
+  "nome": "Estruturas de Dados e Algoritmos",
+  "descricao": "Estruturas fundamentais, algoritmos clássicos e análise de complexidade."
+ },
+ {
+  "nome": "Inteligência Artificial",
+  "descricao": "Aprendizado de máquina, redes neurais e processamento de linguagem natural."
+ },
+ {
+  "nome": "JavaScript e Node.js",
+  "descricao": "JavaScript moderno, execução assíncrona, Node.js, gerenciamento de pacotes e construção de APIs."
+ },
+ {
+  "nome": "Programação",
+  "descricao": "Paradigmas, técnicas e práticas gerais de desenvolvimento de programas."
+ },
+ {
+  "nome": "Python",
+  "descricao": "Linguagem Python: sintaxe, bibliotecas padrão, ambientes virtuais, tipagem, testes e boas práticas do ecossistema."
+ },
+ {
+  "nome": "Python e JavaScript",
+  "descricao": "Recursos e idiomatismos das linguagens Python e JavaScript, incluindo Node.js."
+ },
+ {
+  "nome": "Redes de Computadores",
+  "descricao": "Protocolos, endereçamento e arquitetura de comunicação entre sistemas."
+ },
+ {
+  "nome": "Segurança da Informação",
+  "descricao": "Proteção de dados, autenticação, criptografia e prevenção de ataques."
+ },
+ {
+  "nome": "Sistemas Operacionais",
+  "descricao": "Processos, memória, arquivos e concorrência no nível do sistema operacional."
+ },
+ {
+  "nome": "SQL e PostgreSQL",
+  "descricao": "Consultas SQL, recursos específicos do PostgreSQL, desempenho e manutenção."
+ },
+ {
+  "nome": "Tutoriais",
+  "descricao": "Passo a passo com exemplos práticos para aplicar o conteúdo."
+ }
+]

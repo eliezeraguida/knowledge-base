@@ -1,0 +1,211 @@
+# Computação em Nuvem — 15 tópicos novos
+
+@ regioes-zonas | Computação em Nuvem | regiões e zonas de disponibilidade | regioes, zonas-de-disponibilidade, alta-disponibilidade, nuvem
+d: Regiões são áreas geográficas onde um provedor de nuvem mantém datacenters, e zonas de disponibilidade são grupos de datacenters independentes dentro de uma mesma região.
+d2: Distribuir uma aplicação entre zonas de disponibilidade protege contra a falha de um datacenter; usar várias regiões protege contra problemas em uma área geográfica inteira.
+f: Cada zona tem energia, refrigeração e rede próprias, conectadas às outras zonas da região por enlaces de baixa latência. Serviços gerenciados oferecem opções de replicação entre zonas. Entre regiões, a latência é maior e a replicação costuma ser assíncrona, com impacto em consistência e custo.
+ex: Uma plataforma de cursos roda a aplicação em três zonas e usa um banco gerenciado com réplica síncrona em outra zona. Quando uma zona fica indisponível, o tráfego segue para as demais e o banco promove a réplica em poucos minutos.
+p: Defina os objetivos de disponibilidade e recuperação | Escolha a região considerando latência, custo e legislação | Distribua as instâncias entre pelo menos duas zonas | Configure bancos e armazenamento com replicação entre zonas | Teste a perda de uma zona inteira
+e: colocar todas as instâncias em uma única zona => A falha de um datacenter derruba todo o sistema. | ignorar o custo de tráfego entre zonas e regiões => A conta mensal cresce de forma inesperada. | escolher a região apenas pelo preço => Requisitos legais sobre localização dos dados são descumpridos e a latência para usuários aumenta.
+b: Use no mínimo duas zonas para serviços críticos. | Considere a legislação de proteção de dados ao escolher a região. | Monitore custos de transferência entre zonas. | Teste a recuperação regularmente.
+t: região :: Área geográfica com vários datacenters de um provedor. | zona de disponibilidade :: Grupo de datacenters isolado de falhas das demais zonas. | failover :: Transferência automática do serviço para um recurso de reserva.
+q: Várias zonas garantem disponibilidade total? :: Não. Protegem contra falhas de datacenter, mas erros de software ou configuração afetam todas as zonas. | Preciso de várias regiões? :: Só quando o custo de uma indisponibilidade regional justificar a complexidade adicional.
+u: sistemas com exigência de alta disponibilidade | aplicações com usuários em vários países
+x: ambientes de teste e protótipos | sistemas internos que toleram horas de indisponibilidade
+r: autoescalonamento, bancos-gerenciados
+
+@ autoescalonamento | Computação em Nuvem | autoescalonamento | autoescalonamento, escalabilidade, nuvem, custos
+d: Autoescalonamento é a capacidade de aumentar ou reduzir automaticamente o número de instâncias de um serviço conforme a demanda.
+d2: Com autoescalonamento, um site recebe mais servidores durante um pico de acessos e devolve esses recursos quando o movimento diminui, pagando apenas pelo que usou.
+f: Políticas definem métricas, como uso de CPU, número de requisições ou tamanho de fila, e limites mínimo e máximo de instâncias. Quando a métrica passa do alvo, novas instâncias são criadas a partir de uma imagem ou modelo. Períodos de espera evitam oscilações. Para funcionar, as instâncias precisam ser sem estado.
+ex: Um portal de notícias mantém três instâncias à noite e chega a vinte em grandes acontecimentos. A política usa requisições por instância como métrica, e as sessões dos usuários ficam em um armazenamento compartilhado.
+p: Torne a aplicação sem estado, com sessões e arquivos fora das instâncias | Escolha a métrica que melhor representa a carga | Defina limites mínimo e máximo | Ajuste tempos de inicialização e períodos de espera | Teste com carga simulada
+e: guardar sessões e arquivos no disco da instância => Usuários perdem dados quando instâncias são removidas. | usar apenas CPU quando o gargalo é outro recurso => O sistema fica lento sem que novas instâncias sejam criadas. | não definir limite máximo => Um ataque ou erro gera centenas de instâncias e uma conta enorme.
+b: Projete serviços sem estado. | Escolha métricas ligadas ao gargalo real. | Defina limites máximos e alertas de custo. | Reduza o tempo de inicialização das instâncias.
+t: escalonamento horizontal :: Aumento do número de instâncias. | política de escalonamento :: Regra que define quando criar ou remover instâncias. | período de espera :: Intervalo mínimo entre ações de escalonamento.
+q: Autoescalonamento resolve qualquer pico? :: Não instantaneamente; novas instâncias levam tempo para iniciar, por isso picos previsíveis podem ser agendados. | O banco de dados também escala sozinho? :: Depende do serviço; muitos bancos exigem estratégias próprias, como réplicas de leitura.
+u: aplicações com demanda variável ao longo do dia | eventos com picos de acesso
+x: aplicações com estado local nas instâncias | cargas constantes e previsíveis
+r: regioes-zonas, conteineres-gerenciados
+
+@ iam-nuvem | Computação em Nuvem | gestão de identidades e acessos na nuvem (IAM) | iam, nuvem, permissoes, seguranca
+d: IAM na nuvem é o serviço que define quem pode fazer o quê em cada recurso, por meio de usuários, grupos, papéis e políticas de permissão.
+d2: Na nuvem, uma permissão mal configurada pode expor dados para a internet ou dar a um invasor o controle de toda a conta.
+f: Políticas descrevem ações permitidas sobre recursos, com condições opcionais. Pessoas recebem acesso por grupos ou federação com o provedor de identidade da empresa. Serviços usam papéis com credenciais temporárias, em vez de chaves de longa duração. Registros de auditoria guardam cada chamada à API do provedor.
+ex: Uma função que processa uploads recebe um papel que só permite ler um bucket específico e gravar em outro. Quando o código da função é explorado, o atacante não consegue acessar bancos de dados nem outros buckets.
+p: Habilite a autenticação multifator para todas as pessoas | Federe o acesso com o provedor de identidade da organização | Crie papéis específicos para cada serviço | Substitua chaves de acesso fixas por credenciais temporárias | Revise permissões não utilizadas com as ferramentas do provedor
+e: usar a conta principal no dia a dia => Um vazamento dessa credencial dá controle total sobre todos os recursos. | criar políticas com permissão total para economizar tempo => Qualquer falha em um serviço compromete a conta inteira. | deixar chaves de acesso de longa duração em código e máquinas => Chaves vazadas continuam válidas por meses.
+b: Proteja a conta principal e não a use no dia a dia. | Conceda permissões mínimas por serviço. | Use credenciais temporárias. | Monitore os registros de auditoria.
+t: política :: Documento que define ações permitidas ou negadas. | papel :: Identidade assumida temporariamente por pessoas ou serviços. | federação :: Uso de um provedor de identidade externo para autenticar na nuvem.
+q: Qual a diferença entre usuário e papel? :: O usuário tem credenciais permanentes; o papel é assumido temporariamente e gera credenciais de curta duração. | Como descobrir permissões excessivas? :: Com ferramentas de análise de acesso que comparam permissões concedidas e usadas.
+u: contas de nuvem com várias pessoas e serviços | ambientes sujeitos a auditoria
+x: contas pessoais de estudo isoladas | permissões amplas como solução permanente
+r: menor-privilegio, iac-terraform
+
+@ iac-terraform | Computação em Nuvem | infraestrutura como código com Terraform | iac, terraform, automacao, nuvem
+d: Infraestrutura como código é a prática de descrever servidores, redes, bancos e permissões em arquivos versionados, aplicados por ferramentas como o Terraform.
+d2: Com infraestrutura como código, criar um ambiente novo deixa de ser uma sequência de cliques e vira a execução de um plano revisado e reproduzível.
+f: Os recursos são declarados em arquivos de configuração. O Terraform compara o estado desejado com o estado real, mostra um plano de mudanças e aplica apenas o necessário. O arquivo de estado registra o que foi criado e deve ficar em um armazenamento remoto com bloqueio. Módulos reaproveitam padrões entre ambientes.
+ex: Uma equipe descreve a rede, o banco gerenciado e o cluster de contêineres em módulos. Para criar o ambiente de homologação, reaproveita os mesmos módulos com instâncias menores, e cada mudança passa por revisão como qualquer código.
+p: Escolha os recursos que serão gerenciados como código | Configure o estado remoto com bloqueio | Organize o código em módulos reutilizáveis | Revise o plano antes de aplicar | Aplique mudanças pelo pipeline, não por máquinas pessoais
+e: alterar recursos manualmente no console depois de criá-los com código => O estado real diverge do código e a próxima aplicação desfaz ou quebra as mudanças. | guardar o arquivo de estado localmente ou no repositório => Segredos ficam expostos e duas pessoas aplicam mudanças conflitantes. | aplicar sem revisar o plano => Um recurso importante é destruído e recriado sem que ninguém perceba.
+b: Faça todas as mudanças pelo código. | Use estado remoto com bloqueio e criptografia. | Revise o plano em todo pedido de integração. | Aplique a partir do pipeline com credenciais controladas.
+t: estado :: Registro do que a ferramenta criou e gerencia. | plano :: Lista de mudanças calculadas antes da aplicação. | módulo :: Conjunto reutilizável de recursos parametrizados.
+q: Terraform serve para qualquer provedor? :: Sim. Há provedores para as principais nuvens e muitos serviços, com recursos próprios em cada um. | Posso importar recursos já existentes? :: Sim, com comandos de importação, para trazê-los para o controle do código.
+u: ambientes de nuvem com vários recursos e equipes | criação de ambientes repetíveis de teste e produção
+x: experimentos rápidos e descartáveis | equipes que continuarão alterando tudo manualmente
+r: iam-nuvem, ambientes-dev-prod
+
+@ bancos-gerenciados | Computação em Nuvem | bancos de dados gerenciados na nuvem | banco-de-dados, nuvem, backup, alta-disponibilidade
+d: Bancos de dados gerenciados são serviços em que o provedor de nuvem cuida da instalação, das atualizações, dos backups e da alta disponibilidade, enquanto a equipe cuida do schema e das consultas.
+d2: Com um PostgreSQL gerenciado, a equipe não instala servidores nem configura replicação manualmente, mas continua responsável por modelagem, índices e acessos.
+f: O provedor cria instâncias com armazenamento replicado, aplica correções em janelas de manutenção e faz backups automáticos com restauração para um momento específico. Réplicas de leitura distribuem consultas. Parâmetros, extensões e acesso de superusuário podem ser limitados em relação a um banco próprio.
+ex: Uma startup migrou o PostgreSQL de uma máquina virtual para um serviço gerenciado com réplica em outra zona. Quando um desenvolvedor apagou uma tabela por engano, a equipe restaurou o banco para cinco minutos antes do erro.
+p: Verifique a compatibilidade de versão e de extensões | Escolha o tamanho da instância com base em medições | Configure backups, retenção e réplica em outra zona | Restrinja o acesso de rede e use credenciais por aplicação | Teste a restauração para um momento específico
+e: supor que o provedor cuida também do desempenho das consultas => Consultas sem índice continuam lentas, apenas em um servidor mais caro. | deixar o banco acessível pela internet pública => Ataques de força bruta e exploração de falhas chegam diretamente ao banco. | nunca testar a restauração => A equipe descobre limitações do procedimento no meio de uma crise.
+b: Mantenha o banco em rede privada. | Teste restaurações periodicamente. | Monitore consultas lentas mesmo em serviços gerenciados. | Dimensione com base em métricas e ajuste com o tempo.
+t: restauração para um momento :: Recuperação do banco para um instante específico do passado. | réplica de leitura :: Cópia que atende consultas sem receber escritas da aplicação. | janela de manutenção :: Período em que o provedor aplica atualizações.
+q: Banco gerenciado é mais caro? :: O preço da instância costuma ser maior, mas economiza tempo de operação e reduz riscos. | Posso usar todas as extensões do PostgreSQL? :: Não necessariamente; cada provedor publica a lista de extensões suportadas.
+u: equipes pequenas sem especialistas em operação de bancos | sistemas que exigem backups e alta disponibilidade confiáveis
+x: necessidades de configuração muito específicas do servidor | ambientes locais de desenvolvimento
+r: regioes-zonas, vpc
+
+@ vpc | Computação em Nuvem | redes virtuais privadas na nuvem (VPC) | vpc, redes, sub-redes, nuvem
+d: Uma VPC é uma rede virtual isolada dentro de um provedor de nuvem, onde a organização define faixas de endereços, sub-redes, rotas e regras de acesso.
+d2: A VPC é a base de rede de um ambiente na nuvem: separa recursos públicos e privados e controla o tráfego entre eles e a internet.
+f: A rede é dividida em sub-redes públicas, com rota para a internet, e privadas, sem acesso direto de fora. Gateways de NAT permitem que recursos privados acessem a internet sem serem acessíveis. Grupos de segurança e listas de controle filtram o tráfego, e conexões privadas ligam a VPC a outras redes e serviços.
+ex: Um sistema coloca o balanceador de carga em sub-redes públicas e as instâncias da aplicação e o banco em sub-redes privadas. Somente o balanceador recebe tráfego da internet, e o banco aceita conexões apenas das instâncias da aplicação.
+p: Planeje a faixa de endereços sem sobreposição com outras redes | Crie sub-redes públicas e privadas em várias zonas | Configure rotas, gateway de internet e NAT | Defina grupos de segurança por função | Ative registros de fluxo para auditoria
+e: colocar bancos de dados em sub-redes públicas => O banco fica exposto a tentativas de acesso de toda a internet. | escolher faixas de endereço que se sobrepõem às da rede da empresa => A conexão entre a VPC e o escritório se torna impossível sem refazer a rede. | usar um único grupo de segurança permissivo para tudo => Um recurso comprometido alcança todos os outros.
+b: Mantenha dados e aplicações em sub-redes privadas. | Planeje endereços pensando em integrações futuras. | Use grupos de segurança específicos por função. | Ative registros de fluxo de rede.
+t: sub-rede pública :: Sub-rede com rota direta para a internet. | gateway de NAT :: Componente que permite saída para a internet sem entrada direta. | registro de fluxo :: Registro das conexões que passam pela rede virtual.
+q: VPC tem custo? :: A rede em si costuma ser gratuita, mas gateways de NAT e transferências de dados são cobrados. | Posso conectar a VPC ao escritório? :: Sim, por VPN ou conexões dedicadas oferecidas pelo provedor.
+u: qualquer ambiente de produção em nuvem | integração entre nuvem e redes locais
+x: protótipos com serviços totalmente gerenciados e públicos | redes planejadas sem considerar crescimento
+r: bancos-gerenciados, firewall-filtragem
+
+@ observabilidade-slo | Computação em Nuvem | SLIs, SLOs e SLAs | slo, sli, sla, observabilidade
+d: SLIs são indicadores que medem a qualidade de um serviço, SLOs são metas internas para esses indicadores, e SLAs são compromissos contratuais com clientes, geralmente com penalidades.
+d2: Definir SLOs transforma a pergunta "o sistema está bom?" em números, como 99,9% das requisições respondidas em menos de 300 milissegundos.
+f: O SLI é calculado a partir de métricas reais, como a proporção de requisições bem-sucedidas. O SLO define a meta para um período, e a diferença entre a meta e 100% forma o orçamento de erros. Quando o orçamento se esgota, a equipe prioriza confiabilidade em vez de novas funcionalidades.
+ex: Uma API de busca define o SLO de 99,5% de respostas bem-sucedidas em menos de 500 milissegundos ao longo de 30 dias. Após um incidente consumir metade do orçamento, a equipe adia uma funcionalidade e corrige a causa da lentidão.
+p: Identifique as jornadas mais importantes para os usuários | Escolha indicadores que reflitam a experiência real | Defina metas realistas com base no histórico | Crie painéis e alertas sobre o consumo do orçamento de erros | Revise os objetivos periodicamente
+e: definir metas de 100% de disponibilidade => Qualquer mudança vira um risco inaceitável e a equipe para de evoluir o sistema. | medir indicadores que não refletem o usuário, como CPU => O painel fica verde enquanto os usuários enfrentam erros. | criar SLAs contratuais mais rigorosos que os SLOs internos => A empresa paga multas antes de perceber que algo está errado.
+b: Meça a experiência do usuário. | Defina metas abaixo de 100% e use o orçamento de erros. | Mantenha SLOs internos mais rigorosos que os SLAs. | Alerte sobre a velocidade de consumo do orçamento.
+t: SLI :: Indicador mensurável da qualidade do serviço. | SLO :: Meta definida para um indicador em um período. | orçamento de erros :: Margem de falhas permitida pela meta.
+q: Toda aplicação precisa de SLO? :: Aplicações importantes se beneficiam; sistemas internos simples podem usar metas informais. | Qual a relação com observabilidade? :: Logs, métricas e rastreamentos fornecem os dados para calcular e investigar os indicadores.
+u: serviços com usuários externos ou internos dependentes | equipes que precisam equilibrar novidades e confiabilidade
+x: protótipos e sistemas sem usuários reais | metas definidas sem medição
+r: logging-estruturado, pg-stat-statements
+
+@ multicloud-lockin | Computação em Nuvem | multicloud e dependência de fornecedor | multicloud, lock-in, arquitetura, nuvem
+d: Multicloud é o uso de mais de um provedor de nuvem, e a dependência de fornecedor é a dificuldade de sair de um provedor por causa de serviços e formatos exclusivos.
+d2: Usar serviços específicos de um provedor acelera o desenvolvimento, mas aumenta o custo de uma eventual migração; equilibrar esses fatores é uma decisão de arquitetura.
+f: Serviços gerenciados exclusivos, como bancos proprietários e filas específicas, oferecem produtividade, mas prendem o sistema às suas APIs. Padrões abertos, como contêineres, PostgreSQL e Kubernetes, facilitam a portabilidade. Multicloud pode atender exigências regulatórias ou de resiliência, com custo de operação maior.
+ex: Uma empresa usa PostgreSQL gerenciado, contêineres e armazenamento de objetos com API compatível. Quando precisa levar um sistema para outro provedor por exigência de um cliente, a migração leva semanas, e não meses.
+p: Identifique os riscos reais de dependência para o negócio | Classifique os serviços por facilidade de substituição | Prefira padrões abertos onde o custo de troca for alto | Isole integrações específicas atrás de interfaces próprias | Reavalie a decisão quando o contexto mudar
+e: adotar multicloud sem necessidade concreta => A equipe opera dois ambientes, com o dobro de complexidade e pouco benefício. | evitar todo serviço gerenciado por medo de dependência => O time gasta tempo operando infraestrutura que o provedor ofereceria pronta. | ignorar os custos de saída de dados => Uma migração que parecia simples fica cara pelo volume transferido.
+b: Decida com base em riscos concretos, não em receios genéricos. | Use padrões abertos em componentes difíceis de trocar. | Isole dependências específicas em módulos próprios. | Considere custos de transferência de dados no planejamento.
+t: dependência de fornecedor :: Dificuldade de trocar de provedor sem grande esforço. | portabilidade :: Capacidade de mover um sistema entre ambientes. | custo de saída :: Valor cobrado para transferir dados para fora do provedor.
+q: Kubernetes elimina a dependência de fornecedor? :: Reduz parte dela, mas bancos, filas, identidade e rede continuam específicos de cada provedor. | Multicloud aumenta a disponibilidade? :: Pode aumentar, mas só com arquitetura e operação preparadas para isso.
+u: organizações com exigências regulatórias ou contratuais de portabilidade | decisões de arquitetura de longo prazo
+x: projetos pequenos que precisam de entrega rápida | equipes sem capacidade de operar vários provedores
+r: conteineres-gerenciados, migracao-nuvem
+
+@ pubsub | Computação em Nuvem | publicação e assinatura de eventos na nuvem | pubsub, eventos, mensageria, nuvem
+d: O modelo de publicação e assinatura permite que um serviço publique eventos em um tópico e que vários assinantes recebam cópias independentes, sem que o publicador os conheça.
+d2: Com pub/sub, um evento como pedido criado pode acionar ao mesmo tempo faturamento, estoque e notificações, cada um em sua própria fila de assinatura.
+f: O publicador envia mensagens a um tópico gerenciado. Cada assinatura recebe uma cópia e entrega aos consumidores, que confirmam o processamento. Mensagens não confirmadas são reenviadas, e as que falham repetidamente vão para uma fila de mensagens mortas. A entrega costuma ser pelo menos uma vez, exigindo consumidores idempotentes.
+ex: Ao publicar um artigo, a aplicação emite o evento artigo_publicado. Uma assinatura atualiza o índice de busca, outra gera a miniatura da imagem e outra envia a newsletter, sem que a rotina de publicação espere por elas.
+p: Defina os tópicos por tipo de evento de negócio | Crie uma assinatura por consumidor independente | Torne os consumidores idempotentes | Configure novas tentativas e fila de mensagens mortas | Monitore atraso e mensagens acumuladas
+e: assumir que cada mensagem chega exatamente uma vez => Reentregas geram efeitos duplicados, como e-mails e cobranças repetidas. | ignorar a fila de mensagens mortas => Eventos com erro ficam esquecidos e partes do sistema ficam inconsistentes. | publicar eventos antes de confirmar a transação no banco => Assinantes processam eventos de operações que foram desfeitas.
+b: Projete consumidores para lidar com repetições. | Monitore e trate mensagens mortas. | Publique eventos após confirmar a transação, ou use uma tabela de saída. | Versione o formato dos eventos.
+t: tópico :: Canal para onde os eventos são publicados. | assinatura :: Fluxo de entrega de cópias das mensagens para um consumidor. | fila de mensagens mortas :: Destino das mensagens que falharam repetidamente.
+q: Qual a diferença entre fila e pub/sub? :: Na fila, cada mensagem é processada por um consumidor; no pub/sub, cada assinatura recebe sua própria cópia. | A ordem das mensagens é garantida? :: Nem sempre; alguns serviços oferecem ordenação por chave, com custos e limites.
+u: eventos de negócio consumidos por vários serviços | integrações que não precisam de resposta imediata
+x: operações que exigem resposta síncrona ao usuário | fluxos simples entre dois componentes de um mesmo processo
+r: programacao-eventos, idempotencia
+
+@ conteineres-gerenciados | Computação em Nuvem | serviços de contêineres gerenciados | conteineres, serverless, nuvem, orquestração
+d: Serviços de contêineres gerenciados executam imagens de contêiner na nuvem sem que a equipe precise administrar servidores ou um cluster completo de orquestração.
+d2: Com contêineres gerenciados, basta informar a imagem, os recursos e as variáveis; o provedor cuida da execução, do escalonamento e da substituição de instâncias com falha.
+f: A equipe publica a imagem em um registro e cria um serviço com CPU, memória, portas e número de réplicas. Algumas opções escalam até zero quando não há requisições, cobrando apenas pelo tempo de uso. Integrações com balanceadores, logs e segredos vêm prontas.
+ex: Um laboratório universitário publica uma API de análise de dados como contêiner gerenciado. A API fica sem instâncias à noite e escala automaticamente durante as aulas, com custo mensal muito menor que o de um servidor sempre ligado.
+p: Empacote a aplicação como imagem sem estado | Publique a imagem em um registro do provedor | Configure recursos, variáveis, segredos e portas | Defina limites de escalonamento | Conecte logs e métricas ao monitoramento
+e: depender de arquivos gravados no disco do contêiner => Os dados se perdem a cada substituição ou escalonamento. | ignorar o tempo de inicialização em serviços que escalam até zero => A primeira requisição após um período ocioso demora vários segundos. | colocar segredos diretamente nas variáveis visíveis do serviço => Pessoas com acesso de leitura ao projeto conseguem ver as credenciais.
+b: Mantenha os serviços sem estado. | Reduza o tempo de inicialização da imagem. | Use o gerenciador de segredos do provedor. | Defina limites máximos de instâncias e alertas de custo.
+t: escalar até zero :: Capacidade de remover todas as instâncias quando não há demanda. | partida a frio :: Atraso na primeira requisição enquanto uma instância é criada. | réplica :: Instância em execução do mesmo serviço.
+q: Contêineres gerenciados substituem o Kubernetes? :: Para muitos serviços, sim; Kubernetes oferece mais controle em ambientes complexos. | Posso rodar bancos de dados assim? :: Não é recomendado; bancos precisam de armazenamento persistente e serviços próprios.
+u: APIs e serviços web sem estado | equipes pequenas sem operação dedicada de clusters
+x: bancos de dados e serviços com estado local | cargas que exigem configurações profundas do sistema
+r: k8s-pods-deployments, autoescalonamento
+
+@ armazenamento-bloco-arquivo | Computação em Nuvem | armazenamento em bloco, arquivo e objeto | armazenamento, block-storage, nuvem, volumes
+d: Na nuvem, o armazenamento pode ser em bloco, como discos ligados a uma instância; em arquivo, como pastas compartilhadas por rede; ou em objeto, como buckets acessados por API.
+d2: Escolher o tipo de armazenamento certo depende de como os dados são acessados: por um único servidor, por vários ao mesmo tempo ou por aplicações via HTTP.
+f: Discos em bloco oferecem baixa latência e são usados por bancos de dados e sistemas operacionais, normalmente ligados a uma instância por vez. Sistemas de arquivos em rede permitem acesso simultâneo de várias instâncias. Armazenamento de objetos guarda arquivos com metadados, escala praticamente sem limite e é acessado por URL.
+ex: Um portal de imóveis usa disco em bloco para o banco de dados, armazenamento de objetos para as fotos dos anúncios e um sistema de arquivos em rede para uma ferramenta legada que precisa compartilhar uma pasta entre servidores.
+p: Mapeie o padrão de acesso de cada tipo de dado | Escolha o tipo de armazenamento adequado | Defina desempenho, tamanho e replicação | Configure backups ou versionamento | Revise custos conforme o volume cresce
+e: usar armazenamento de objetos como disco de banco de dados => A latência e o modelo de acesso tornam o banco lento e instável. | guardar arquivos enviados por usuários no disco de uma instância => Os arquivos somem quando a instância é substituída e não ficam visíveis para as outras. | esquecer o custo de discos de alto desempenho sem uso => A conta mensal inclui volumes caros esquecidos.
+b: Use disco em bloco para bancos e sistemas. | Use objetos para arquivos de usuários e backups. | Configure ciclo de vida e retenção. | Revise volumes órfãos regularmente.
+t: armazenamento em bloco :: Disco virtual com acesso em baixo nível. | armazenamento de arquivos :: Sistema de arquivos compartilhado pela rede. | armazenamento de objetos :: Repositório de arquivos acessados por API.
+q: Qual é o mais barato? :: Objetos costumam ter o menor custo por gigabyte, mas com latência maior e modelo de acesso diferente. | Posso montar um bucket como pasta? :: Existem ferramentas para isso, mas o desempenho e a semântica diferem de um sistema de arquivos real.
+u: arquitetura de dados de aplicações em nuvem | escolha de armazenamento para bancos, arquivos e backups
+x: decisões tomadas apenas pelo preço por gigabyte | aplicações que ainda não conhecem seu padrão de acesso
+r: bancos-gerenciados, computacao-borda
+
+@ computacao-borda | Computação em Nuvem | computação de borda | edge, borda, latencia, cdn
+d: Computação de borda é a execução de código e o armazenamento de dados perto de onde eles são gerados ou consumidos, em vez de concentrar tudo em datacenters centrais.
+d2: Na borda, funções rodam em servidores próximos dos usuários ou dos equipamentos, reduzindo latência e tráfego até a nuvem central.
+f: Provedores de CDN oferecem funções executadas nos pontos de presença, capazes de modificar requisições, personalizar respostas e aplicar regras de segurança. Em ambientes industriais, gateways locais processam dados de sensores e enviam à nuvem apenas resumos. A borda tem recursos limitados e exige cuidado com consistência e atualização.
+ex: Uma distribuidora de energia processa as leituras dos medidores em gateways regionais, que detectam anomalias em segundos e enviam à nuvem apenas médias e alertas. O tráfego de dados caiu drasticamente e a resposta a falhas ficou mais rápida.
+p: Identifique o que realmente precisa de baixa latência ou processamento local | Defina quais dados ficam na borda e quais vão para a nuvem | Escolha a plataforma de execução na borda | Automatize a distribuição e a atualização do código | Monitore os pontos de borda de forma centralizada
+e: levar para a borda lógicas que dependem de dados centrais atualizados => As decisões são tomadas com informações desatualizadas. | atualizar dispositivos de borda manualmente => Versões diferentes ficam espalhadas e falhas corrigidas continuam ativas em alguns pontos. | ignorar a segurança física e lógica dos equipamentos de borda => Dispositivos expostos viram porta de entrada para a rede.
+b: Mantenha na borda apenas o que se beneficia da proximidade. | Automatize implantação e atualização. | Monitore todos os pontos de forma centralizada. | Proteja e autentique os dispositivos.
+t: borda :: Local de processamento próximo do usuário ou da fonte dos dados. | ponto de presença :: Local físico de servidores de um provedor de CDN. | gateway :: Equipamento que coleta e processa dados locais antes de enviá-los.
+q: Borda substitui a nuvem? :: Não. A borda complementa a nuvem, tratando o que precisa de proximidade. | Funções na borda servem para qualquer aplicação? :: São indicadas para tarefas curtas e leves, como personalização e regras de roteamento.
+u: aplicações sensíveis a latência e com usuários espalhados | dispositivos e sensores que geram muitos dados
+x: processamento pesado e centralizado | sistemas com poucos usuários em uma única região
+r: cdn, armazenamento-bloco-arquivo
+
+@ migracao-nuvem | Computação em Nuvem | estratégias de migração para a nuvem | migracao, nuvem, modernizacao, arquitetura
+d: Migrar para a nuvem envolve escolher, para cada sistema, se ele será apenas movido, adaptado, reconstruído, substituído ou desativado.
+d2: Nem todo sistema deve ir para a nuvem da mesma forma; alguns são movidos como estão, outros são modernizados e alguns nem precisam ser migrados.
+f: O inventário mapeia sistemas, dependências, volumes e requisitos. Estratégias comuns incluem rehospedar, mantendo a arquitetura; replataformar, trocando componentes por serviços gerenciados; refatorar, adaptando a arquitetura; e substituir por software como serviço. A migração é feita em ondas, com testes e planos de retorno.
+ex: Uma secretaria municipal migrou primeiro o portal de certidões, trocando o banco próprio por um banco gerenciado. Um sistema legado de protocolo foi apenas rehospedado, e uma ferramenta de agenda foi substituída por um serviço pronto.
+p: Faça o inventário de sistemas e dependências | Classifique cada sistema por estratégia de migração | Planeje ondas começando por sistemas de menor risco | Teste desempenho, segurança e custos em cada onda | Desative a infraestrutura antiga somente após validação
+e: migrar tudo de uma vez => Problemas simultâneos em vários sistemas sobrecarregam a equipe e prolongam a indisponibilidade. | mover servidores sem rever dimensionamento => A conta na nuvem fica maior que o custo anterior, sem ganho de desempenho. | esquecer dependências ocultas entre sistemas => Um sistema migrado deixa de acessar serviços que continuavam na rede local.
+b: Migre em ondas pequenas com objetivos claros. | Dimensione os recursos com base em medições. | Mapeie dependências antes de cada onda. | Mantenha planos de retorno até a validação completa.
+t: rehospedar :: Mover o sistema para a nuvem sem mudar a arquitetura. | replataformar :: Trocar componentes por serviços gerenciados com poucas mudanças. | onda de migração :: Conjunto de sistemas migrados juntos.
+q: Migrar para a nuvem sempre reduz custos? :: Não. Sem ajustes de dimensionamento e uso de recursos sob demanda, o custo pode aumentar. | Quanto tempo leva? :: Depende do número de sistemas e da estratégia; migrações completas costumam levar meses.
+u: organizações com datacenters próprios em fim de vida | sistemas que se beneficiam de elasticidade e serviços gerenciados
+x: sistemas prestes a serem desativados | migrações sem inventário de dependências
+r: multicloud-lockin, iac-terraform
+
+@ tags-governanca | Computação em Nuvem | governança de recursos com etiquetas | governanca, tags, custos, nuvem
+d: Governança de recursos na nuvem é o conjunto de regras e controles que organiza contas, recursos, custos e conformidade, e as etiquetas são o principal meio de identificar a quem cada recurso pertence.
+d2: Com etiquetas como projeto, ambiente e responsável, é possível saber quem criou cada recurso, quanto cada projeto custa e o que pode ser desligado.
+f: Etiquetas são pares de chave e valor associados aos recursos. Políticas obrigam etiquetas mínimas na criação, e relatórios de custo agrupam gastos por elas. Contas ou projetos separados por ambiente e equipe facilitam limites de permissão e orçamento. Regras automáticas detectam recursos fora do padrão.
+ex: Após exigir as etiquetas projeto, ambiente e responsavel, uma empresa identificou trinta máquinas de teste esquecidas há meses, sem dono conhecido. O desligamento reduziu a conta mensal em 18%.
+p: Defina um conjunto mínimo de etiquetas obrigatórias | Separe contas ou projetos por ambiente e equipe | Aplique políticas que impeçam recursos sem etiquetas | Configure relatórios de custo por etiqueta | Revise periodicamente recursos sem dono ou ociosos
+e: deixar a criação de etiquetas opcional => Metade dos recursos fica sem identificação e os relatórios de custo perdem utilidade. | usar nomes de etiquetas diferentes para a mesma informação => Relatórios separam o mesmo projeto em vários grupos. | misturar produção e teste na mesma conta sem controles => Um teste mal configurado afeta recursos de produção.
+b: Defina e documente um padrão de etiquetas. | Aplique o padrão automaticamente por infraestrutura como código. | Separe ambientes em contas ou projetos diferentes. | Revise custos e recursos ociosos regularmente.
+t: etiqueta :: Par chave e valor associado a um recurso. | conta organizacional :: Divisão administrativa de recursos e faturamento na nuvem. | política de conformidade :: Regra automática que verifica ou impõe padrões.
+q: Etiquetas afetam o desempenho? :: Não. São metadados usados para organização, custo e automação. | Quantas etiquetas usar? :: Poucas e úteis; três a cinco obrigatórias costumam bastar.
+u: organizações com várias equipes e projetos na nuvem | controle e redução de custos
+x: contas pessoais de estudo | padrões que ninguém fiscaliza
+r: iac-terraform, ambientes-dev-prod
+
+@ ambientes-dev-prod | Computação em Nuvem | ambientes de desenvolvimento, homologação e produção | ambientes, homologacao, deploy, nuvem
+d: Separar ambientes de desenvolvimento, homologação e produção permite testar mudanças em condições próximas das reais antes que elas cheguem aos usuários.
+d2: Cada ambiente tem um papel: desenvolvimento para experimentar, homologação para validar e produção para atender os usuários com estabilidade.
+f: Os ambientes compartilham o mesmo código e a mesma infraestrutura descrita como código, mudando apenas tamanho e configurações. Dados de produção não devem ser copiados sem anonimização. Promover uma versão significa levar o mesmo artefato testado de um ambiente para o seguinte.
+ex: Uma imagem da API é testada em homologação com dados fictícios gerados pelo seeder. Aprovada, a mesma imagem, com a mesma tag, é implantada em produção, alterando apenas as variáveis de ambiente.
+p: Defina o objetivo e os responsáveis de cada ambiente | Crie os ambientes a partir do mesmo código de infraestrutura | Use dados fictícios ou anonimizados fora da produção | Promova o mesmo artefato entre os ambientes | Restrinja o acesso à produção
+e: construir artefatos diferentes para cada ambiente => O que foi testado em homologação não é exatamente o que chega à produção. | copiar dados reais de clientes para desenvolvimento => Dados pessoais ficam expostos em ambientes com menos controles. | deixar homologação muito diferente da produção => Problemas de configuração só aparecem depois da publicação.
+b: Promova o mesmo artefato por todos os ambientes. | Use dados fictícios ou anonimizados fora da produção. | Mantenha os ambientes o mais parecidos possível. | Controle e registre o acesso à produção.
+t: homologação :: Ambiente de validação antes da produção. | promoção :: Avanço de um artefato de um ambiente para o seguinte. | paridade de ambientes :: Semelhança entre configurações de diferentes ambientes.
+q: Preciso de três ambientes? :: Projetos pequenos podem ter dois; o importante é não testar mudanças diretamente na produção. | Como ter dados realistas sem expor clientes? :: Com seeders e geradores de dados fictícios ou com anonimização cuidadosa.
+u: sistemas com usuários reais e entregas frequentes | equipes que precisam validar mudanças antes de publicar
+x: protótipos individuais de curta duração | ambientes mantidos manualmente e sem paridade
+r: iac-terraform, tags-governanca

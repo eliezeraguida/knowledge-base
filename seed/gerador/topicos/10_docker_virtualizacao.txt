@@ -1,0 +1,183 @@
+# Docker e Virtualização — 14 tópicos novos
+
+@ docker-healthcheck | Docker e Virtualização | verificações de saúde de contêineres | healthcheck, docker, monitoramento, docker-compose
+d: Uma verificação de saúde é um comando executado periodicamente dentro do contêiner para informar se a aplicação está realmente pronta para atender, e não apenas se o processo está rodando.
+d2: Com healthchecks, o Docker e os orquestradores distinguem um contêiner iniciado de um contêiner funcional, evitando enviar tráfego a serviços que ainda não respondem.
+f: O comando de verificação roda em intervalos definidos e retorna zero quando tudo está bem. Após um número de falhas seguidas, o contêiner é marcado como não saudável. No Docker Compose, a opção depends_on com condition: service_healthy faz um serviço esperar que o outro esteja saudável antes de iniciar.
+ex: No docker-compose.yml do projeto, o PostgreSQL usa pg_isready como verificação de saúde. A API só inicia depois que o banco aceita conexões, eliminando os erros de conexão recusada na primeira subida do ambiente.
+p: Escolha um comando leve que confirme a prontidão real | Defina intervalo, tempo limite e número de tentativas | Configure o período inicial para aplicações lentas | Use a condição de saúde nas dependências entre serviços | Monitore mudanças de estado de saúde
+e: usar uma verificação que só confirma que o processo existe => O contêiner é considerado saudável mesmo quando a aplicação está travada. | fazer a verificação depender de serviços externos => Uma instabilidade em outro sistema marca todos os contêineres como doentes e provoca reinícios em cascata. | criar verificações pesadas e frequentes => O próprio healthcheck consome recursos e degrada o serviço.
+b: Verifique a capacidade real de atender, com o menor custo possível. | Separe prontidão de dependências externas. | Ajuste o período inicial ao tempo de inicialização. | Use a condição de saúde no depends_on.
+t: healthcheck :: Comando periódico que avalia a saúde do contêiner. | prontidão :: Estado em que o serviço pode receber tráfego. | período inicial :: Tempo durante o qual falhas não contam como problema.
+q: O Docker reinicia contêineres não saudáveis? :: Não sozinho; orquestradores e políticas específicas usam esse estado para agir. | Qual a diferença entre vivacidade e prontidão? :: Vivacidade indica se o processo deve ser reiniciado; prontidão indica se ele pode receber tráfego.
+u: ambientes com serviços que dependem uns dos outros | orquestradores que distribuem tráfego entre instâncias
+x: tarefas de execução única que terminam rapidamente | verificações que dependem de muitos sistemas externos
+r: docker-depuracao, k8s-pods-deployments
+
+@ docker-compose-segredos | Docker e Virtualização | variáveis de ambiente e segredos no Docker Compose | docker-compose, segredos, variaveis-de-ambiente, configuracao
+d: O Docker Compose permite configurar serviços com variáveis de ambiente, arquivos env e segredos montados como arquivos, separando a configuração das imagens.
+d2: Com Compose, a mesma imagem roda em ambientes diferentes apenas trocando o arquivo .env, sem embutir senhas ou endereços na construção da imagem.
+f: Variáveis podem ser lidas de um arquivo .env na pasta do projeto e substituídas no próprio docker-compose.yml. A opção env_file injeta todas as variáveis de um arquivo no contêiner. Segredos declarados na seção secrets são montados como arquivos em /run/secrets, o que evita expô-los na listagem de variáveis do contêiner.
+ex: O projeto usa um único .env lido pelo Compose, pela API e pelo seeder. O arquivo real não é versionado; um .env.example com valores fictícios mostra quais variáveis precisam ser definidas.
+p: Liste as configurações que variam entre ambientes | Mova os valores para um arquivo .env fora do controle de versão | Crie um .env.example com valores fictícios | Use secrets para credenciais sensíveis quando possível | Valide a configuração com docker compose config
+e: colocar senhas em instruções ENV do Dockerfile => Os valores ficam gravados nas camadas da imagem e visíveis para quem a obtém. | versionar o arquivo .env com credenciais reais => Senhas ficam no histórico do repositório. | confundir o .env do Compose com o env_file do serviço => Variáveis esperadas não chegam ao contêiner e a aplicação falha de forma confusa.
+b: Mantenha credenciais fora das imagens. | Versione apenas o .env.example. | Use docker compose config para conferir a configuração final. | Prefira segredos montados como arquivos para credenciais sensíveis.
+t: arquivo .env :: Arquivo com variáveis lidas pelo Compose. | env_file :: Opção que injeta variáveis de um arquivo no contêiner. | secret :: Valor sensível montado como arquivo no contêiner.
+q: Variáveis de ambiente aparecem no docker inspect? :: Sim. Por isso segredos montados como arquivos são preferíveis para credenciais. | Posso ter um .env por ambiente? :: Sim, usando a opção --env-file ao executar o Compose.
+u: ambientes de desenvolvimento e homologação com Compose | serviços que compartilham configurações
+x: grandes ambientes de produção, que pedem cofres e orquestradores | configurações fixas que nunca variam
+r: gestao-segredos, js-dotenv-config
+
+@ docker-registro-imagens | Docker e Virtualização | registros de imagens de contêiner | registro, imagens, docker, distribuicao
+d: Um registro de imagens é o serviço que armazena e distribui imagens de contêiner, permitindo que servidores e pipelines baixem exatamente a versão publicada.
+d2: Registros funcionam como repositórios de pacotes para contêineres: o pipeline publica a imagem, e os ambientes de execução a baixam pelo nome e pela tag.
+f: Uma imagem é composta por camadas identificadas por hash, e o registro guarda cada camada uma única vez. O nome completo inclui o endereço do registro, o repositório e a tag ou o digest. Registros privados exigem autenticação e podem analisar vulnerabilidades e aplicar políticas de retenção.
+ex: O pipeline publica registro.empresa.com/api:1.8.3 após os testes. A produção referencia a imagem pelo digest, garantindo que a versão executada seja exatamente a que foi testada, mesmo se alguém reutilizar a tag.
+p: Escolha um registro privado para imagens internas | Configure autenticação para o pipeline e os servidores | Publique imagens apenas a partir do pipeline | Ative a análise de vulnerabilidades | Defina políticas de retenção para imagens antigas
+e: publicar imagens a partir de máquinas de desenvolvedores => Versões não testadas e não rastreáveis chegam ao registro. | deixar o registro sem política de retenção => O armazenamento cresce sem limite com imagens que nunca serão usadas. | usar imagens públicas sem verificar a origem => Imagens maliciosas ou abandonadas entram na produção.
+b: Publique imagens somente pelo pipeline. | Referencie imagens por digest em produção. | Use imagens base oficiais ou verificadas. | Configure retenção e análise de vulnerabilidades.
+t: registro :: Serviço de armazenamento e distribuição de imagens. | digest :: Hash que identifica de forma imutável o conteúdo de uma imagem. | camada :: Parte de uma imagem resultante de uma instrução de build.
+q: Posso usar o Docker Hub em produção? :: Pode, mas limites de download e a dependência externa levam muitas empresas a usar registros próprios ou espelhos. | Por que usar digest em vez de tag? :: Porque a tag pode ser movida para outra imagem, enquanto o digest é imutável.
+u: equipes que publicam imagens próprias | ambientes com vários servidores e pipelines
+x: experimentos locais sem distribuição | imagens com segredos embutidos, que nunca deveriam ser publicadas
+r: docker-tags-versionamento, docker-ci
+
+@ docker-tags-versionamento | Docker e Virtualização | tags e versionamento de imagens | tags, versionamento, imagens, docker
+d: Tags são rótulos legíveis associados a imagens de contêiner, usados para indicar versões, como 1.4.2, ou canais, como latest e estavel.
+d2: Uma estratégia clara de tags permite saber qual código está rodando em cada ambiente e voltar rapidamente a uma versão anterior.
+f: Uma mesma imagem pode ter várias tags, e uma tag pode ser movida para outra imagem a qualquer momento. Tags imutáveis, como o número da versão ou o hash do commit, identificam exatamente o código. Tags móveis, como latest, apontam para a versão mais recente e mudam com o tempo.
+ex: Cada build gera as tags 2.3.0 e git-a1b2c3d. A implantação usa 2.3.0; se surgir um problema, a equipe volta para 2.2.4 alterando apenas a tag no arquivo de implantação.
+p: Defina o padrão de tags com versão e identificador do commit | Gere as tags automaticamente no pipeline | Configure o registro para impedir sobrescrever tags de versão | Use tags imutáveis nos arquivos de implantação | Documente como fazer o retorno à versão anterior
+e: usar latest em produção => Uma reinicialização baixa uma versão nova sem que ninguém tenha decidido implantá-la. | sobrescrever a tag de uma versão já publicada => Dois servidores com a mesma tag executam códigos diferentes. | gerar tags manualmente => Erros de digitação e versões repetidas tornam o histórico confuso.
+b: Use tags imutáveis nas implantações. | Inclua o identificador do commit nas tags. | Bloqueie a sobrescrita de tags de versão no registro. | Automatize a geração de tags no pipeline.
+t: tag :: Rótulo legível associado a uma imagem. | tag imutável :: Tag que não pode ser movida para outra imagem. | versionamento semântico :: Convenção de versões no formato maior, menor e correção.
+q: latest significa a versão mais nova? :: Não necessariamente; é só uma tag padrão, que aponta para a última imagem publicada com esse nome. | Quantas tags uma imagem pode ter? :: Quantas forem úteis; é comum ter versão, commit e canal.
+u: implantações em vários ambientes | retornos rápidos a versões anteriores
+x: imagens de uso local e descartável | substituição do controle de versão do código
+r: docker-registro-imagens, versionamento-semantico
+
+@ docker-cache-camadas | Docker e Virtualização | cache de camadas e contexto de build no Docker | dockerfile, cache, build, dockerignore
+d: O cache de camadas do Docker reaproveita resultados de instruções já executadas, e o contexto de build é o conjunto de arquivos enviados ao Docker para construir a imagem.
+d2: Builds rápidos dependem de duas coisas: ordenar o Dockerfile para aproveitar o cache e enviar ao build apenas os arquivos necessários, usando o .dockerignore.
+f: Cada instrução gera uma camada. Se a instrução e os arquivos copiados não mudaram, o Docker reaproveita a camada anterior. Quando uma camada muda, todas as seguintes são refeitas. O .dockerignore exclui pastas como node_modules, .git e .venv do contexto, reduzindo tempo e evitando que arquivos sensíveis entrem na imagem.
+ex: Copiando primeiro apenas package.json e package-lock.json, rodando npm ci e só depois copiando o código, a instalação de dependências é reaproveitada sempre que só o código muda. O build passou de quatro minutos para vinte segundos.
+p: Crie um .dockerignore excluindo dependências, histórico e segredos | Copie primeiro os arquivos de dependências | Instale as dependências antes de copiar o código | Agrupe comandos relacionados em uma única instrução | Use builds em estágios para separar compilação e execução
+e: copiar todo o projeto antes de instalar dependências => Qualquer mudança em um arquivo invalida o cache e reinstala tudo. | esquecer o .dockerignore => O contexto inclui gigabytes de arquivos e até o arquivo .env com credenciais. | separar a atualização do índice de pacotes da instalação em camadas diferentes => O cache reutiliza um índice antigo e a instalação falha ou baixa versões desatualizadas.
+b: Ordene o Dockerfile do que muda menos para o que muda mais. | Mantenha um .dockerignore completo. | Combine a atualização do índice e a instalação de pacotes na mesma instrução. | Use builds em estágios para imagens finais menores.
+t: camada :: Resultado armazenado de uma instrução do Dockerfile. | contexto de build :: Arquivos enviados ao Docker para construir a imagem. | .dockerignore :: Arquivo que lista o que deve ficar fora do contexto.
+q: Como forçar um build sem cache? :: Com a opção --no-cache, útil para conferir se o build funciona do zero. | O cache funciona no pipeline? :: Sim, se o pipeline reaproveitar o cache entre execuções ou usar um cache remoto.
+u: projetos com builds frequentes | pipelines que constroem imagens a cada alteração
+x: imagens construídas raramente e sem dependências | builds que precisam ser sempre completos por exigência de auditoria
+r: docker-ci, docker-tags-versionamento
+
+@ docker-limites-recursos | Docker e Virtualização | limites de CPU e memória em contêineres | limites, cpu, memória, docker
+d: Limites de recursos definem quanto de CPU e memória cada contêiner pode usar, impedindo que um serviço consuma tudo e prejudique os demais no mesmo servidor.
+d2: Sem limites, um vazamento de memória ou um laço infinito em um contêiner pode derrubar todos os outros serviços da máquina.
+f: O Docker repassa os limites ao kernel por meio dos cgroups. O limite de memória é rígido: ao ultrapassá-lo, o processo é encerrado. O limite de CPU controla quanto tempo de processador o contêiner recebe, desacelerando-o em vez de encerrá-lo. Reservas garantem uma quantidade mínima em orquestradores.
+ex: Um ambiente roda API, banco e mecanismo de busca no mesmo servidor. Com limites de memória para cada serviço, um pico na API não leva o sistema operacional a encerrar o banco de dados.
+p: Meça o consumo de cada serviço sob carga típica e de pico | Defina limites com margem sobre o pico observado | Configure a aplicação para respeitar o limite, como o heap da JVM ou do Node | Monitore encerramentos por falta de memória | Revise os limites a cada mudança relevante
+e: definir limites sem medir o consumo => O serviço é encerrado em picos normais ou os limites ficam folgados demais para proteger. | configurar a aplicação para usar mais memória do que o limite do contêiner => O processo é encerrado pelo kernel em vez de tratar a falta de memória. | limitar CPU de serviços sensíveis a latência sem testar => As respostas ficam lentas em picos por causa do estrangulamento.
+b: Defina limites para todos os contêineres. | Alinhe as configurações de memória da aplicação ao limite. | Monitore uso, estrangulamento de CPU e encerramentos. | Revise os limites periodicamente com base em métricas.
+t: limite de memória :: Quantidade máxima de memória que o contêiner pode usar. | cota de CPU :: Tempo de processador permitido ao contêiner em cada período. | estrangulamento :: Redução forçada do uso de CPU ao atingir a cota.
+q: O que acontece quando o contêiner passa do limite de memória? :: O kernel encerra o processo, e o Docker registra o motivo como falta de memória. | Limite de CPU deixa o serviço mais lento? :: Só quando ele tenta usar mais do que a cota permitida.
+u: servidores que executam vários contêineres | ambientes compartilhados entre equipes
+x: testes locais rápidos sem disputa de recursos | serviços cujo consumo ainda não foi medido, antes da primeira medição
+r: so-cgroups-namespaces, so-oom
+
+@ k8s-pods-deployments | Docker e Virtualização | pods e deployments no Kubernetes | kubernetes, pods, deployments, orquestração
+d: No Kubernetes, um pod é a menor unidade de execução, com um ou mais contêineres que compartilham rede e armazenamento, e um deployment mantém um número desejado de pods atualizados.
+d2: Em vez de iniciar contêineres manualmente, você declara no deployment quantas réplicas quer e qual imagem usar, e o Kubernetes cuida de criá-las e substituí-las.
+f: O deployment cria um conjunto de réplicas que garante o número de pods desejado. Se um pod morre, outro é criado. Em uma atualização, pods novos sobem gradualmente enquanto os antigos são removidos, respeitando as verificações de prontidão. É possível desfazer a atualização voltando à revisão anterior.
+ex: Um deployment da API declara três réplicas da imagem api:2.3.0. Ao atualizar para 2.4.0, o Kubernetes sobe um pod novo, espera ele ficar pronto, remove um antigo e repete até concluir, sem interromper o serviço.
+p: Escreva o manifesto do deployment com imagem, réplicas e recursos | Configure verificações de prontidão e vivacidade | Defina a estratégia de atualização gradual | Aplique o manifesto e acompanhe o rollout | Teste o retorno à revisão anterior
+e: criar pods diretamente sem deployment => Um pod que morre não é recriado e o serviço fica fora do ar. | omitir verificações de prontidão => Pods recebem tráfego antes de estarem prontos e usuários veem erros durante atualizações. | não definir requisições e limites de recursos => O escalonador posiciona pods mal e um serviço pode esgotar os recursos do nó.
+b: Use deployments para serviços sem estado. | Configure prontidão e vivacidade em todos os pods. | Defina requisições e limites de recursos. | Mantenha os manifestos versionados.
+t: pod :: Unidade de execução com um ou mais contêineres. | deployment :: Recurso que gerencia réplicas e atualizações de pods. | rollout :: Processo de substituição gradual de versões.
+q: Preciso de Kubernetes para usar contêineres? :: Não. Ele é útil em ambientes com muitos serviços e servidores; projetos pequenos funcionam bem com Compose. | Posso guardar dados em pods de um deployment? :: Não de forma persistente; dados devem ficar em volumes ou serviços externos.
+u: serviços sem estado com várias réplicas | ambientes com atualizações frequentes sem interrupção
+x: projetos pequenos com um único servidor | bancos de dados sem conhecimento de operação em Kubernetes
+r: k8s-services-ingress, docker-healthcheck
+
+@ k8s-services-ingress | Docker e Virtualização | services e ingress no Kubernetes | kubernetes, services, ingress, redes
+d: No Kubernetes, um service oferece um endereço estável para um grupo de pods, e um ingress expõe serviços HTTP para fora do cluster com regras por domínio e caminho.
+d2: Pods vêm e vão com endereços diferentes; o service dá a eles um nome fixo, e o ingress decide qual requisição externa vai para qual serviço.
+f: O service seleciona pods por rótulos e distribui as conexões entre eles. O DNS interno do cluster resolve o nome do service. O ingress é implementado por um controlador, como um proxy reverso, que recebe o tráfego externo, termina o TLS e encaminha para os services conforme as regras.
+ex: O service api seleciona os pods com o rótulo app=api. O ingress encaminha loja.exemplo.com/api para esse service e loja.exemplo.com para o service do frontend, com um único certificado TLS.
+p: Defina rótulos consistentes nos pods | Crie o service que seleciona esses rótulos | Instale um controlador de ingress no cluster | Escreva as regras por domínio e caminho | Configure TLS e teste o acesso externo
+e: errar os rótulos do seletor do service => O service fica sem pods e todas as requisições falham. | expor todos os serviços diretamente com IPs públicos => A superfície de ataque cresce e cada serviço precisa de configuração própria de TLS. | esquecer que o service distribui conexões, não requisições => Conexões longas concentram a carga em poucos pods.
+b: Padronize rótulos de aplicação e versão. | Exponha serviços HTTP por um ingress central. | Termine o TLS no ingress e automatize certificados. | Verifique os pontos de extremidade do service após mudanças.
+t: service :: Endereço estável para um conjunto de pods. | ingress :: Regras de entrada HTTP para serviços do cluster. | seletor :: Critério de rótulos que define quais pods pertencem ao service.
+q: Qual a diferença entre service do tipo LoadBalancer e ingress? :: O LoadBalancer cria um balanceador por serviço; o ingress compartilha um ponto de entrada com regras para vários serviços. | O ingress funciona para tráfego que não é HTTP? :: Não diretamente; outros tipos de service ou recursos específicos atendem esse caso.
+u: clusters com vários serviços expostos | aplicações com vários domínios e caminhos
+x: comunicação interna que só precisa de services | ambientes sem Kubernetes
+r: k8s-pods-deployments, cdn
+
+@ podman-rootless | Docker e Virtualização | contêineres sem root com Podman | podman, rootless, seguranca, conteineres
+d: Podman é uma ferramenta de contêineres compatível com os comandos do Docker que funciona sem um serviço central e permite executar contêineres sem privilégios de root.
+d2: Com contêineres sem root, mesmo que um atacante escape do contêiner, ele fica limitado às permissões de um usuário comum no hospedeiro.
+f: O Podman usa namespaces de usuário para mapear o root de dentro do contêiner para um usuário sem privilégios do lado de fora. Não há um serviço sempre ativo com poder de administrador. Ele lê os mesmos formatos de imagem e aceita a maioria dos comandos do Docker.
+ex: Um servidor de laboratório compartilhado permite que cada aluno rode seus contêineres com Podman sem acesso administrativo. Um contêiner mal configurado não consegue alterar arquivos de outros usuários nem do sistema.
+p: Instale o Podman e configure as faixas de identificadores de usuário | Teste as imagens existentes com os mesmos comandos | Ajuste portas abaixo de 1024 e permissões de volumes | Adapte arquivos Compose ou use o suporte compatível | Gere unidades do systemd para serviços persistentes
+e: supor compatibilidade total com todos os recursos do Docker => Scripts que dependem de detalhes do serviço do Docker falham. | montar volumes sem ajustar o mapeamento de usuários => O contêiner não consegue gravar nos arquivos montados. | executar como root por hábito mesmo com Podman => O principal benefício de segurança é perdido.
+b: Execute contêineres sem root sempre que possível. | Teste os fluxos do projeto antes de migrar. | Ajuste permissões de volumes ao mapeamento de usuários. | Use as integrações com systemd para serviços.
+t: rootless :: Execução de contêineres sem privilégios de administrador. | namespace de usuário :: Isolamento que mapeia identificadores de usuário entre contêiner e hospedeiro. | daemon :: Serviço de fundo sempre em execução.
+q: Podman substitui o Docker? :: Em muitos casos, sim, com comandos compatíveis; algumas ferramentas ainda dependem do Docker. | O Docker também tem modo sem root? :: Sim, mas o Podman foi projetado com esse modo como padrão.
+u: servidores compartilhados entre vários usuários | ambientes com exigências rígidas de segurança
+x: ferramentas que dependem especificamente do serviço do Docker | equipes sem tempo para validar a migração
+r: so-cgroups-namespaces, docker-depuracao
+
+@ devcontainers | Docker e Virtualização | ambientes de desenvolvimento em contêineres | devcontainers, desenvolvimento, docker, produtividade
+d: Ambientes de desenvolvimento em contêineres empacotam as ferramentas, dependências e configurações de um projeto, para que todos trabalhem no mesmo ambiente com um único comando.
+d2: Com um devcontainer, um novo integrante abre o projeto no editor e recebe a versão certa da linguagem, das ferramentas e dos serviços auxiliares, sem instalar nada na máquina.
+f: Um arquivo de configuração descreve a imagem, as extensões do editor, as portas e os comandos de preparação. O editor inicia o contêiner e se conecta a ele, executando terminal e depuração lá dentro. Serviços como banco de dados podem ser definidos com Compose no mesmo ambiente.
+ex: Um projeto com Node.js 22, Python 3.12 e PostgreSQL define um devcontainer com Compose. Um estagiário clona o repositório, abre no editor e, em poucos minutos, consegue rodar a API e o seeder sem configurar nada manualmente.
+p: Escolha a imagem base com as versões das linguagens do projeto | Liste ferramentas e extensões necessárias | Defina serviços auxiliares com Compose | Configure comandos de preparação, como instalar dependências | Teste o ambiente em uma máquina limpa
+e: colocar no devcontainer ferramentas pessoais de cada desenvolvedor => A imagem fica enorme e lenta para construir. | deixar versões sem fixar na imagem base => Cada pessoa recebe uma versão diferente e o objetivo de padronização se perde. | ignorar o desempenho de volumes em alguns sistemas => Operações com muitos arquivos ficam lentas e a experiência piora.
+b: Inclua apenas o que o projeto exige. | Fixe as versões de linguagens e ferramentas. | Versione a configuração junto com o código. | Teste o ambiente periodicamente do zero.
+t: devcontainer :: Configuração de ambiente de desenvolvimento baseada em contêiner. | comando de preparação :: Script executado após criar o contêiner. | encaminhamento de porta :: Exposição de portas do contêiner para a máquina local.
+q: Preciso usar um editor específico? :: Vários editores e serviços na nuvem suportam o formato; o mais comum é o VS Code. | Devcontainer substitui o ambiente de produção? :: Não. Ele padroniza o desenvolvimento; a produção tem requisitos próprios.
+u: equipes com rotatividade ou muitos projetos | projetos com várias linguagens e serviços
+x: projetos simples com uma única ferramenta | máquinas sem recursos para executar contêineres
+r: pyjs-ambientes-isolados, docker-compose-segredos
+
+@ docker-ci | Docker e Virtualização | contêineres em pipelines de integração contínua | ci-cd, docker, pipeline, testes
+d: Usar contêineres em pipelines de integração contínua garante que build e testes rodem em ambientes padronizados, com os mesmos serviços auxiliares usados no desenvolvimento.
+d2: Com contêineres no pipeline, testes de integração podem subir um banco de dados real para cada execução e descartá-lo ao final.
+f: O pipeline executa os passos dentro de imagens definidas pelo projeto. Serviços auxiliares, como PostgreSQL, sobem como contêineres temporários. Ao final, a imagem da aplicação é construída, analisada e publicada no registro com tags rastreáveis.
+ex: A cada alteração, o pipeline sobe PostgreSQL e Typesense descartáveis, aplica o schema, executa o seeder e roda os testes de integração. Se tudo passar, constrói e publica a imagem com a tag do commit.
+p: Escolha imagens fixas para cada etapa do pipeline | Suba serviços auxiliares em contêineres temporários | Execute testes de unidade e de integração | Construa a imagem final aproveitando o cache | Analise vulnerabilidades e publique com tags rastreáveis
+e: usar serviços compartilhados entre execuções do pipeline => Testes de execuções diferentes interferem uns nos outros e falham aleatoriamente. | construir a imagem do zero em toda execução => O pipeline fica lento e consome recursos desnecessários. | publicar imagens antes dos testes passarem => Versões quebradas chegam ao registro e podem ser implantadas.
+b: Use serviços descartáveis por execução. | Reaproveite o cache de build entre execuções. | Publique imagens apenas após testes e análises. | Fixe as versões das imagens usadas no pipeline.
+t: serviço auxiliar :: Contêiner temporário usado pelo pipeline, como um banco de testes. | artefato :: Resultado publicado pelo pipeline, como uma imagem. | cache remoto :: Armazenamento de camadas reaproveitado entre execuções.
+q: Testes com banco real deixam o pipeline lento? :: Um pouco, mas contêineres sobem em segundos e o ganho de confiança compensa. | Posso rodar o pipeline localmente? :: Muitas ferramentas permitem, o que ajuda a depurar falhas.
+u: projetos com testes de integração | equipes que publicam imagens com frequência
+x: projetos sem testes automatizados ainda | pipelines em ambientes sem suporte a contêineres
+r: docker-cache-camadas, testes-integracao
+
+@ docker-depuracao | Docker e Virtualização | depuração de contêineres | docker, depuracao, logs, diagnostico
+d: Depurar contêineres envolve inspecionar logs, estado, configuração, rede e processos de contêineres que falham, reiniciam ou se comportam de forma inesperada.
+d2: Quando um contêiner não sobe ou reinicia em ciclo, comandos como docker logs, docker inspect e docker exec mostram o que está acontecendo lá dentro.
+f: docker logs exibe a saída do processo principal. docker inspect mostra configuração, variáveis, montagens, rede e o motivo do último encerramento. docker exec abre um terminal no contêiner em execução. Para imagens mínimas sem shell, é possível usar um contêiner auxiliar que compartilha os namespaces do contêiner com problema.
+ex: Um contêiner da API reiniciava a cada segundo. O docker logs mostrou que a variável de conexão do banco estava vazia; o docker inspect confirmou que o arquivo de ambiente não tinha sido montado por um erro de caminho no Compose.
+p: Verifique o estado e o número de reinícios com docker ps | Leia os logs do contêiner, incluindo os da execução anterior | Inspecione configuração, variáveis e motivo de encerramento | Entre no contêiner com docker exec para testar conexões | Reproduza o problema localmente com a mesma imagem
+e: depurar alterando arquivos dentro do contêiner em execução => As mudanças se perdem no próximo reinício e o problema volta. | ignorar o código de saída do contêiner => A diferença entre erro da aplicação e encerramento por falta de memória passa despercebida. | colocar ferramentas de depuração na imagem de produção => A imagem cresce e oferece mais recursos a um eventual atacante.
+b: Corrija o problema na imagem ou na configuração, nunca só no contêiner em execução. | Verifique código de saída e motivo de encerramento. | Use contêineres auxiliares para depurar imagens mínimas. | Registre logs na saída padrão para facilitar a coleta.
+t: docker inspect :: Comando que mostra os detalhes de configuração e estado do contêiner. | docker exec :: Comando que executa um processo dentro de um contêiner em execução. | código de saída :: Valor retornado pelo processo principal ao terminar.
+q: Por que o contêiner termina logo após iniciar? :: Porque o processo principal terminou; contêineres vivem enquanto esse processo estiver rodando. | Como ver logs de um contêiner que já parou? :: docker logs funciona em contêineres parados, desde que não tenham sido removidos.
+u: contêineres que não iniciam ou reiniciam em ciclo | problemas de conectividade entre serviços
+x: correções definitivas, que devem ir para a imagem e a configuração | ambientes de produção sem procedimentos de acesso controlado
+r: docker-healthcheck, so-sinais
+
+@ lxc-conteineres-sistema | Docker e Virtualização | contêineres de sistema com LXC | lxc, conteineres, virtualização, linux
+d: Contêineres de sistema, como os do LXC, executam um sistema operacional Linux completo com vários serviços, enquanto contêineres de aplicação, como os do Docker, executam normalmente um único processo.
+d2: Um contêiner LXC se parece com uma máquina virtual leve: tem init, vários serviços e acesso por SSH, mas compartilha o kernel do hospedeiro.
+f: O LXC usa os mesmos recursos do kernel que o Docker, namespaces e cgroups, mas o modelo de uso é diferente. O contêiner é criado a partir de uma imagem de distribuição e mantido como um servidor, com atualizações e configurações internas. Ferramentas como Incus e Proxmox gerenciam contêineres e máquinas virtuais lado a lado.
+ex: Um laboratório de redes cria vinte contêineres LXC, cada um com Ubuntu completo e serviços de rede, para simular uma pequena empresa. Eles sobem em segundos e consomem muito menos memória do que vinte máquinas virtuais.
+p: Defina se o caso pede um sistema completo ou uma aplicação isolada | Escolha a ferramenta de gerenciamento | Crie os contêineres a partir de imagens de distribuição | Configure rede, armazenamento e limites | Mantenha os contêineres atualizados como servidores
+e: usar contêineres de sistema quando uma imagem de aplicação bastaria => A equipe passa a administrar sistemas operacionais inteiros sem necessidade. | esperar isolamento de máquina virtual => Cargas de clientes não confiáveis compartilham o kernel e ficam mais expostas. | esquecer as atualizações internas dos contêineres => Cada contêiner vira um servidor desatualizado.
+b: Use contêineres de sistema para ambientes que se comportam como servidores completos. | Use máquinas virtuais quando o isolamento precisar ser forte. | Automatize a atualização dos contêineres. | Defina limites de recursos para cada contêiner.
+t: contêiner de sistema :: Contêiner que executa um sistema operacional completo. | contêiner de aplicação :: Contêiner focado em um único serviço ou processo. | Incus :: Ferramenta de gerenciamento de contêineres de sistema e máquinas virtuais.
+q: LXC é mais leve que uma máquina virtual? :: Sim, porque não precisa de um kernel próprio nem de emulação de hardware. | Posso rodar Docker dentro de LXC? :: Pode, com configurações específicas de segurança e aninhamento.
+u: laboratórios e ambientes de ensino | consolidação de serviços legados em um mesmo servidor
+x: isolamento forte entre clientes diferentes | distribuição de aplicações, em que imagens Docker são mais práticas
+r: podman-rootless, so-cgroups-namespaces

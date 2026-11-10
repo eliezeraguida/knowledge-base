@@ -5,8 +5,8 @@ import Typesense from 'typesense';
 const typesense = new Typesense.Client({
     nodes: [
         {
-            host: 'localhost',
-            port: 8108,
+            host: process.env.TYPESENSE_HOST || 'localhost',
+            port: Number(process.env.TYPESENSE_PORT || 8108),
             protocol: 'http'
         }
     ],

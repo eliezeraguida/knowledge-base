@@ -1,0 +1,225 @@
+# SQL e PostgreSQL — 15 tópicos novos
+
+@ subconsultas-correlacionadas | SQL e PostgreSQL | subconsultas correlacionadas | subconsultas, sql, consultas, desempenho
+d: Uma subconsulta correlacionada é uma consulta interna que referencia colunas da consulta externa e, por isso, é avaliada para cada linha processada.
+d2: Subconsultas correlacionadas permitem perguntas como "para cada cliente, qual foi o último pedido", usando valores da linha externa dentro da consulta interna.
+f: Para cada linha da consulta externa, o banco executa a subconsulta substituindo a referência pelo valor atual. O planejador do PostgreSQL muitas vezes transforma EXISTS e IN em junções equivalentes, mas subconsultas no SELECT tendem a rodar uma vez por linha.
+ex: A consulta SELECT c.nome, (SELECT max(p.criado_em) FROM pedidos p WHERE p.cliente_id = c.id) FROM clientes c retorna a data do último pedido de cada cliente. Com um índice em pedidos(cliente_id, criado_em), cada execução interna é rápida.
+p: Escreva a consulta da forma mais legível possível | Verifique o plano de execução com EXPLAIN ANALYZE | Crie índices para as colunas usadas na correlação | Compare com versões usando JOIN ou LATERAL | Mantenha a versão mais rápida que continue legível
+e: usar subconsulta no SELECT sobre tabelas grandes sem índice => A consulta interna lê a tabela inteira para cada linha externa, e o tempo cresce de forma quadrática. | usar NOT IN com subconsulta que pode retornar NULL => O resultado vem vazio sem erro, porque a comparação com NULL nunca é verdadeira. | aninhar várias subconsultas correlacionadas => A consulta fica difícil de ler e de otimizar, e pequenos ajustes mudam muito o desempenho.
+b: Prefira NOT EXISTS a NOT IN quando a subconsulta puder conter NULL. | Indexe as colunas usadas na condição de correlação. | Confira o plano de execução antes de levar a consulta para produção. | Considere LATERAL quando precisar de várias colunas da linha interna.
+t: subconsulta correlacionada :: Subconsulta que depende de valores da linha atual da consulta externa. | semijunção :: Operação que retorna linhas da tabela externa que têm correspondência, sem duplicá-las. | antijunção :: Operação que retorna linhas sem correspondência na outra tabela.
+q: Subconsulta é sempre mais lenta que JOIN? :: Não. O PostgreSQL reescreve muitas subconsultas como junções; a diferença aparece em casos específicos que o plano de execução revela. | Quando usar EXISTS? :: Quando só importa saber se existe ao menos uma linha relacionada, sem precisar de seus dados.
+u: filtros do tipo "existe ao menos um registro relacionado" | cálculos por linha com índices adequados
+x: tabelas grandes sem índice nas colunas de correlação | casos em que uma junção com agregação resolve de forma mais clara
+r: lateral, group-by-having
+
+@ group-by-having | SQL e PostgreSQL | agrupamentos com GROUP BY e HAVING | group-by, agregacao, sql, relatorios
+d: GROUP BY reúne linhas com os mesmos valores em grupos para que funções de agregação, como count e sum, sejam calculadas por grupo; HAVING filtra os grupos resultantes.
+d2: Com GROUP BY, uma tabela de vendas vira um resumo por mês ou por produto; com HAVING, o resumo mostra apenas os grupos que atendem a uma condição sobre os totais.
+f: O banco aplica primeiro o WHERE às linhas, depois forma os grupos, calcula as agregações e só então aplica o HAVING. Toda coluna no SELECT precisa estar no GROUP BY ou dentro de uma agregação. O agrupamento pode ser feito por ordenação ou por tabela hash.
+ex: SELECT produto_id, sum(quantidade) FROM itens WHERE criado_em >= '2026-01-01' GROUP BY produto_id HAVING sum(quantidade) > 100 lista os produtos com mais de cem unidades vendidas no ano. O filtro de data fica no WHERE porque se aplica às linhas, não aos grupos.
+p: Defina qual coluna representa cada grupo | Filtre as linhas no WHERE antes de agrupar | Escolha as funções de agregação necessárias | Use HAVING apenas para condições sobre agregados | Confira os totais com uma consulta independente
+e: colocar no HAVING condições que pertencem ao WHERE => O banco agrupa linhas que seriam descartadas e a consulta fica mais lenta sem motivo. | contar com count(coluna) quando a coluna pode ser nula => Linhas com NULL não são contadas e o total fica menor do que o esperado. | agrupar após uma junção que multiplica linhas => As somas aparecem infladas porque cada valor foi repetido pela junção.
+b: Filtre linhas no WHERE e grupos no HAVING. | Use count(*) para contar linhas e count(coluna) apenas quando quiser ignorar nulos. | Agregue antes de juntar quando a junção puder duplicar linhas. | Dê nomes claros às colunas agregadas.
+t: função de agregação :: Função que resume várias linhas em um valor, como sum, avg e count. | HAVING :: Cláusula que filtra grupos com base em valores agregados. | agregação por hash :: Estratégia que agrupa linhas usando uma tabela hash em memória.
+q: Posso usar um apelido do SELECT no HAVING? :: No PostgreSQL, não; é preciso repetir a expressão ou usar uma subconsulta. | Qual a diferença entre WHERE e HAVING? :: O WHERE filtra linhas antes do agrupamento; o HAVING filtra grupos depois.
+u: relatórios de totais por período, categoria ou cliente | identificação de grupos acima ou abaixo de um limite
+x: cálculos que precisam manter cada linha visível, melhor atendidos por funções de janela | agrupamentos sobre junções que multiplicam linhas sem cuidado
+r: grouping-sets, subconsultas-correlacionadas
+
+@ grouping-sets | SQL e PostgreSQL | GROUPING SETS, ROLLUP e CUBE | grouping-sets, rollup, agregacao, relatorios
+d: GROUPING SETS, ROLLUP e CUBE são extensões do GROUP BY que calculam vários níveis de agrupamento em uma única consulta, como subtotais e total geral.
+d2: Com ROLLUP, um relatório de vendas por ano e mês ganha os subtotais de cada ano e o total geral sem precisar de várias consultas unidas por UNION.
+f: GROUPING SETS lista explicitamente as combinações de colunas desejadas. ROLLUP gera a hierarquia da esquerda para a direita, e CUBE gera todas as combinações possíveis. Nas linhas de subtotal, as colunas não agrupadas aparecem como NULL, e a função GROUPING indica quando isso acontece.
+ex: SELECT regiao, loja, sum(valor) FROM vendas GROUP BY ROLLUP (regiao, loja) retorna o total de cada loja, o subtotal de cada região e o total geral. Um relatório que antes exigia três consultas passa a usar uma só.
+p: Liste os níveis de total que o relatório precisa mostrar | Escolha entre ROLLUP, CUBE e GROUPING SETS | Escreva a consulta e marque os subtotais com GROUPING | Ordene o resultado para que os totais apareçam no lugar certo | Compare os números com as consultas separadas
+e: usar CUBE com muitas colunas => O número de combinações cresce exponencialmente e o resultado fica enorme e difícil de ler. | confundir o NULL do subtotal com dados nulos reais => O relatório mistura linhas de total com registros sem valor na coluna. | ordenar sem considerar as linhas de subtotal => Os totais aparecem espalhados e o usuário não identifica a hierarquia.
+b: Use GROUPING para distinguir subtotais de valores nulos reais. | Prefira GROUPING SETS quando precisar apenas de algumas combinações. | Limite o CUBE a poucas dimensões. | Defina a ordenação final de forma explícita.
+t: ROLLUP :: Gera subtotais hierárquicos e um total geral. | CUBE :: Gera agregações para todas as combinações das colunas informadas. | GROUPING :: Função que indica se uma coluna foi agregada naquela linha de resultado.
+q: Isso é mais rápido que UNION ALL de várias consultas? :: Em geral, sim, porque a tabela é lida menos vezes e o banco reaproveita o trabalho. | O resultado pode alimentar uma planilha? :: Sim, desde que as linhas de total sejam identificadas com a função GROUPING.
+u: relatórios gerenciais com subtotais | painéis que exibem totais em vários níveis de detalhe
+x: telas que mostram apenas um nível de agrupamento | análises com muitas dimensões, mais adequadas a ferramentas de BI
+r: group-by-having, modelagem-dimensional
+
+@ upsert-on-conflict | SQL e PostgreSQL | UPSERT com ON CONFLICT | upsert, on-conflict, sql, idempotência
+d: UPSERT é a operação que insere um registro ou, se ele já existir, atualiza os dados ou ignora a inserção; no PostgreSQL, ela é escrita com INSERT ... ON CONFLICT.
+d2: Com ON CONFLICT, uma única instrução resolve o dilema "inserir ou atualizar", de forma atômica e sem corrida entre consultar e gravar.
+f: O banco tenta inserir a linha e, se houver violação da restrição única indicada, executa a ação alternativa. DO NOTHING ignora a linha; DO UPDATE atualiza colunas, podendo usar os valores propostos por meio da pseudotabela EXCLUDED. A operação depende de um índice único ou de uma restrição de unicidade.
+ex: INSERT INTO estoque (produto_id, quantidade) VALUES (42, 5) ON CONFLICT (produto_id) DO UPDATE SET quantidade = estoque.quantidade + EXCLUDED.quantidade soma cinco unidades ao estoque existente ou cria o registro se ele ainda não existir.
+p: Identifique a chave natural que define se o registro já existe | Garanta que exista um índice único nessa chave | Escolha entre DO NOTHING e DO UPDATE | Escreva a atualização usando EXCLUDED quando necessário | Teste a instrução executando-a duas vezes seguidas
+e: consultar antes e inserir depois em vez de usar ON CONFLICT => Duas requisições simultâneas passam pela verificação e uma delas falha por chave duplicada. | atualizar todas as colunas no DO UPDATE sem critério => Dados mais recentes podem ser sobrescritos por uma carga antiga. | usar ON CONFLICT sem índice único correspondente => A instrução falha porque o banco não sabe qual conflito deve tratar.
+b: Use ON CONFLICT em vez do padrão consultar e depois inserir. | Atualize apenas as colunas que realmente devem mudar. | Use uma condição WHERE no DO UPDATE para impedir regressões. | Teste a reexecução da mesma carga para confirmar a idempotência.
+t: EXCLUDED :: Pseudotabela com os valores que seriam inseridos na linha em conflito. | DO NOTHING :: Ação que ignora a inserção quando há conflito. | alvo do conflito :: Coluna ou restrição única usada para detectar a duplicidade.
+q: ON CONFLICT funciona com várias linhas de uma vez? :: Sim, mas a mesma chave não pode aparecer duas vezes no mesmo comando de inserção. | Qual a diferença para o MERGE? :: O MERGE é mais geral e segue o padrão SQL; o ON CONFLICT é mais simples e garante atomicidade em inserções concorrentes.
+u: cargas de dados que podem ser reexecutadas | sincronização de cadastros vindos de outros sistemas
+x: casos em que a duplicidade deve ser tratada como erro de negócio | tabelas sem chave natural definida
+r: identity-sequencias, copy-carga-massa
+
+@ indices-parciais | SQL e PostgreSQL | índices parciais e de expressão | indices, postgresql, desempenho, otimização
+d: Índices parciais cobrem apenas as linhas que atendem a uma condição, e índices de expressão indexam o resultado de uma função ou cálculo, em vez do valor bruto da coluna.
+d2: Com um índice parcial, só as linhas relevantes entram no índice; com um índice de expressão, consultas que filtram por lower(email) ou date(criado_em) também podem usar índice.
+f: No índice parcial, a cláusula WHERE do CREATE INDEX define quais linhas entram. O planejador só usa o índice quando a condição da consulta implica a condição do índice. No índice de expressão, a consulta precisa usar exatamente a mesma expressão para aproveitá-lo.
+ex: CREATE INDEX ON pedidos (cliente_id) WHERE status = 'pendente' indexa só os pedidos pendentes, uma fração pequena da tabela. Já CREATE UNIQUE INDEX ON usuarios (lower(email)) impede e-mails repetidos com letras maiúsculas diferentes.
+p: Identifique as consultas frequentes e suas condições fixas | Verifique que fração da tabela atende à condição | Crie o índice com a condição ou expressão exata | Confirme com EXPLAIN que o índice está sendo usado | Remova índices completos que ficaram redundantes
+e: escrever a consulta com uma expressão diferente da indexada => O planejador ignora o índice e faz uma leitura completa da tabela. | criar índice parcial com condição que cobre quase toda a tabela => O índice ocupa quase o mesmo espaço de um índice completo sem trazer ganho. | usar parâmetros na condição que o planejador não consegue comparar com o índice => Consultas preparadas deixam de usar o índice parcial em alguns planos genéricos.
+b: Use índices parciais para subconjuntos pequenos e muito consultados. | Padronize a expressão usada nas consultas e no índice. | Confira o uso do índice com EXPLAIN após a criação. | Combine índice único parcial com exclusão lógica.
+t: índice parcial :: Índice que contém apenas as linhas que atendem a uma condição. | índice de expressão :: Índice construído sobre o resultado de uma expressão. | implicação de predicado :: Verificação de que a condição da consulta garante a condição do índice.
+q: Índice parcial pode ser único? :: Pode, e é útil para garantir unicidade apenas entre registros ativos. | Índice de expressão deixa a escrita mais lenta? :: Um pouco, porque a expressão é calculada a cada inserção ou atualização.
+u: filas de registros pendentes em tabelas grandes | buscas sem diferenciar maiúsculas e minúsculas
+x: condições que mudam a cada consulta | tabelas pequenas em que a leitura completa já é rápida
+r: gist-brin, soft-delete-historico
+
+@ gist-brin | SQL e PostgreSQL | índices GiST e BRIN no PostgreSQL | indices, gist, brin, postgresql
+d: GiST e BRIN são tipos de índice do PostgreSQL voltados a casos que a B-tree não atende bem: GiST para dados geométricos, intervalos e proximidade, e BRIN para tabelas enormes com dados fisicamente ordenados.
+d2: O GiST organiza dados que se sobrepõem, como áreas e intervalos de tempo, enquanto o BRIN guarda apenas o mínimo e o máximo de cada bloco de páginas, ocupando pouquíssimo espaço.
+f: O GiST é uma estrutura em árvore genérica em que cada nó descreve uma região que contém as entradas abaixo dele. O BRIN divide a tabela em faixas de páginas e registra um resumo de cada faixa; a consulta lê apenas as faixas cujo resumo pode conter o valor procurado.
+ex: Uma restrição de exclusão com GiST impede duas reservas da mesma sala com horários sobrepostos. Em uma tabela de logs com bilhões de linhas gravadas em ordem de tempo, um BRIN na coluna de data ocupa poucos megabytes e acelera consultas por período.
+p: Identifique o tipo de consulta: igualdade, intervalo, sobreposição ou proximidade | Verifique a ordem física dos dados para avaliar o BRIN | Crie o índice com a classe de operadores adequada | Compare tamanho e tempo de consulta com uma B-tree | Acompanhe o comportamento com o crescimento da tabela
+e: usar BRIN em coluna sem correlação com a ordem física => Cada faixa de páginas cobre quase todos os valores e o índice não descarta nada. | criar GiST quando uma B-tree resolveria => O índice fica maior e mais lento sem necessidade. | esquecer a extensão necessária para combinar operadores => A restrição de exclusão não pode ser criada com colunas de tipos comuns.
+b: Use BRIN em tabelas grandes com inserção em ordem de tempo. | Use GiST para sobreposição, proximidade e restrições de exclusão. | Meça o tamanho e o ganho de cada índice. | Mantenha a B-tree como padrão para igualdade e ordenação.
+t: GiST :: Estrutura de índice genérica e balanceada para dados com sobreposição. | BRIN :: Índice de resumo por faixas de blocos, muito compacto. | restrição de exclusão :: Regra que impede linhas cujos valores conflitem segundo um operador.
+q: O BRIN substitui a B-tree? :: Não. Ele é vantajoso em tabelas muito grandes e ordenadas, mas é menos preciso. | O GiST serve para busca textual? :: Serve, mas para busca textual o GIN costuma ser mais rápido nas consultas.
+u: reservas e agendas com intervalos que não podem se sobrepor | tabelas de logs e eventos com bilhões de linhas
+x: colunas com valores distribuídos aleatoriamente no disco | buscas por igualdade simples em tabelas médias
+r: indices-parciais, timestamptz
+
+@ check-dominios | SQL e PostgreSQL | restrições CHECK e domínios | check, dominios, integridade, postgresql
+d: Restrições CHECK validam uma condição sobre os valores de uma linha, e domínios são tipos personalizados que reúnem um tipo base e suas regras de validação.
+d2: Com CHECK e domínios, regras como "preço não negativo" ou "CEP com oito dígitos" ficam no banco e valem para qualquer aplicação que grave os dados.
+f: A cada inserção ou atualização, o banco avalia a expressão da restrição; se ela for falsa, a operação é rejeitada. Um domínio, criado com CREATE DOMAIN, pode ser usado como tipo em várias tabelas, centralizando a regra. Restrições podem ser criadas como NOT VALID e validadas depois, para não bloquear tabelas grandes.
+ex: CREATE DOMAIN cep AS char(8) CHECK (VALUE ~ '^[0-9]{8}$') cria um tipo reaproveitável. A coluna endereco.cep passa a rejeitar valores com letras ou com tamanho errado, mesmo que um script esqueça de validar.
+p: Liste as regras de validade que não dependem de outras tabelas | Escreva cada regra como uma expressão booleana | Crie domínios para regras repetidas em várias tabelas | Valide os dados existentes antes de ativar a restrição | Dê nomes descritivos às restrições para facilitar o diagnóstico
+e: colocar em CHECK regras que dependem de outras tabelas => A validação não é garantida quando a outra tabela muda, e o banco não reavalia a regra. | criar restrições sem nome => As mensagens de erro trazem nomes gerados automaticamente que ninguém entende. | ativar uma restrição em tabela grande sem planejar => A validação de todas as linhas bloqueia escritas por um período longo.
+b: Use CHECK para regras locais à própria linha. | Nomeie as restrições de forma descritiva. | Use NOT VALID seguido de VALIDATE CONSTRAINT em tabelas grandes. | Centralize regras repetidas em domínios.
+t: restrição CHECK :: Condição booleana que toda linha da tabela deve satisfazer. | domínio :: Tipo definido pelo usuário com restrições associadas. | NOT VALID :: Opção que cria a restrição sem verificar as linhas já existentes.
+q: Validar no banco não é redundante se a aplicação já valida? :: Não. O banco é a última barreira e protege contra scripts, integrações e erros de outras aplicações. | CHECK aceita NULL? :: Sim. Se a expressão resultar em NULL, a restrição não é violada; combine com NOT NULL quando necessário.
+u: regras simples de formato e faixa de valores | colunas repetidas em várias tabelas com a mesma regra
+x: regras que dependem de dados de outras tabelas | validações que mudam com frequência conforme o negócio
+r: identity-sequencias, plpgsql-funcoes
+
+@ identity-sequencias | SQL e PostgreSQL | colunas IDENTITY e sequências | identity, sequencias, chave-primaria, postgresql
+d: Colunas IDENTITY geram valores automáticos a partir de uma sequência, um objeto do banco que entrega números crescentes de forma segura entre sessões concorrentes.
+d2: IDENTITY é a forma padrão SQL de criar chaves numéricas automáticas no PostgreSQL, substituindo o antigo tipo serial.
+f: Cada chamada a nextval avança a sequência e devolve um número que nenhuma outra sessão receberá. O valor não volta atrás em caso de ROLLBACK, por isso sequências podem ter lacunas. Com GENERATED ALWAYS, o banco impede que a aplicação informe o valor manualmente, salvo com OVERRIDING SYSTEM VALUE.
+ex: Na tabela artigos, a coluna id BIGINT GENERATED ALWAYS AS IDENTITY recebe 1, 2, 3 e assim por diante. Se uma transação que inseriu o id 4 for desfeita, o próximo artigo recebe o id 5, e a lacuna é normal.
+p: Defina a chave como BIGINT GENERATED ALWAYS AS IDENTITY | Evite informar valores manuais nas inserções | Use RETURNING para obter o identificador gerado | Ajuste a sequência após importar dados com identificadores antigos | Documente que lacunas são esperadas
+e: exigir numeração sem lacunas a partir de uma sequência => Qualquer transação desfeita quebra a regra, e a equipe tenta corrigir números à mão. | importar dados com identificadores explícitos sem ajustar a sequência => As próximas inserções colidem com identificadores que já existem. | usar INTEGER em tabelas de crescimento rápido => A sequência se esgota e as inserções passam a falhar.
+b: Use BIGINT para chaves geradas por sequência. | Use RETURNING em vez de consultar o maior identificador. | Ajuste a sequência com setval após cargas com identificadores explícitos. | Gere números de documentos sem lacunas por outro mecanismo, se o negócio exigir.
+t: sequência :: Objeto que gera números inteiros únicos e crescentes. | GENERATED ALWAYS :: Opção que impede a gravação manual de valores na coluna. | RETURNING :: Cláusula que devolve valores das linhas inseridas ou alteradas.
+q: Por que meus identificadores têm buracos? :: Porque valores consumidos por transações desfeitas ou por falhas não são devolvidos à sequência. | IDENTITY é melhor que serial? :: Sim, por seguir o padrão SQL e ligar a sequência à coluna de forma mais segura.
+u: chaves primárias numéricas de tabelas comuns | tabelas com alto volume de inserções concorrentes
+x: numeração fiscal que exige sequência contínua | identificadores gerados fora do banco
+r: uuid-sequencial, upsert-on-conflict
+
+@ plpgsql-funcoes | SQL e PostgreSQL | funções e procedimentos em PL/pgSQL | plpgsql, funcoes, procedures, postgresql
+d: PL/pgSQL é a linguagem procedural do PostgreSQL para escrever funções e procedimentos com variáveis, condições, laços e tratamento de erros dentro do banco.
+d2: Com PL/pgSQL, regras que precisam rodar perto dos dados, como validações complexas e gatilhos, podem ser escritas como código armazenado no próprio banco.
+f: Funções retornam valores e podem ser usadas em consultas; procedimentos, chamados com CALL, podem controlar transações. O código é compilado na primeira execução da sessão e reutiliza planos de consulta. Blocos EXCEPTION capturam erros e permitem tratamento específico.
+ex: Uma função calcular_frete(cep, peso) consulta a tabela de faixas e devolve o valor. Ela pode ser chamada em um SELECT de relatório e também pela aplicação, garantindo a mesma regra nos dois lugares.
+p: Decida se a regra realmente se beneficia de rodar no banco | Escreva a função com parâmetros tipados e nomes claros | Declare a volatilidade correta: IMMUTABLE, STABLE ou VOLATILE | Versione o código em arquivos de migração | Crie testes que chamem a função com casos conhecidos
+e: colocar toda a regra de negócio em funções do banco => O sistema fica difícil de testar, versionar e depurar, e poucas pessoas conseguem mantê-lo. | declarar como IMMUTABLE uma função que consulta tabelas => O banco reutiliza resultados antigos e os índices de expressão ficam incorretos. | capturar exceções genéricas e seguir em frente => Erros reais são escondidos e os dados ficam inconsistentes sem aviso.
+b: Use funções no banco para regras próximas dos dados, não para todo o sistema. | Declare a volatilidade com precisão. | Mantenha as funções em arquivos versionados de migração. | Capture apenas exceções específicas que saiba tratar.
+t: função :: Rotina armazenada que retorna um valor e pode ser usada em consultas. | procedimento :: Rotina chamada com CALL que pode confirmar ou desfazer transações. | volatilidade :: Classificação que informa se a função pode ter resultado reaproveitado.
+q: Funções no banco são mais rápidas? :: Podem ser, por evitar idas e voltas pela rede, mas o ganho depende do caso e precisa ser medido. | Posso depurar PL/pgSQL? :: Pode, com RAISE NOTICE e extensões de depuração, embora as ferramentas sejam mais limitadas que as das linguagens de aplicação.
+u: gatilhos e validações que dependem de várias tabelas | operações em lote que manipulam muitos dados dentro do banco
+x: lógica de negócio que muda com frequência e precisa de testes rápidos | integrações com serviços externos
+r: check-dominios, row-level-security
+
+@ row-level-security | SQL e PostgreSQL | segurança por linha (RLS) no PostgreSQL | rls, seguranca, postgresql, autorizacao
+d: A segurança por linha, ou RLS, é o recurso do PostgreSQL que filtra automaticamente quais linhas cada usuário pode ver ou alterar, de acordo com políticas definidas na tabela.
+d2: Com RLS, a regra "cada empresa vê apenas os próprios dados" fica no banco e é aplicada a todas as consultas, mesmo que a aplicação esqueça um filtro.
+f: Depois de habilitar RLS na tabela, o banco acrescenta às consultas a condição de cada política aplicável ao usuário. Políticas podem ser separadas para leitura e escrita. A identidade pode vir do usuário do banco ou de uma configuração de sessão definida pela aplicação a cada requisição.
+ex: Em um sistema multiempresa, a política USING (empresa_id = current_setting('app.empresa')::bigint) faz com que um SELECT * FROM notas retorne apenas as notas da empresa configurada na sessão, sem alterar o código das consultas.
+p: Habilite RLS nas tabelas com dados separados por cliente | Escreva políticas separadas para leitura e escrita | Defina na aplicação a variável de sessão com o cliente atual | Garanta que a aplicação use um papel sujeito às políticas | Teste o acesso com usuários de clientes diferentes
+e: conectar a aplicação com o dono das tabelas => O dono ignora as políticas por padrão e todos os dados ficam visíveis. | esquecer de redefinir a variável de sessão em conexões reaproveitadas => Uma requisição herda o cliente da requisição anterior e vê dados de outra empresa. | escrever políticas com subconsultas pesadas => Toda consulta fica mais lenta porque a condição é avaliada linha a linha.
+b: Use um papel de aplicação sem privilégio de ignorar políticas. | Defina o contexto da sessão no início de cada transação. | Indexe as colunas usadas nas políticas. | Teste explicitamente o isolamento entre clientes.
+t: política :: Regra que define quais linhas um papel pode ler ou alterar. | USING :: Expressão que filtra as linhas visíveis. | WITH CHECK :: Expressão que valida as linhas inseridas ou alteradas.
+q: RLS substitui a autorização da aplicação? :: Não. Ela é uma camada extra de defesa que protege contra filtros esquecidos. | RLS deixa o banco mais lento? :: Acrescenta uma condição às consultas; com índices adequados, o custo costuma ser pequeno.
+u: sistemas multiempresa com banco compartilhado | dados sensíveis acessados por várias aplicações
+x: sistemas com um único cliente e regras simples | consultas analíticas que precisam enxergar todos os dados
+r: roles-grant, plpgsql-funcoes
+
+@ roles-grant | SQL e PostgreSQL | papéis e permissões com GRANT | roles, grant, permissoes, seguranca
+d: No PostgreSQL, papéis representam usuários ou grupos, e o comando GRANT concede a eles privilégios específicos sobre bancos, esquemas, tabelas e funções.
+d2: Papéis e GRANT permitem aplicar o princípio do menor privilégio no banco: cada aplicação ou pessoa recebe apenas as permissões de que precisa.
+f: Um papel pode ter permissão de login ou servir apenas como grupo. Privilégios como SELECT, INSERT e UPDATE são concedidos por objeto e herdados pelos membros do grupo. ALTER DEFAULT PRIVILEGES define permissões para objetos que ainda serão criados.
+ex: O papel relatorios recebe apenas SELECT nas tabelas do esquema vendas. O usuário da ferramenta de BI é membro desse papel e consegue consultar os dados, mas qualquer tentativa de UPDATE é rejeitada pelo banco.
+p: Liste quem acessa o banco e com qual finalidade | Crie papéis de grupo por função, como leitura e escrita | Conceda privilégios aos grupos, não aos usuários individuais | Configure privilégios padrão para tabelas futuras | Revise periodicamente os membros de cada grupo
+e: usar o superusuário na aplicação => Uma falha de injeção de SQL passa a ter acesso total ao servidor. | conceder privilégios diretamente a cada usuário => As permissões ficam inconsistentes e difíceis de revisar. | esquecer os privilégios padrão de objetos novos => Tabelas criadas depois ficam inacessíveis para a aplicação ou abertas demais.
+b: Crie um papel específico e sem superpoderes para cada aplicação. | Agrupe permissões em papéis por função. | Use ALTER DEFAULT PRIVILEGES para objetos futuros. | Revogue acessos de pessoas que mudaram de função.
+t: papel :: Entidade do PostgreSQL que representa um usuário ou um grupo. | privilégio :: Permissão para executar uma ação sobre um objeto. | privilégios padrão :: Permissões aplicadas automaticamente a objetos criados no futuro.
+q: Qual a diferença entre usuário e papel? :: No PostgreSQL, usuário é apenas um papel com permissão de login. | Revogar acesso derruba conexões abertas? :: Não. As novas operações são verificadas, mas a conexão continua ativa até ser encerrada.
+u: bancos acessados por várias aplicações e ferramentas | ambientes que exigem auditoria de acesso
+x: protótipos locais descartáveis | substituição da autorização de negócio feita na aplicação
+r: row-level-security, menor-privilegio
+
+@ lateral | SQL e PostgreSQL | junções LATERAL | lateral, joins, sql, consultas
+d: LATERAL permite que uma subconsulta no FROM referencie colunas de tabelas que aparecem antes dela, funcionando como um laço que executa a subconsulta para cada linha.
+d2: Com JOIN LATERAL, problemas como "os três pedidos mais recentes de cada cliente" são resolvidos de forma direta e eficiente.
+f: Sem LATERAL, uma subconsulta no FROM é avaliada de forma independente. Com LATERAL, ela recebe os valores da linha atual da tabela à esquerda. Combinada a ORDER BY e LIMIT, permite buscar os primeiros registros de cada grupo usando índices.
+ex: SELECT c.nome, p.* FROM clientes c CROSS JOIN LATERAL (SELECT * FROM pedidos WHERE cliente_id = c.id ORDER BY criado_em DESC LIMIT 3) p traz os três últimos pedidos de cada cliente, usando um índice em pedidos(cliente_id, criado_em).
+p: Identifique o problema do tipo "os N primeiros de cada grupo" | Escreva a subconsulta para um único grupo | Transforme-a em LATERAL referenciando a tabela externa | Crie o índice que atende ao filtro e à ordenação | Compare com a versão que usa funções de janela
+e: usar LATERAL sem índice adequado => A subconsulta lê a tabela inteira para cada linha externa. | usar CROSS JOIN LATERAL quando grupos podem não ter registros => Clientes sem pedidos desaparecem do resultado. | usar LATERAL para retornar um único valor agregado simples => A consulta fica mais complexa do que uma subconsulta escalar ou um GROUP BY.
+b: Crie índices compostos que atendam ao filtro e à ordenação da subconsulta. | Use LEFT JOIN LATERAL ... ON true para manter linhas sem correspondência. | Compare com funções de janela antes de decidir. | Reserve LATERAL para casos em que ela simplifica a consulta.
+t: LATERAL :: Palavra-chave que permite a uma subconsulta referenciar tabelas anteriores do FROM. | top-N por grupo :: Problema de obter os N primeiros registros de cada grupo. | LEFT JOIN LATERAL :: Variante que mantém as linhas externas mesmo sem resultado interno.
+q: LATERAL é mais rápido que ROW_NUMBER? :: Muitas vezes, quando há poucos registros por grupo desejados e um índice adequado, porque evita ordenar a tabela inteira. | LATERAL funciona com funções? :: Sim. Funções que retornam conjuntos, como unnest e jsonb_array_elements, são usadas lateralmente.
+u: buscas dos N registros mais recentes por grupo | expansão de arrays e documentos JSON por linha
+x: agregações simples que um GROUP BY resolve | tabelas sem índice para a subconsulta
+r: subconsultas-correlacionadas, with-recursive
+
+@ with-recursive | SQL e PostgreSQL | consultas recursivas com WITH RECURSIVE | cte, recursao, hierarquia, sql
+d: WITH RECURSIVE é a forma de escrever consultas que se referenciam, úteis para percorrer hierarquias e grafos armazenados em tabelas relacionais.
+d2: Consultas recursivas resolvem perguntas como "todos os subordinados de um gerente" ou "todas as subcategorias de uma categoria", em qualquer número de níveis.
+f: A consulta tem uma parte inicial, que define o ponto de partida, e uma parte recursiva, unida por UNION, que usa o resultado anterior para encontrar o próximo nível. O processo se repete até que nenhuma linha nova seja produzida.
+ex: Para listar a árvore de categorias a partir da raiz, a parte inicial seleciona a categoria sem pai, e a parte recursiva junta a tabela categorias com o resultado anterior pela coluna pai_id. Uma coluna nivel, somada a cada passo, indica a profundidade.
+p: Escreva a consulta que retorna o ponto de partida | Escreva a parte recursiva ligando a tabela ao resultado anterior | Acrescente uma coluna de profundidade | Proteja a consulta contra ciclos | Indexe a coluna de ligação entre pai e filho
+e: percorrer dados com ciclos sem proteção => A consulta nunca termina, ou termina apenas quando esgota recursos. | usar UNION ALL quando o grafo pode repetir nós => O mesmo registro aparece várias vezes e o resultado cresce de forma descontrolada. | percorrer hierarquias enormes sem limite de profundidade => A consulta processa muito mais níveis do que a tela precisa exibir.
+b: Use a cláusula CYCLE ou um array de caminho para detectar ciclos. | Limite a profundidade quando a aplicação não precisar da árvore inteira. | Indexe a coluna de ligação. | Considere caminhos materializados se a hierarquia for consultada o tempo todo.
+t: termo não recursivo :: Parte inicial da consulta que define o ponto de partida. | termo recursivo :: Parte que usa o resultado anterior para gerar novas linhas. | detecção de ciclo :: Mecanismo que impede a repetição infinita de nós já visitados.
+q: Consultas recursivas são lentas? :: Não necessariamente. Com índice na coluna de ligação, hierarquias de milhares de nós são percorridas rapidamente. | Existe alternativa para hierarquias muito consultadas? :: Sim, como a extensão ltree ou a gravação do caminho completo em cada registro.
+u: organogramas, categorias e comentários aninhados | grafos de dependências pequenos e médios
+x: grafos enormes com travessias profundas constantes | hierarquias de nível fixo que junções simples resolvem
+r: lateral, banco-grafos
+
+@ timestamptz | SQL e PostgreSQL | datas, horas e fusos horários no PostgreSQL | timestamptz, datas, fuso-horario, postgresql
+d: O tipo timestamptz do PostgreSQL armazena um instante absoluto no tempo e o converte para o fuso horário da sessão ao exibir, enquanto timestamp sem fuso guarda apenas data e hora locais.
+d2: Tratar datas corretamente no PostgreSQL significa decidir entre registrar instantes absolutos, com timestamptz, ou horários locais, com timestamp, e manter essa escolha consistente.
+f: Ao gravar um timestamptz, o valor é convertido para UTC usando o fuso informado ou o da sessão. Ao ler, é exibido no fuso da sessão. Operações com intervalos, como somar um dia, levam em conta mudanças de horário de verão quando o fuso é nomeado.
+ex: Um pedido criado às 22h em São Paulo é gravado como 01h do dia seguinte em UTC. Um relatório diário que agrupa por date(criado_em AT TIME ZONE 'America/Sao_Paulo') coloca o pedido no dia correto para a loja.
+p: Use timestamptz para eventos que aconteceram em um instante real | Defina explicitamente o fuso nas conexões da aplicação | Converta para o fuso local apenas na apresentação ou no agrupamento | Armazene o fuso do usuário quando ele for relevante | Teste relatórios em datas próximas da meia-noite
+e: usar timestamp sem fuso para registrar eventos => Dados vindos de servidores em fusos diferentes ficam impossíveis de comparar. | agrupar por data sem converter para o fuso do negócio => Pedidos da noite aparecem no dia seguinte e os totais diários ficam errados. | gravar datas como texto => Ordenações e comparações ficam incorretas e não é possível usar funções de data.
+b: Use timestamptz como padrão para registros de eventos. | Agrupe por dia usando AT TIME ZONE com o fuso do negócio. | Configure o fuso da sessão de forma explícita. | Use tipos de data nativos, nunca texto.
+t: timestamptz :: Tipo que representa um instante absoluto, armazenado em UTC. | AT TIME ZONE :: Operador que converte um instante para a hora local de um fuso. | intervalo :: Tipo que representa uma duração, como 3 dias ou 2 horas.
+q: O timestamptz guarda o fuso original? :: Não. Ele guarda o instante em UTC; se o fuso original importar, grave-o em outra coluna. | Quando usar timestamp sem fuso? :: Para horários locais que não representam um instante absoluto, como "abrir às 9h em todas as lojas".
+u: registros de criação e alteração de dados | sistemas com usuários ou servidores em fusos diferentes
+x: horários de funcionamento recorrentes | datas sem hora, que pedem o tipo date
+r: gist-brin, copy-carga-massa
+
+@ copy-carga-massa | SQL e PostgreSQL | carga em massa com COPY | copy, carga-de-dados, postgresql, desempenho
+d: COPY é o comando do PostgreSQL para importar e exportar grandes volumes de dados entre tabelas e arquivos ou fluxos, de forma muito mais rápida que inserções individuais.
+d2: Para carregar milhões de linhas, COPY evita o custo de analisar e executar um INSERT por linha, transferindo os dados em um fluxo contínuo.
+f: O comando lê dados em formato de texto, CSV ou binário e os insere diretamente na tabela, dentro de uma única transação. O cliente psql oferece \copy, que lê arquivos da máquina do usuário. Índices e restrições continuam sendo verificados, por isso a ordem das etapas influencia o tempo total.
+ex: Uma carga de dez milhões de registros de leituras de sensores leva horas com INSERTs individuais e poucos minutos com COPY a partir de um CSV. Carregar primeiro em uma tabela de preparação permite validar os dados antes de movê-los para a tabela final.
+p: Prepare o arquivo em formato CSV com cabeçalho e codificação definidos | Carregue os dados em uma tabela de preparação | Valide e limpe os dados com consultas SQL | Mova os dados para a tabela final em uma transação | Atualize as estatísticas com ANALYZE
+e: carregar diretamente na tabela final sem validação => Uma linha inválida no meio do arquivo cancela toda a carga depois de minutos de processamento. | ignorar a codificação do arquivo => Acentos chegam corrompidos e o problema só é notado nos relatórios. | esquecer o ANALYZE depois da carga => O planejador usa estatísticas antigas e escolhe planos ruins para as tabelas recém-carregadas.
+b: Use uma tabela de preparação para validar antes de gravar no destino final. | Defina explicitamente formato, separador e codificação. | Execute ANALYZE após cargas grandes. | Considere criar índices depois da carga em tabelas novas.
+t: COPY :: Comando de importação e exportação em massa do PostgreSQL. | \copy :: Variante do psql que lê ou grava arquivos na máquina do cliente. | tabela de preparação :: Tabela temporária usada para validar dados antes da carga final.
+q: COPY respeita restrições e gatilhos? :: Sim. As restrições são verificadas e os gatilhos de linha são executados normalmente. | Posso usar COPY a partir de uma aplicação? :: Sim. Os drivers do PostgreSQL oferecem suporte ao protocolo COPY para enviar dados em fluxo.
+u: importações iniciais de grandes volumes | exportação de tabelas para análise em outras ferramentas
+x: inserções pontuais feitas pela aplicação | cargas pequenas em que a simplicidade do INSERT basta
+r: upsert-on-conflict, etl-elt
+
+@ pg-stat-statements | SQL e PostgreSQL | monitoramento de consultas com pg_stat_statements | pg-stat-statements, monitoramento, desempenho, postgresql
+d: pg_stat_statements é uma extensão do PostgreSQL que registra estatísticas de execução de todas as consultas, agrupando as que têm a mesma estrutura.
+d2: Com pg_stat_statements, a equipe descobre quais consultas consomem mais tempo total no banco, em vez de adivinhar a partir de reclamações isoladas.
+f: A extensão normaliza cada consulta, substituindo valores literais por parâmetros, e acumula número de chamadas, tempo total, tempo médio e linhas retornadas. A visão pg_stat_statements pode ser ordenada por tempo total para encontrar os maiores consumidores. As estatísticas podem ser zeradas para medir um período específico.
+ex: A consulta que mais aparece no topo não é a mais lenta individualmente, mas uma busca de 8 milissegundos executada dois milhões de vezes por dia. Um índice nessa consulta reduz a carga do servidor mais do que otimizar o relatório lento de 30 segundos rodado uma vez por semana.
+p: Habilite a extensão em shared_preload_libraries e crie-a no banco | Aguarde um período representativo de uso | Ordene as consultas por tempo total de execução | Analise as principais com EXPLAIN ANALYZE | Zere as estatísticas após cada otimização e meça de novo
+e: olhar apenas o tempo médio das consultas => Consultas rápidas e muito frequentes, que dominam a carga, passam despercebidas. | nunca zerar as estatísticas => Números acumulados de meses escondem o efeito de mudanças recentes. | otimizar sem medir o efeito depois => A equipe não sabe se a mudança ajudou, piorou ou foi irrelevante.
+b: Ordene por tempo total para priorizar o trabalho de otimização. | Zere as estatísticas em momentos definidos para comparar períodos. | Combine com EXPLAIN ANALYZE para entender cada consulta. | Acompanhe os principais consumidores regularmente, não só em crises.
+t: normalização de consultas :: Substituição de valores literais por parâmetros para agrupar consultas semelhantes. | tempo total :: Soma do tempo de todas as execuções de uma consulta. | shared_preload_libraries :: Configuração que carrega extensões na inicialização do servidor.
+q: A extensão deixa o banco mais lento? :: O custo é baixo e geralmente compensa pela visibilidade que oferece. | Ela mostra os valores usados nas consultas? :: Não. Os literais são substituídos por parâmetros para agrupar consultas iguais.
+u: investigação de lentidão geral no banco | priorização de otimizações com base em dados
+x: análise de uma única consulta isolada, melhor feita com EXPLAIN | ambientes em que não é possível reiniciar o servidor para carregar a extensão
+r: copy-carga-massa, observabilidade-slo

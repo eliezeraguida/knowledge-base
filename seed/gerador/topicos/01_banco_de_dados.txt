@@ -1,0 +1,214 @@
+# Banco de Dados — 15 tópicos novos (não repetem os tópicos da base consolidada)
+# Formato: @ chave | Categoria | nome no texto | tags
+# d/d2 definições; f funcionamento; ex exemplo; p passos; e erro => consequência;
+# b boas práticas; t termo :: definição; q pergunta :: resposta; u usar; x evitar; r relacionados
+
+@ particionamento-tabelas | Banco de Dados | particionamento de tabelas | particionamento, desempenho, postgresql, manutenção
+d: Particionar uma tabela é dividi-la em partes menores, chamadas partições, que o banco trata como uma única tabela lógica. Cada linha vai para a partição correspondente ao valor de uma coluna escolhida como chave.
+d2: O particionamento separa fisicamente os dados de uma tabela grande, por exemplo por mês ou por região, sem mudar a forma como a aplicação consulta.
+f: Quando a consulta filtra pela chave de partição, o planejador descarta as partições que não podem conter resultados, técnica chamada de poda de partições. Índices, VACUUM e estatísticas passam a trabalhar em pedaços menores. Remover dados antigos vira uma operação barata: basta desanexar ou apagar a partição inteira.
+ex: Uma tabela de eventos com dois bilhões de linhas pode ser particionada por intervalo mensal na coluna criado_em. Uma consulta sobre a última semana passa a ler apenas a partição do mês atual, e o expurgo de dados com mais de dois anos vira um DROP TABLE na partição antiga.
+p: Identifique a coluna que aparece na maioria dos filtros e nas rotinas de expurgo | Escolha o tipo de particionamento: intervalo, lista ou hash | Crie a tabela particionada e as partições dos próximos períodos | Migre os dados em lotes e confira as contagens por partição | Automatize a criação de partições futuras e a remoção das antigas
+e: escolher uma chave de partição que não aparece nos filtros => O planejador não consegue podar partições, e toda consulta lê todas elas, ficando mais lenta do que antes. | criar partições pequenas demais => Milhares de partições aumentam o tempo de planejamento e o consumo de memória de cada sessão. | esquecer de criar as partições do próximo período => As inserções falham na virada do mês porque nenhuma partição aceita o valor da chave.
+b: Escolha a chave de partição a partir das consultas reais, não da estrutura que parece mais organizada. | Mantenha o número de partições na casa das dezenas ou poucas centenas. | Crie partições futuras com antecedência por meio de uma rotina agendada. | Meça o tempo das consultas principais antes e depois da mudança.
+t: poda de partições :: Técnica em que o planejador ignora as partições que não podem conter linhas do resultado. | partição padrão :: Partição que recebe as linhas cujo valor não se encaixa em nenhuma outra. | particionamento por intervalo :: Divisão em faixas contínuas de valores, como datas ou números sequenciais.
+q: Particionar sempre deixa as consultas mais rápidas? :: Não. O ganho aparece quando as consultas filtram pela chave de partição; caso contrário, o custo pode até aumentar. | Posso ter chave primária em uma tabela particionada? :: Sim, desde que a chave primária inclua a coluna usada como chave de partição.
+u: tabelas com centenas de milhões de linhas consultadas quase sempre por período | rotinas de retenção que apagam grandes volumes de dados antigos
+x: tabelas pequenas, que cabem com folga na memória do servidor | consultas que raramente filtram pela coluna candidata a chave
+r: sharding, series-temporais
+
+@ sharding | Banco de Dados | sharding de bancos de dados | sharding, escalabilidade, distribuição, arquitetura
+d: Sharding é a divisão horizontal dos dados entre vários servidores de banco, em que cada servidor, chamado shard, guarda apenas uma parte das linhas.
+d2: Com sharding, nenhum servidor isolado precisa armazenar ou processar todos os dados: a carga é repartida entre vários nós independentes.
+f: Uma chave de distribuição, como o identificador do cliente, define em qual shard cada registro fica. A aplicação ou uma camada de roteamento calcula o destino de cada consulta. Consultas que envolvem um único shard são rápidas; as que cruzam vários exigem combinar resultados.
+ex: Um sistema multiempresa pode usar o identificador do cliente como chave: todos os dados de um cliente ficam no mesmo shard. Assim, a tela de pedidos de um cliente consulta um único servidor, enquanto relatórios globais rodam em um banco analítico separado.
+p: Confirme que um único servidor bem dimensionado realmente não atende à carga | Escolha uma chave de distribuição que mantenha juntos os dados consultados juntos | Defina como a aplicação descobre o shard de cada registro | Planeje como rebalancear dados quando um shard ficar maior que os outros | Teste falhas de um shard isolado e o comportamento da aplicação
+e: escolher uma chave de distribuição com poucos valores distintos => Alguns shards recebem quase toda a carga, e o sistema continua limitado pelo servidor mais ocupado. | fazer sharding antes de esgotar alternativas mais simples => A equipe assume a complexidade de um sistema distribuído sem ter um problema que a justifique. | depender de junções entre shards em telas frequentes => Cada acesso precisa consultar vários servidores, e a latência aumenta em vez de diminuir.
+b: Esgote réplicas de leitura, índices e cache antes de partir para sharding. | Escolha uma chave com alta cardinalidade e distribuição equilibrada. | Mantenha um mapa explícito entre chaves e shards para facilitar o rebalanceamento. | Separe consultas analíticas globais em um repositório próprio.
+t: shard :: Cada servidor ou conjunto de servidores que guarda uma fração dos dados. | chave de distribuição :: Coluna cujo valor determina em qual shard a linha será armazenada. | rebalanceamento :: Movimentação de dados entre shards para equilibrar volume e carga.
+q: Sharding e particionamento são a mesma coisa? :: Ambos dividem dados, mas o particionamento acontece dentro de um servidor, enquanto o sharding espalha os dados por vários servidores. | Como fazer uma consulta que precisa de todos os shards? :: Envia-se a consulta a cada shard e combinam-se os resultados, o que é mais lento e deve ficar restrito a operações pouco frequentes.
+u: volumes de escrita que ultrapassam a capacidade de um único servidor | sistemas multiempresa em que os dados de cada cliente são naturalmente isolados
+x: bases que ainda cabem em um servidor com folga de crescimento | modelos com muitas junções entre entidades sem uma chave comum
+r: particionamento-tabelas, teorema-cap
+
+@ teorema-cap | Banco de Dados | teorema CAP | cap, sistemas-distribuidos, consistência, disponibilidade
+d: O teorema CAP afirma que, durante uma falha de comunicação entre os nós, um sistema distribuído precisa escolher entre consistência e disponibilidade.
+d2: CAP resume um dilema dos sistemas distribuídos: quando a rede se divide, ou o sistema recusa operações para manter os dados coerentes, ou continua respondendo com dados possivelmente desatualizados.
+f: A sigla reúne consistência, em que todos os nós veem o mesmo dado, disponibilidade, em que toda requisição recebe resposta, e tolerância a partição, a capacidade de continuar operando com a rede dividida. Como partições de rede acontecem, a escolha prática é entre priorizar consistência ou disponibilidade nesses momentos.
+ex: Um sistema de saldo bancário prefere recusar uma operação a mostrar um saldo incorreto durante uma falha de rede. Já um carrinho de compras pode aceitar itens nos dois lados da partição e reconciliar o conteúdo quando a comunicação voltar.
+p: Liste as operações em que um dado desatualizado causa prejuízo real | Identifique as operações que não podem ficar indisponíveis | Escolha, por operação, o comportamento durante uma falha de rede | Configure o banco ou o serviço de acordo com essa escolha | Simule a divisão da rede em ambiente de teste e observe o resultado
+e: tratar CAP como uma escolha única para o sistema inteiro => Operações com necessidades diferentes recebem o mesmo tratamento, e algumas ficam rígidas ou permissivas demais. | ignorar a latência fora dos momentos de falha => O sistema funciona na teoria, mas fica lento no dia a dia por esperar confirmações de nós distantes. | supor que a rede nunca se divide => A primeira falha real gera dados divergentes sem nenhum plano de reconciliação.
+b: Decida o comportamento em falhas para cada tipo de operação, não para o sistema como um todo. | Documente quais dados podem ser exibidos com atraso e por quanto tempo. | Teste cenários de partição de rede antes de ir para produção. | Considere também o equilíbrio entre latência e consistência quando tudo funciona bem.
+t: consistência :: Garantia de que toda leitura retorna a escrita mais recente ou um erro. | disponibilidade :: Garantia de que toda requisição recebe uma resposta que não seja erro. | partição de rede :: Situação em que grupos de nós deixam de se comunicar entre si.
+q: Um banco relacional em um único servidor está sujeito ao CAP? :: Não diretamente, porque não há partição de rede entre nós. O teorema trata de sistemas com dados replicados em vários nós. | Existe sistema que garanta as três propriedades? :: Não durante uma partição de rede. Fora dela, é possível oferecer consistência e disponibilidade ao mesmo tempo.
+u: projetos de sistemas com réplicas em datacenters diferentes | discussões sobre quais telas podem tolerar dados atrasados
+x: sistemas que rodam em um único servidor de banco | decisões em que o problema real é desempenho, e não falha de rede
+r: consistencia-eventual, sharding
+
+@ consistencia-eventual | Banco de Dados | consistência eventual | consistência, replicação, sistemas-distribuidos
+d: Consistência eventual é a garantia de que, se não houver novas escritas, todas as réplicas de um dado acabarão convergindo para o mesmo valor depois de algum tempo.
+d2: Em um sistema eventualmente consistente, uma leitura pode devolver um valor antigo por um curto intervalo, mas as réplicas se alinham sem intervenção manual.
+f: As escritas são aceitas por uma réplica e propagadas de forma assíncrona para as demais. Enquanto a propagação acontece, leitores conectados a réplicas diferentes podem ver valores distintos. Mecanismos de reconciliação, como carimbos de versão ou a regra de que a última escrita vence, resolvem conflitos.
+ex: Ao publicar um comentário, o autor vê o texto imediatamente porque lê da réplica em que escreveu. Um leitor em outra região pode levar alguns segundos para ver o mesmo comentário, o que é aceitável para esse tipo de conteúdo.
+p: Classifique os dados conforme o atraso que cada um tolera | Garanta que o usuário leia as próprias escritas logo após realizá-las | Defina a regra de resolução de conflitos | Monitore o atraso de replicação entre as réplicas | Comunique na interface quando um dado pode estar atualizando
+e: usar consistência eventual para saldos e estoques críticos => Duas operações simultâneas podem vender o mesmo item ou liberar dinheiro que já não existe. | ler de outra réplica logo após o usuário gravar => O usuário salva uma alteração, recarrega a página e acha que ela se perdeu. | ignorar conflitos de escrita concorrente => Uma das alterações desaparece silenciosamente quando as réplicas convergem.
+b: Reserve a consistência eventual para dados em que um atraso curto não causa prejuízo. | Direcione as leituras do autor para a réplica que recebeu a escrita. | Escolha e documente a estratégia de resolução de conflitos. | Acompanhe o atraso de replicação com alertas.
+t: atraso de replicação :: Tempo entre a escrita em uma réplica e sua chegada às demais. | leitura das próprias escritas :: Garantia de que quem escreveu um dado o enxerga imediatamente. | última escrita vence :: Regra de conflito que mantém a alteração com o carimbo de tempo mais recente.
+q: Consistência eventual significa que os dados podem ficar errados? :: Não de forma permanente. Eles podem ficar desatualizados por um intervalo, mas convergem quando a propagação termina. | Quanto tempo leva a convergência? :: Depende da rede e da carga; normalmente milissegundos ou segundos, e deve ser medido.
+u: contadores de visualização, curtidas e comentários | catálogos replicados em várias regiões para leitura rápida
+x: saldos financeiros e reservas de estoque | operações em que o usuário toma decisões com base no valor exato
+r: teorema-cap, banco-chave-valor
+
+@ banco-colunar | Banco de Dados | bancos de dados colunares | colunar, analytics, data-warehouse, compressão
+d: Um banco de dados colunar armazena os valores de cada coluna juntos no disco, em vez de guardar cada linha completa em sequência.
+d2: Bancos colunares organizam os dados por coluna, o que favorece consultas analíticas que leem poucas colunas de muitas linhas.
+f: Como os valores de uma coluna são do mesmo tipo e costumam se repetir, eles comprimem muito bem. Uma consulta que soma o valor das vendas lê apenas essa coluna, sem carregar nomes, endereços ou descrições. Em troca, inserir ou atualizar uma linha isolada é mais caro, porque ela está espalhada por vários arquivos.
+ex: Um relatório que calcula o faturamento por mês em cinco anos de vendas lê apenas as colunas de data e valor. Em um banco colunar, isso pode significar ler poucos gigabytes comprimidos em vez de toda a tabela.
+p: Identifique as consultas analíticas que mais consomem tempo hoje | Defina quais dados serão copiados do banco transacional | Escolha a ferramenta e o formato de armazenamento colunar | Carregue os dados em lotes e ordene pelas colunas mais filtradas | Compare tempos e custos com a solução anterior
+e: usar banco colunar como banco principal de um sistema transacional => Atualizações de linhas isoladas ficam lentas e a aplicação sofre com bloqueios e latência. | inserir linhas uma a uma => O desempenho de carga despenca, porque o formato foi feito para gravações em lote. | selecionar todas as colunas nas consultas => A principal vantagem desaparece, já que o banco precisa reconstruir linhas inteiras.
+b: Mantenha o banco transacional e copie os dados para o colunar por meio de rotinas de carga. | Carregue dados em lotes grandes. | Selecione apenas as colunas necessárias em cada consulta. | Ordene ou agrupe os dados pelas colunas mais usadas em filtros.
+t: armazenamento orientado a colunas :: Organização física que mantém juntos os valores de uma mesma coluna. | compressão por dicionário :: Técnica que substitui valores repetidos por códigos curtos. | carga em lote :: Inserção de grandes volumes de linhas de uma só vez.
+q: Banco colunar substitui o PostgreSQL? :: Não em sistemas transacionais. Ele complementa o banco principal em análises sobre grandes volumes. | Por que a compressão é tão eficiente? :: Porque valores da mesma coluna têm o mesmo tipo e muitas repetições.
+u: painéis e relatórios sobre milhões de linhas | análises que agregam poucas colunas de tabelas muito largas
+x: sistemas com muitas atualizações de registros individuais | consultas que buscam uma linha completa pela chave primária
+r: modelagem-dimensional, etl-elt
+
+@ banco-grafos | Banco de Dados | bancos de dados de grafos | grafos, nosql, relacionamento, consultas
+d: Um banco de dados de grafos armazena informações como nós e arestas, tratando os relacionamentos como dados de primeira classe.
+d2: Em bancos de grafos, as conexões entre entidades ficam gravadas diretamente, o que torna rápidas as consultas que percorrem vários níveis de relacionamento.
+f: Cada nó representa uma entidade e cada aresta, uma relação com tipo e propriedades. Para percorrer o grafo, o banco segue ponteiros de um nó aos vizinhos, sem precisar de junções sobre tabelas inteiras. Linguagens como Cypher descrevem padrões de caminhos de forma declarativa.
+ex: Para sugerir amigos de amigos em uma rede social, o banco parte do usuário, segue as arestas de amizade por dois níveis e exclui quem já é amigo. Em SQL, a mesma consulta exigiria várias junções da tabela de amizades com ela mesma.
+p: Liste as perguntas de negócio que envolvem caminhos e conexões | Modele as entidades como nós e as relações como arestas tipadas | Defina índices para os nós usados como ponto de partida | Escreva as consultas de travessia com limite de profundidade | Compare o desempenho com a solução relacional equivalente
+e: usar banco de grafos para dados tabulares simples => A equipe ganha uma tecnologia nova para operar sem nenhum benefício nas consultas. | percorrer o grafo sem limite de profundidade => Consultas explodem em número de caminhos e consomem toda a memória disponível. | modelar atributos como nós separados => O grafo fica poluído e as consultas simples passam a exigir travessias desnecessárias.
+b: Adote bancos de grafos quando as consultas forem dominadas por relacionamentos em vários níveis. | Limite sempre a profundidade das travessias. | Guarde atributos como propriedades dos nós, não como novos nós. | Mantenha o sistema transacional principal no banco relacional quando possível.
+t: nó :: Elemento do grafo que representa uma entidade. | aresta :: Ligação entre dois nós, com direção, tipo e propriedades. | travessia :: Percurso pelo grafo seguindo arestas a partir de um ponto.
+q: O PostgreSQL consegue lidar com grafos? :: Consegue com consultas recursivas e extensões, mas bancos de grafos são mais naturais quando as travessias são profundas e frequentes. | Bancos de grafos servem para relatórios agregados? :: Não são a melhor escolha. Agregações sobre muitas linhas funcionam melhor em bancos relacionais ou colunares.
+u: redes sociais, recomendações e detecção de fraude por conexões | mapas de dependências entre sistemas e componentes
+x: cadastros simples com poucas relações | relatórios de totais e médias sobre grandes volumes
+r: with-recursive, banco-chave-valor
+
+@ banco-chave-valor | Banco de Dados | bancos chave-valor | chave-valor, nosql, desempenho, cache
+d: Um banco chave-valor guarda cada informação associada a uma chave única e oferece operações simples de leitura, escrita e remoção por essa chave.
+d2: Bancos chave-valor funcionam como um grande dicionário persistente: a aplicação conhece a chave e recebe o valor correspondente com latência muito baixa.
+f: O banco não interpreta o conteúdo do valor, ou interpreta apenas estruturas simples como listas e conjuntos. Por isso, consegue distribuir os dados entre servidores com facilidade e responder em microssegundos. Em compensação, não há consultas por outros campos nem junções.
+ex: Sessões de usuários podem ser gravadas com a chave sessao:<id> e um tempo de expiração. A cada requisição, a aplicação busca a sessão pela chave, sem consultar o banco relacional principal.
+p: Defina o padrão de nomes das chaves, com prefixos por tipo de dado | Escolha o tempo de expiração adequado para cada tipo | Decida se os dados precisam sobreviver a uma reinicialização | Configure persistência e réplicas conforme essa decisão | Monitore memória, taxa de acertos e chaves expiradas
+e: usar o banco chave-valor como única fonte de dados importantes sem persistência => Uma reinicialização apaga informações que não podiam ser perdidas. | criar chaves sem padrão de nomes => Fica impossível saber o que cada chave guarda e limpar dados antigos com segurança. | guardar valores enormes em uma única chave => Cada leitura transfere muito mais dados do que o necessário e bloqueia o servidor.
+b: Adote um padrão de nomes com prefixos e versões. | Defina expiração para dados temporários. | Mantenha os valores pequenos e divididos por necessidade de leitura. | Trate o banco chave-valor como complemento do banco principal.
+t: chave :: Identificador único usado para gravar e recuperar um valor. | expiração :: Tempo após o qual a chave é removida automaticamente. | persistência :: Gravação dos dados em disco para sobreviver a reinicializações.
+q: Banco chave-valor é a mesma coisa que cache? :: Não necessariamente. Muitos são usados como cache, mas alguns oferecem persistência e replicação como banco principal de dados simples. | Dá para buscar valores por conteúdo? :: Em geral, não. A busca é feita pela chave; buscas por conteúdo exigem índices secundários ou outro banco.
+u: sessões, contadores e limites de requisições | dados acessados sempre pela mesma chave conhecida
+x: dados com muitas relações entre si | consultas por múltiplos campos ou relatórios
+r: banco-grafos, consistencia-eventual
+
+@ series-temporais | Banco de Dados | bancos de séries temporais | series-temporais, metricas, iot, retenção
+d: Bancos de séries temporais são otimizados para gravar e consultar medições associadas a um instante, como métricas, leituras de sensores e cotações.
+d2: Uma série temporal é uma sequência de valores medidos ao longo do tempo, e os bancos especializados nela priorizam gravação contínua e consultas por intervalo.
+f: Os dados chegam quase sempre em ordem cronológica e raramente são alterados. O banco agrupa as medições em blocos por período, comprime valores próximos e oferece funções para agregar por janelas de tempo. Políticas de retenção apagam ou resumem automaticamente os dados antigos.
+ex: Um medidor de energia envia uma leitura a cada quinze minutos. O banco guarda as leituras brutas por noventa dias e mantém médias horárias por cinco anos, o suficiente para os relatórios de consumo.
+p: Defina a frequência de coleta e o volume diário esperado | Escolha as etiquetas que identificam cada série, como equipamento e local | Configure a retenção dos dados brutos | Crie agregações contínuas para períodos longos | Teste consultas por intervalo com o volume de um ano
+e: criar etiquetas com valores ilimitados, como identificadores de requisição => O número de séries explode e o banco consome memória sem controle. | guardar dados brutos para sempre => O armazenamento cresce sem limite e consultas longas ficam lentas. | gravar cada medição em uma transação separada => A taxa de escrita cai muito abaixo da capacidade do banco.
+b: Use etiquetas com poucos valores distintos. | Defina retenção e agregações desde o primeiro dia. | Grave medições em lotes. | Consulte sempre com um intervalo de tempo explícito.
+t: série :: Conjunto de medições identificado por um nome e um grupo de etiquetas. | retenção :: Regra que define por quanto tempo os dados são mantidos. | agregação contínua :: Resumo calculado e atualizado automaticamente à medida que novos dados chegam.
+q: Posso usar uma tabela comum do PostgreSQL para séries temporais? :: Pode, especialmente com particionamento por tempo. Bancos especializados ajudam quando o volume e a taxa de escrita são muito altos. | O que é cardinalidade em séries temporais? :: É o número de séries distintas, resultado das combinações de etiquetas.
+u: métricas de servidores e aplicações | leituras de sensores e equipamentos industriais
+x: cadastros com atualizações frequentes de registros | dados sem uma dimensão de tempo relevante
+r: particionamento-tabelas, banco-colunar
+
+@ modelagem-dimensional | Banco de Dados | modelagem dimensional | data-warehouse, modelagem, analytics, bi
+d: Modelagem dimensional é a técnica de organizar dados analíticos em tabelas de fatos, com medidas numéricas, cercadas por tabelas de dimensões, com o contexto dessas medidas.
+d2: No modelo dimensional, cada fato, como uma venda, aponta para dimensões como data, produto, loja e cliente, formando o chamado esquema estrela.
+f: A tabela de fatos é estreita e longa, com chaves para as dimensões e valores somáveis. As dimensões são largas e curtas, com atributos descritivos usados em filtros e agrupamentos. O modelo favorece consultas de relatório e é fácil de entender para analistas de negócio.
+ex: Um fato de vendas guarda quantidade e valor, além das chaves de data, produto e loja. Para saber o faturamento por categoria em dezembro, a consulta filtra a dimensão data, agrupa pela categoria na dimensão produto e soma o valor.
+p: Escolha o processo de negócio que será analisado | Defina a granularidade, ou seja, o que representa uma linha de fato | Identifique as dimensões que descrevem cada fato | Liste as medidas numéricas e como elas se agregam | Valide o modelo com perguntas reais dos usuários
+e: misturar granularidades na mesma tabela de fatos => Somas e médias passam a contar registros em dobro e os relatórios ficam incorretos. | normalizar demais as dimensões => As consultas ganham junções extras e o modelo perde a simplicidade que justificava seu uso. | sobrescrever atributos das dimensões sem guardar o histórico => Relatórios históricos passam a refletir dados atuais, como a região nova de um cliente que mudou.
+b: Declare a granularidade antes de escolher colunas. | Mantenha dimensões desnormalizadas e descritivas. | Decida como registrar mudanças históricas nas dimensões. | Use chaves substitutas nas dimensões.
+t: tabela de fatos :: Tabela com medidas numéricas de um processo e chaves para as dimensões. | dimensão :: Tabela com atributos descritivos usados para filtrar e agrupar fatos. | granularidade :: Nível de detalhe representado por uma linha da tabela de fatos.
+q: Modelagem dimensional substitui a normalização? :: Não. A normalização continua indicada para sistemas transacionais; o modelo dimensional é voltado para análise. | O que é esquema estrela? :: É o arranjo em que uma tabela de fatos central se liga diretamente a várias dimensões.
+u: data warehouses e painéis de indicadores | relatórios usados por analistas sem conhecimento técnico profundo
+x: bancos transacionais com muitas atualizações | sistemas em que não há perguntas analíticas definidas
+r: banco-colunar, etl-elt
+
+@ etl-elt | Banco de Dados | processos ETL e ELT | etl, integracao-de-dados, data-warehouse, pipeline
+d: ETL e ELT são processos de integração que extraem dados de sistemas de origem, transformam esses dados e os carregam em um repositório analítico.
+d2: A diferença entre ETL e ELT está na ordem: no ETL, a transformação acontece antes da carga; no ELT, os dados brutos são carregados e transformados dentro do próprio repositório de destino.
+f: A extração lê os dados das origens, de preferência apenas o que mudou. A transformação padroniza formatos, corrige valores e combina fontes. A carga grava o resultado no destino. No ELT, o poder de processamento do data warehouse executa as transformações em SQL.
+ex: Toda madrugada, uma rotina extrai os pedidos do dia do banco transacional, converte valores para a mesma moeda, junta com o cadastro de produtos e carrega a tabela de fatos de vendas. Se a etapa de conversão falhar, a carga não acontece e um alerta é enviado.
+p: Mapeie as origens, os formatos e a frequência de atualização | Defina como identificar os registros novos ou alterados | Escreva as transformações de forma testável | Torne a carga idempotente para permitir reprocessamento | Monitore duração, volume e falhas de cada execução
+e: recarregar todos os dados a cada execução sem necessidade => O processo fica cada vez mais lento e sobrecarrega o sistema de origem. | montar cargas que não podem ser repetidas com segurança => Uma falha no meio da carga deixa dados duplicados ou incompletos no destino. | transformar dados sem registrar a regra aplicada => Ninguém consegue explicar por que um número do relatório difere do sistema de origem.
+b: Extraia apenas o que mudou desde a última execução. | Projete cargas que possam ser repetidas sem duplicar dados. | Versione as transformações junto com o restante do código. | Registre contagens de entrada e saída a cada execução.
+t: extração incremental :: Leitura apenas dos registros criados ou alterados desde a última execução. | idempotência :: Propriedade de uma carga que pode ser repetida sem mudar o resultado. | área de preparação :: Espaço intermediário onde os dados brutos ficam antes da transformação.
+q: Quando escolher ELT em vez de ETL? :: Quando o destino tem capacidade de processamento para transformar grandes volumes e a equipe prefere manter as regras em SQL. | Uma carga pode ser em tempo real? :: Pode, com captura de mudanças e processamento contínuo, mas isso aumenta a complexidade de operação.
+u: alimentação de data warehouses e painéis | integração de dados de vários sistemas de origem
+x: consultas simples que o próprio sistema transacional responde | integrações em que os dados precisam ser atualizados em milissegundos
+r: cdc, modelagem-dimensional
+
+@ cdc | Banco de Dados | captura de dados alterados (CDC) | cdc, replicacao, integracao-de-dados, eventos
+d: Captura de dados alterados, ou CDC, é a técnica de identificar e publicar cada inserção, atualização e exclusão feita em um banco de dados.
+d2: Com CDC, outros sistemas recebem as mudanças de um banco quase em tempo real, sem precisar consultar tabelas inteiras repetidamente.
+f: A forma mais robusta lê o log de transações do banco, como o WAL do PostgreSQL, por meio de replicação lógica. Cada mudança vira um evento com o estado anterior e o novo. Os eventos são enviados a uma fila ou plataforma de streaming e consumidos por outros serviços.
+ex: Quando um pedido muda para pago, o CDC publica um evento com a linha alterada. O serviço de notas fiscais e o data warehouse consomem esse evento, cada um no seu ritmo, sem consultar o banco de pedidos.
+p: Habilite a replicação lógica no banco de origem | Escolha as tabelas cujas mudanças serão publicadas | Configure o conector que lê o log e envia os eventos | Defina o formato dos eventos e sua evolução | Monitore o atraso e o espaço ocupado pelo log retido
+e: deixar um slot de replicação sem consumidor => O banco retém o log indefinidamente e o disco do servidor enche. | usar gatilhos que gravam em tabelas de auditoria para alta carga => Cada escrita fica mais lenta e as tabelas auxiliares crescem sem controle. | mudar o formato dos eventos sem avisar os consumidores => Serviços que dependem dos eventos param de funcionar ou gravam dados errados.
+b: Monitore o tamanho do log retido por cada slot de replicação. | Prefira a leitura do log a gatilhos para volumes altos. | Versione o formato dos eventos. | Garanta que os consumidores tratem eventos repetidos.
+t: replicação lógica :: Envio das mudanças em formato de linhas, independente da estrutura física do banco. | slot de replicação :: Marcador que guarda até onde um consumidor leu o log. | evento de mudança :: Registro de uma inserção, atualização ou exclusão com seus dados.
+q: CDC substitui o ETL? :: Pode substituir a etapa de extração, tornando a integração contínua em vez de periódica. | O CDC afeta o desempenho do banco? :: A leitura do log tem custo baixo, mas um consumidor parado pode reter log e ocupar disco.
+u: sincronização de bancos com mecanismos de busca e caches | alimentação contínua de data warehouses
+x: integrações diárias simples em que uma consulta por data de alteração basta | bancos sem acesso ao log de transações
+r: etl-elt, consistencia-eventual
+
+@ concorrencia-otimista | Banco de Dados | controle de concorrência otimista | concorrência, transacoes, versionamento, bloqueio
+d: Controle de concorrência otimista é a estratégia de permitir que várias transações leiam e alterem dados sem bloqueios, verificando conflitos apenas no momento de gravar.
+d2: Na abordagem otimista, a aplicação assume que conflitos são raros e só os detecta quando tenta salvar uma alteração sobre um dado que outra pessoa já mudou.
+f: Cada registro tem um número de versão ou carimbo de alteração. Ao ler, a aplicação guarda essa versão. Ao gravar, a atualização inclui a condição de que a versão ainda seja a mesma. Se nenhuma linha for alterada, houve conflito, e a aplicação decide se repete, mescla ou avisa o usuário.
+ex: Dois atendentes abrem o mesmo cadastro. O primeiro salva e a versão passa de 7 para 8. Quando o segundo tenta salvar com a condição de versão igual a 7, nenhuma linha é atualizada, e a tela pede que ele recarregue os dados.
+p: Acrescente uma coluna de versão às tabelas editadas de forma concorrente | Leia e guarde a versão junto com os dados | Inclua a versão na condição do UPDATE e incremente o valor | Verifique o número de linhas afetadas | Defina a reação ao conflito: repetir, mesclar ou avisar
+e: ignorar o número de linhas afetadas => O conflito acontece, mas a aplicação informa sucesso e a alteração do usuário se perde. | usar a abordagem otimista em dados disputados o tempo todo => As transações falham repetidamente e o sistema passa mais tempo repetindo do que gravando. | repetir automaticamente operações que dependem de decisão humana => O sistema sobrescreve uma escolha feita por outra pessoa sem que ninguém perceba.
+b: Sempre confira as linhas afetadas pelo UPDATE condicional. | Use bloqueios pessimistas em registros muito disputados. | Mostre ao usuário o que mudou quando houver conflito em edições manuais. | Limite o número de novas tentativas automáticas.
+t: versão do registro :: Número incrementado a cada alteração para detectar conflitos. | atualização perdida :: Anomalia em que uma alteração sobrescreve outra sem perceber. | bloqueio pessimista :: Estratégia que trava o registro antes de alterá-lo.
+q: Qual a diferença para o SELECT FOR UPDATE? :: O SELECT FOR UPDATE bloqueia a linha até o fim da transação; a abordagem otimista não bloqueia e verifica o conflito apenas ao gravar. | ORMs oferecem esse recurso? :: Muitos oferecem uma coluna de versão que é verificada automaticamente nas atualizações.
+u: formulários editados por várias pessoas com conflitos ocasionais | APIs em que a leitura e a gravação acontecem em requisições separadas
+x: estoques e saldos disputados por muitas transações simultâneas | operações curtas que podem usar bloqueios dentro de uma única transação
+r: deadlocks, cdc
+
+@ deadlocks | Banco de Dados | prevenção de deadlocks | deadlock, lock, concorrência, transacoes
+d: Um deadlock acontece quando duas ou mais transações ficam esperando umas pelas outras para liberar bloqueios, sem que nenhuma consiga prosseguir.
+d2: No deadlock, cada transação segura um recurso de que a outra precisa, formando um ciclo de espera que só termina quando o banco cancela uma delas.
+f: O banco verifica periodicamente se existe um ciclo no grafo de espera entre transações. Ao encontrar um, escolhe uma vítima, desfaz suas alterações e devolve um erro à aplicação. A outra transação continua normalmente.
+ex: A transação A atualiza o pedido 10 e depois tenta atualizar o pedido 20. Ao mesmo tempo, a transação B atualiza o pedido 20 e depois tenta o 10. Cada uma espera a outra, e o PostgreSQL cancela uma delas com a mensagem de deadlock detectado.
+p: Ative o registro de deadlocks e de esperas longas por bloqueio no banco | Identifique as consultas envolvidas a partir do log | Padronize a ordem de acesso às tabelas e linhas | Encurte as transações e retire delas chamadas externas | Trate o erro na aplicação com nova tentativa limitada
+e: acessar as mesmas linhas em ordens diferentes em pontos distintos do código => Deadlocks aparecem de forma intermitente e difícil de reproduzir. | manter transações abertas enquanto chama serviços externos => Os bloqueios ficam presos por segundos e a chance de ciclos de espera aumenta muito. | deixar o erro de deadlock sem tratamento na aplicação => O usuário recebe uma falha genérica em uma operação que teria sucesso se fosse repetida.
+b: Acesse tabelas e linhas sempre na mesma ordem. | Mantenha as transações curtas. | Repita automaticamente a transação cancelada por deadlock, com limite. | Registre deadlocks no log para investigar padrões.
+t: bloqueio :: Reserva de um recurso por uma transação para impedir alterações conflitantes. | grafo de espera :: Representação de quais transações aguardam bloqueios de quais outras. | vítima :: Transação escolhida pelo banco para ser cancelada e desfazer o ciclo.
+q: Deadlock é um defeito do banco? :: Não. É consequência da forma como a aplicação acessa os dados, e o banco apenas o detecta e resolve. | Aumentar o tempo de espera resolve? :: Não. Um ciclo de espera nunca se resolve sozinho; é preciso mudar a ordem de acesso ou o desenho das transações.
+u: sistemas com muitas transações concorrentes sobre as mesmas tabelas | investigações de erros intermitentes em produção
+x: tentativas de resolver lentidão geral sem evidência de bloqueios | correções baseadas apenas em aumentar tempos limite
+r: concorrencia-otimista, uuid-sequencial
+
+@ uuid-sequencial | Banco de Dados | chaves UUID e chaves sequenciais | uuid, chave-primaria, modelagem, indices
+d: A escolha entre chaves UUID e sequenciais define como os registros são identificados: por números crescentes gerados pelo banco ou por identificadores de 128 bits praticamente únicos em qualquer lugar.
+d2: Chaves sequenciais são compactas e ordenadas; UUIDs podem ser gerados fora do banco sem coordenação, ao custo de mais espaço e, em algumas versões, de ordem aleatória.
+f: Uma sequência entrega números crescentes, o que mantém o índice da chave primária sempre crescendo à direita. UUIDs aleatórios espalham as inserções pelo índice, causando mais páginas modificadas. Versões ordenadas por tempo, como o UUIDv7, combinam unicidade global com inserções aproximadamente sequenciais.
+ex: Um aplicativo móvel que cria registros sem conexão pode gerar UUIDs localmente e sincronizar depois, sem conflito de chaves. Já uma tabela interna de logs se beneficia de uma chave BIGINT gerada por IDENTITY, menor e mais rápida de indexar.
+p: Verifique se os identificadores precisam ser gerados fora do banco | Avalie se expor números sequenciais em URLs é um problema | Estime o impacto de espaço em tabelas e índices | Escolha o tipo e a versão do identificador | Padronize a escolha para tabelas do mesmo tipo
+e: usar UUID aleatório em tabelas com altíssima taxa de inserção => O índice da chave primária fragmenta e o desempenho de escrita cai. | expor identificadores sequenciais em URLs públicas => Qualquer pessoa consegue estimar volumes de negócio ou tentar acessar registros vizinhos. | guardar UUID como texto => Cada chave ocupa mais que o dobro do espaço necessário e as comparações ficam mais lentas.
+b: Use o tipo nativo uuid em vez de texto. | Prefira UUIDs ordenados por tempo quando a taxa de inserção for alta. | Não dependa do segredo do identificador para proteger dados. | Documente o critério de escolha para manter o padrão.
+t: IDENTITY :: Coluna cujo valor é gerado automaticamente por uma sequência do banco. | UUID :: Identificador universal de 128 bits com probabilidade desprezível de colisão. | UUIDv7 :: Versão de UUID que começa com um carimbo de tempo e é aproximadamente ordenada.
+q: UUID é mais seguro que número sequencial? :: Dificulta a adivinhação de identificadores, mas não substitui o controle de acesso. | Posso usar os dois na mesma tabela? :: Sim. É comum ter uma chave interna sequencial e um UUID público para uso em URLs e integrações.
+u: sistemas distribuídos que geram registros em vários lugares | identificadores expostos publicamente em APIs
+x: tabelas internas pequenas sem integração externa | cenários em que o espaço de índice é crítico e não há geração externa
+r: deadlocks, soft-delete-historico
+
+@ soft-delete-historico | Banco de Dados | exclusão lógica e histórico de registros | soft-delete, auditoria, historico, modelagem
+d: Exclusão lógica é a prática de marcar um registro como excluído, em vez de removê-lo fisicamente, preservando o histórico para consulta e auditoria.
+d2: Com a exclusão lógica, uma coluna como excluido_em indica que o registro não deve mais aparecer, mas os dados continuam disponíveis para recuperação e relatórios.
+f: Em vez de DELETE, a aplicação executa um UPDATE que preenche a data de exclusão. Todas as consultas comuns passam a filtrar registros não excluídos. Para histórico completo, tabelas de versões ou de auditoria guardam cada alteração com data e autor.
+ex: Um cliente pede para encerrar a conta. O sistema preenche excluido_em, esconde o cadastro das listagens e mantém os pedidos antigos ligados a ele, o que preserva as notas fiscais emitidas. Uma rotina posterior anonimiza os dados pessoais conforme a política de privacidade.
+p: Defina quais tabelas precisam de exclusão lógica e por quê | Acrescente a coluna de data de exclusão | Crie visões ou filtros padrão para registros ativos | Ajuste índices únicos para considerar apenas registros ativos | Estabeleça a política de expurgo ou anonimização definitiva
+e: esquecer o filtro de registros excluídos em uma consulta => Itens apagados reaparecem em telas, relatórios e totais. | manter índices únicos sem considerar a exclusão lógica => Não é possível recadastrar um e-mail ou código que pertencia a um registro excluído. | guardar dados pessoais para sempre sob a justificativa do histórico => A organização descumpre regras de privacidade e acumula risco em caso de vazamento.
+b: Centralize o filtro de registros ativos em visões ou na camada de acesso a dados. | Use índices únicos parciais que considerem apenas registros ativos. | Combine a exclusão lógica com uma política de anonimização. | Documente quais tabelas usam exclusão lógica.
+t: exclusão lógica :: Marcação de um registro como removido sem apagá-lo fisicamente. | expurgo :: Remoção definitiva de dados que não precisam mais ser mantidos. | anonimização :: Transformação de dados pessoais para que não identifiquem mais o titular.
+q: Exclusão lógica atende à LGPD? :: Não por si só. Dados pessoais que não precisam mais ser mantidos devem ser apagados ou anonimizados. | Como evitar esquecer o filtro? :: Usando visões, escopos padrão do ORM ou políticas de segurança por linha.
+u: cadastros com vínculos fiscais ou contratuais | sistemas que precisam desfazer exclusões feitas por engano
+x: dados temporários sem valor histórico | tabelas enormes em que registros excluídos dominariam o volume
+r: uuid-sequencial, indices-parciais

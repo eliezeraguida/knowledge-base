@@ -1,0 +1,211 @@
+# Segurança da Informação — 15 tópicos novos
+
+@ menor-privilegio | Segurança da Informação | princípio do menor privilégio | menor-privilegio, autorizacao, seguranca, permissoes
+d: O princípio do menor privilégio determina que cada pessoa, processo ou sistema receba apenas as permissões estritamente necessárias para executar sua função, e somente pelo tempo necessário.
+d2: Aplicar o menor privilégio limita o estrago de um erro ou de uma invasão: uma conta comprometida só consegue fazer o pouco que lhe foi permitido.
+f: As permissões são concedidas por função, revisadas periodicamente e removidas quando deixam de ser necessárias. Acessos elevados são temporários e registrados. O mesmo princípio vale para usuários do banco, contas de serviço em nuvem, contêineres e chaves de API.
+ex: O serviço que gera relatórios usa uma conta de banco somente leitura. Quando uma falha de injeção de SQL é encontrada nesse serviço, o atacante consegue ler dados, mas não alterar nem apagar tabelas, o que reduz bastante o impacto do incidente.
+p: Liste as contas de pessoas e de sistemas e o que cada uma acessa | Agrupe permissões por função | Remova permissões não utilizadas | Implemente acesso elevado temporário com aprovação | Revise os acessos em intervalos regulares
+e: conceder acesso de administrador para resolver um problema rapidamente => A permissão nunca é retirada e a conta vira um alvo valioso. | compartilhar a mesma conta de serviço entre vários sistemas => Não é possível saber qual sistema fez cada ação nem limitar o acesso de cada um. | acumular permissões quando pessoas mudam de área => Funcionários antigos acabam com acesso a quase tudo.
+b: Conceda permissões por função e com prazo. | Use uma conta de serviço distinta para cada sistema. | Revise e remova acessos periodicamente. | Registre e audite o uso de privilégios elevados.
+t: privilégio :: Permissão para realizar uma ação sobre um recurso. | acesso temporário :: Permissão concedida por tempo limitado e revogada automaticamente. | conta de serviço :: Conta usada por um sistema, e não por uma pessoa.
+q: Menor privilégio atrapalha a produtividade? :: No início pode gerar pedidos de acesso, mas fluxos rápidos de aprovação e acessos temporários reduzem esse atrito. | Por onde começar? :: Pelas contas com mais poder: administradores, superusuários de banco e chaves de nuvem.
+u: contas de banco, nuvem e sistemas internos | integrações entre serviços com chaves e tokens
+x: ambientes de laboratório totalmente isolados e descartáveis | situações em que a permissão é concedida sem nenhum registro
+r: roles-grant, rbac-abac
+
+@ gestao-segredos | Segurança da Informação | gestão de segredos e credenciais | segredos, credenciais, seguranca, cofre
+d: Gestão de segredos é o conjunto de práticas para armazenar, distribuir, rotacionar e auditar credenciais como senhas de banco, chaves de API e certificados.
+d2: Segredos bem gerenciados nunca ficam escritos no código, são entregues às aplicações em tempo de execução e podem ser trocados sem reimplantar o sistema.
+f: Um cofre de segredos guarda os valores cifrados e libera cada um apenas para identidades autorizadas. As aplicações obtêm os segredos por variáveis de ambiente, arquivos montados ou chamadas ao cofre. Ferramentas de varredura procuram segredos esquecidos em repositórios e imagens.
+ex: Uma chave de API foi encontrada no histórico de um repositório público. Como estava no cofre e as aplicações liam o valor na inicialização, a equipe gerou uma chave nova, atualizou o cofre e reiniciou os serviços em minutos.
+p: Inventarie onde estão os segredos usados hoje | Mova os segredos para um cofre ou para a plataforma de execução | Ajuste as aplicações para ler segredos em tempo de execução | Configure varredura de segredos no repositório | Defina e teste a rotina de rotação
+e: gravar senhas e chaves diretamente no código => Qualquer pessoa com acesso ao repositório, ou a uma cópia antiga dele, obtém as credenciais. | apagar o segredo do arquivo sem revogá-lo => O valor continua no histórico do controle de versão e segue válido. | usar a mesma credencial em todos os ambientes => Um vazamento no ambiente de teste compromete a produção.
+b: Mantenha segredos fora do código e do controle de versão. | Revogue e substitua imediatamente qualquer segredo exposto. | Use credenciais diferentes por ambiente. | Automatize a rotação das credenciais mais sensíveis.
+t: cofre de segredos :: Serviço que armazena credenciais cifradas com controle de acesso. | rotação :: Substituição periódica de uma credencial por outra. | varredura de segredos :: Busca automática de credenciais em código e arquivos.
+q: Variáveis de ambiente são seguras para segredos? :: São melhores que o código, mas podem vazar em logs e processos; cofres oferecem mais controle. | O que fazer quando um segredo vaza? :: Revogar, gerar um novo, atualizar os sistemas e investigar o uso indevido.
+u: aplicações que acessam bancos, filas e APIs externas | equipes com vários ambientes e pipelines automatizados
+x: valores de configuração não sensíveis | armazenamento de senhas de usuários, que pedem hash, não cofre
+r: js-dotenv-config, menor-privilegio
+
+@ modelagem-ameacas | Segurança da Informação | modelagem de ameaças | ameacas, stride, seguranca, arquitetura
+d: Modelagem de ameaças é a análise estruturada de um sistema para identificar o que pode dar errado do ponto de vista de segurança e decidir quais proteções implementar.
+d2: Em vez de esperar o teste de invasão, a equipe desenha o sistema, imagina como um atacante agiria e prioriza as defesas ainda no projeto.
+f: O processo responde a quatro perguntas: o que estamos construindo, o que pode dar errado, o que faremos a respeito e se fizemos um bom trabalho. Diagramas de fluxo de dados mostram fronteiras de confiança. Categorias como STRIDE ajudam a lembrar tipos de ameaça, como falsificação, adulteração e negação de serviço.
+ex: Ao desenhar o upload de documentos de um portal, a equipe identifica que arquivos enviados poderiam conter código malicioso. A decisão foi armazenar arquivos fora do servidor web, verificar o tipo real do conteúdo e servir os downloads com cabeçalhos que impedem execução no navegador.
+p: Desenhe o fluxo de dados com componentes e fronteiras de confiança | Liste ameaças por componente usando uma categoria como STRIDE | Avalie probabilidade e impacto de cada ameaça | Defina mitigações e responsáveis | Revise o modelo quando a arquitetura mudar
+e: fazer a modelagem apenas uma vez no início do projeto => Novas funcionalidades introduzem riscos que nunca são analisados. | listar ameaças sem decidir ações => O documento existe, mas o sistema continua com as mesmas fragilidades. | envolver apenas a equipe de segurança => Os desenvolvedores não entendem as decisões e as mitigações são implementadas de forma incompleta.
+b: Faça sessões curtas a cada mudança relevante de arquitetura. | Transforme cada ameaça priorizada em uma tarefa rastreável. | Envolva desenvolvedores, operação e produto. | Mantenha o diagrama atualizado junto da documentação técnica.
+t: fronteira de confiança :: Ponto em que os dados passam entre áreas com níveis de confiança diferentes. | STRIDE :: Categorias de ameaças: falsificação, adulteração, repúdio, divulgação, negação de serviço e elevação de privilégio. | mitigação :: Medida que reduz a probabilidade ou o impacto de uma ameaça.
+q: Modelagem de ameaças exige ferramentas especiais? :: Não. Um quadro branco e uma lista organizada já trazem bons resultados. | Quanto tempo leva? :: Sessões de uma a duas horas costumam ser suficientes para uma funcionalidade.
+u: novos sistemas e funcionalidades que tratam dados sensíveis | mudanças de arquitetura, integrações e exposição à internet
+x: ajustes cosméticos sem impacto nos fluxos de dados | sistemas descartáveis sem dados reais
+r: resposta-incidentes, ssrf
+
+@ rbac-abac | Segurança da Informação | controle de acesso RBAC e ABAC | rbac, abac, autorizacao, controle-de-acesso
+d: RBAC e ABAC são modelos de autorização: no RBAC, permissões são atribuídas a papéis; no ABAC, as decisões consideram atributos do usuário, do recurso e do contexto.
+d2: Com RBAC, um usuário pode editar porque é gerente; com ABAC, pode editar porque é gerente da mesma filial do documento e está em horário comercial.
+f: No RBAC, usuários recebem papéis e papéis reúnem permissões, o que simplifica a administração. No ABAC, políticas avaliam atributos como departamento, dono do recurso e local de acesso. Muitos sistemas combinam os dois: papéis para permissões amplas e atributos para regras finas.
+ex: Em um sistema hospitalar, o papel médico permite ler prontuários, mas uma regra por atributo limita o acesso aos pacientes atendidos pela equipe daquele médico. Um acesso fora dessa regra exige justificativa e é registrado.
+p: Liste as ações protegidas e quem precisa realizá-las | Defina papéis que representam funções reais | Identifique regras que dependem de atributos | Centralize as decisões de autorização em um único componente | Teste permissões permitidas e negadas
+e: criar um papel para cada pessoa => O número de papéis explode e o modelo deixa de simplificar a administração. | verificar permissões apenas na interface => Requisições diretas à API realizam ações que a tela esconderia. | espalhar regras de autorização por todo o código => Uma regra é atualizada em um lugar e esquecida em outro.
+b: Modele papéis a partir de funções, não de pessoas. | Verifique a autorização no servidor em toda operação. | Centralize as decisões em um serviço ou módulo único. | Registre negações de acesso relevantes.
+t: papel :: Conjunto de permissões associado a uma função. | política :: Regra que decide se uma ação é permitida. | atributo :: Característica do usuário, recurso ou contexto usada na decisão.
+q: Qual modelo escolher? :: RBAC atende a maioria dos sistemas; ABAC é útil quando as regras dependem de propriedade, local ou horário. | Autorização é o mesmo que autenticação? :: Não. Autenticação confirma quem é o usuário; autorização decide o que ele pode fazer.
+u: sistemas com muitos usuários e perfis diferentes | regras de acesso que dependem do dono ou da unidade do recurso
+x: aplicações com um único tipo de usuário | regras que mudam a cada requisição sem padrão definido
+r: menor-privilegio, row-level-security
+
+@ assinatura-digital | Segurança da Informação | assinatura digital e funções de hash criptográficas | assinatura-digital, hash, integridade, criptografia
+d: Funções de hash criptográficas geram um resumo fixo de qualquer conteúdo, e a assinatura digital usa criptografia assimétrica sobre esse resumo para provar a autoria e a integridade de um documento.
+d2: Com hash e assinatura digital, é possível verificar que um arquivo não foi alterado e que foi realmente produzido por quem detém a chave privada.
+f: Um hash como SHA-256 muda completamente com qualquer alteração no conteúdo e é inviável de inverter. Para assinar, o autor calcula o hash e o cifra com sua chave privada. Quem recebe calcula o hash novamente e o compara com o valor obtido ao verificar a assinatura com a chave pública do autor.
+ex: Uma distribuição de software publica o pacote junto com seu hash SHA-256 e uma assinatura. O usuário confere o hash do arquivo baixado e valida a assinatura com a chave pública do projeto antes de instalar.
+p: Escolha algoritmos atuais, como SHA-256 e Ed25519 | Gere e proteja a chave privada de assinatura | Publique a chave pública por um canal confiável | Assine os artefatos no pipeline de publicação | Verifique hash e assinatura antes de usar os artefatos
+e: usar MD5 ou SHA-1 para garantir integridade contra ataques => Colisões conhecidas permitem criar arquivos diferentes com o mesmo resumo. | guardar a chave privada de assinatura junto com o código => Quem obtém o repositório consegue assinar versões maliciosas. | publicar o hash no mesmo local do arquivo sem assinatura => Um atacante que troca o arquivo troca também o hash.
+b: Use algoritmos de hash e assinatura recomendados atualmente. | Guarde chaves privadas em cofres ou módulos de hardware. | Distribua chaves públicas por canais independentes. | Automatize a verificação no processo de instalação.
+t: função de hash :: Função que gera um resumo de tamanho fixo a partir de qualquer conteúdo. | chave privada :: Chave secreta usada para assinar. | colisão :: Situação em que dois conteúdos diferentes geram o mesmo hash.
+q: Hash é criptografia? :: Não no sentido de cifrar: um hash não pode ser revertido para recuperar o conteúdo. | Posso usar SHA-256 para senhas? :: Não diretamente. Senhas pedem funções lentas e com sal, como Argon2 ou bcrypt.
+u: verificação de downloads e pacotes de software | documentos e mensagens que exigem prova de autoria
+x: armazenamento de senhas, que exige algoritmos próprios | sigilo de dados, que exige cifragem
+r: gestao-segredos, sca-dependencias
+
+@ rate-limiting | Segurança da Informação | limitação de taxa de requisições | rate-limiting, api, forca-bruta, disponibilidade
+d: Limitação de taxa é o controle do número de requisições que um cliente pode fazer em um intervalo de tempo, protegendo sistemas contra abuso, força bruta e sobrecarga.
+d2: Com limites de taxa, um robô que tenta milhares de senhas por minuto é bloqueado, e um cliente com defeito não derruba a API para todos os outros.
+f: Cada requisição é contabilizada por uma chave, como o endereço IP, o usuário ou a chave de API. Algoritmos como balde de fichas e janela deslizante decidem se a requisição passa. Quando o limite é excedido, a API responde com status 429 e informa quando tentar novamente. Os contadores costumam ficar em um armazenamento rápido compartilhado.
+ex: A rota de login permite cinco tentativas por minuto por conta e cinquenta por IP. Um ataque de força bruta distribuído é contido, enquanto um usuário que errou a senha duas vezes continua conseguindo entrar.
+p: Identifique as rotas mais sensíveis e mais caras | Escolha as chaves de contagem: IP, usuário ou chave de API | Defina limites com base no uso real medido | Responda com status 429 e cabeçalho de nova tentativa | Monitore bloqueios para ajustar os limites
+e: aplicar limites apenas por endereço IP => Usuários atrás do mesmo NAT corporativo são bloqueados juntos, enquanto atacantes distribuídos escapam. | guardar contadores na memória de cada instância => Com várias instâncias, o limite efetivo se multiplica e perde o sentido. | aplicar o mesmo limite a todas as rotas => Rotas caras ficam desprotegidas e rotas baratas bloqueiam usos legítimos.
+b: Combine limites por usuário, por IP e por chave de API. | Use um armazenamento compartilhado para os contadores. | Defina limites específicos para rotas sensíveis. | Informe ao cliente quando poderá tentar novamente.
+t: balde de fichas :: Algoritmo que libera requisições conforme fichas reabastecidas ao longo do tempo. | status 429 :: Código HTTP que indica excesso de requisições. | força bruta :: Ataque que testa muitas combinações até acertar uma senha.
+q: Limitação de taxa impede ataques de negação de serviço? :: Ajuda contra abusos na aplicação, mas ataques volumétricos exigem proteção na rede ou no provedor. | Onde implementar? :: No gateway de API ou proxy reverso para regras gerais, e na aplicação para regras de negócio.
+u: rotas de login, cadastro e recuperação de senha | APIs públicas e integrações de parceiros
+x: comunicação interna entre serviços confiáveis já protegidos | operações administrativas raras com outros controles
+r: waf, sessoes-cookies
+
+@ cabecalhos-seguranca | Segurança da Informação | cabeçalhos de segurança HTTP | csp, hsts, seguranca-web, http
+d: Cabeçalhos de segurança HTTP são instruções enviadas pelo servidor ao navegador para ativar proteções, como forçar HTTPS, restringir origens de scripts e impedir que a página seja exibida em quadros de outros sites.
+d2: Com poucos cabeçalhos bem configurados, uma aplicação web reduz bastante o risco de ataques como XSS, sequestro de cliques e rebaixamento para HTTP.
+f: O HSTS faz o navegador usar apenas HTTPS com o domínio por um período. A Content-Security-Policy define de onde scripts, estilos e imagens podem ser carregados. X-Content-Type-Options impede que o navegador adivinhe o tipo do conteúdo, e frame-ancestors controla quem pode incorporar a página.
+ex: Uma aplicação adota CSP permitindo scripts apenas do próprio domínio. Um campo de comentário vulnerável permite inserir uma tag de script apontando para outro site, mas o navegador bloqueia a execução e registra a violação.
+p: Ative HSTS depois de garantir HTTPS em todo o domínio | Escreva uma CSP inicial em modo apenas de relatório | Corrija os recursos bloqueados indicados nos relatórios | Ative a CSP em modo de bloqueio | Verifique os cabeçalhos em todas as rotas, inclusive páginas de erro
+e: ativar CSP em modo de bloqueio sem testar => Partes da aplicação deixam de funcionar porque scripts legítimos foram bloqueados. | permitir unsafe-inline para resolver qualquer bloqueio => A política deixa de proteger contra a maioria dos ataques de XSS. | configurar HSTS longo antes de migrar todos os subdomínios => Subdomínios ainda em HTTP ficam inacessíveis pelos navegadores.
+b: Comece a CSP em modo de relatório. | Evite unsafe-inline, usando nonces ou hashes. | Aumente o tempo do HSTS gradualmente. | Configure os cabeçalhos no proxy reverso para cobrir todas as respostas.
+t: HSTS :: Cabeçalho que obriga o navegador a usar HTTPS com o domínio. | CSP :: Política que restringe as origens de conteúdo carregado pela página. | nonce :: Valor aleatório que autoriza um script específico na CSP.
+q: Cabeçalhos substituem a correção de vulnerabilidades? :: Não. Eles reduzem o impacto, mas a origem do problema precisa ser corrigida. | Como verificar a configuração? :: Inspecionando as respostas nas ferramentas do navegador ou com analisadores de cabeçalhos.
+u: aplicações web públicas | sistemas que exibem conteúdo enviado por usuários
+x: APIs consumidas apenas por outros servidores | substituição de validação e escape de dados
+r: validacao-sanitizacao, sessoes-cookies
+
+@ sca-dependencias | Segurança da Informação | análise de vulnerabilidades em dependências | dependências, vulnerabilidades, sca, supply-chain
+d: A análise de composição de software, ou SCA, identifica as bibliotecas usadas por um projeto e verifica se alguma delas tem vulnerabilidades conhecidas ou licenças problemáticas.
+d2: A maior parte do código de uma aplicação moderna vem de dependências; analisá-las é tão importante quanto revisar o código escrito pela própria equipe.
+f: A ferramenta lê arquivos como package-lock.json e requirements.txt, monta a lista de dependências diretas e transitivas e compara com bases públicas de vulnerabilidades. O resultado aponta a versão afetada, a gravidade e a versão corrigida. Comandos como npm audit e pip-audit fazem essa verificação localmente.
+ex: O pipeline de um serviço falhou ao detectar uma vulnerabilidade crítica em uma biblioteca de processamento de imagens usada indiretamente. A equipe atualizou a dependência direta que a trazia e publicou a correção no mesmo dia.
+p: Gere e versione os arquivos de travamento | Adicione a análise de dependências ao pipeline | Defina quais níveis de gravidade bloqueiam a publicação | Configure atualizações automáticas com testes | Mantenha uma lista das dependências diretas e seus responsáveis
+e: ignorar alertas de dependências transitivas => Vulnerabilidades graves permanecem porque ninguém se sente dono daquela biblioteca. | atualizar dependências sem testes automatizados => Uma correção de segurança introduz uma quebra em produção. | adicionar bibliotecas para funções triviais => A superfície de ataque cresce sem necessidade.
+b: Rode a análise a cada alteração e periodicamente. | Priorize correções pela gravidade e pela exposição real. | Mantenha uma boa cobertura de testes para facilitar atualizações. | Avalie a necessidade antes de adicionar uma dependência nova.
+t: dependência transitiva :: Biblioteca trazida indiretamente por outra dependência. | CVE :: Identificador público de uma vulnerabilidade conhecida. | SBOM :: Lista formal dos componentes de software de um produto.
+q: Toda vulnerabilidade apontada precisa ser corrigida na hora? :: Não necessariamente; avalie se o trecho vulnerável é usado e se está exposto, e priorize. | npm audit é suficiente? :: É um bom começo; ferramentas adicionais oferecem priorização e monitoramento contínuo.
+u: projetos com muitas dependências de terceiros | pipelines de integração e publicação
+x: scripts isolados sem dependências | substituição da revisão de segurança do código próprio
+r: assinatura-digital, pyjs-gerenciadores-pacotes
+
+@ phishing-engenharia-social | Segurança da Informação | phishing e engenharia social | phishing, engenharia-social, conscientizacao, seguranca
+d: Engenharia social é a manipulação de pessoas para que revelem informações ou realizem ações inseguras, e o phishing é sua forma mais comum, usando mensagens que imitam fontes confiáveis.
+d2: Em muitos incidentes, o atacante não explora uma falha técnica: ele convence alguém a clicar em um link, informar uma senha ou aprovar uma transferência.
+f: Mensagens de phishing exploram urgência, autoridade e curiosidade. Páginas falsas copiam telas de login para capturar credenciais. Variações incluem ligações telefônicas, mensagens em aplicativos e pedidos de aprovação repetidos de autenticação multifator. Controles técnicos reduzem o volume, e o treinamento ajuda a reconhecer o que passa.
+ex: Um funcionário do financeiro recebe um e-mail que parece ser do diretor pedindo um pagamento urgente a um novo fornecedor. O procedimento exige confirmação por telefone em um número já cadastrado, e a fraude é descoberta antes do pagamento.
+p: Configure SPF, DKIM e DMARC nos domínios da organização | Adote autenticação resistente a phishing, como chaves de segurança | Crie um canal simples para relatar mensagens suspeitas | Defina procedimentos de confirmação para pagamentos e mudanças de cadastro | Faça treinamentos e simulações periódicas
+e: depender apenas do treinamento dos funcionários => Basta um clique em um dia corrido para comprometer uma conta. | punir quem cai em simulações => As pessoas deixam de relatar incidentes reais por medo. | aceitar mudanças de dados bancários por e-mail => Fraudes desviam pagamentos para contas de criminosos.
+b: Combine controles técnicos com conscientização. | Facilite e valorize o relato de mensagens suspeitas. | Confirme pedidos financeiros por um segundo canal conhecido. | Use autenticação multifator resistente a phishing.
+t: phishing :: Mensagem fraudulenta que se passa por fonte confiável. | pretexto :: História inventada para justificar um pedido do atacante. | fadiga de MFA :: Ataque que envia muitos pedidos de aprovação até o usuário aceitar.
+q: Antivírus protege contra phishing? :: Parcialmente. Muitos golpes não envolvem arquivos maliciosos, apenas páginas e pedidos falsos. | O que fazer se eu clicar em um link suspeito? :: Avisar imediatamente a equipe de segurança e trocar a senha caso tenha digitado algo.
+u: organizações com equipes financeiras e de atendimento | programas de conscientização em segurança
+x: proteção baseada apenas em ferramentas | campanhas de treinamento usadas como punição
+r: email-smtp, resposta-incidentes
+
+@ ransomware-backups | Segurança da Informação | proteção contra ransomware com backups imutáveis | ransomware, backup, recuperacao, seguranca
+d: Ransomware é um software malicioso que cifra os dados de uma organização e exige pagamento pela chave; backups imutáveis e isolados são a principal defesa para recuperar sem pagar.
+d2: Contra ransomware, não basta ter backup: é preciso garantir que o atacante não consiga apagar ou cifrar as cópias e que a restauração realmente funcione.
+f: Os atacantes costumam obter acesso, explorar a rede por dias, apagar backups acessíveis e só então cifrar os sistemas. Backups imutáveis não podem ser alterados durante o período de retenção, mesmo por administradores. A regra 3-2-1 recomenda três cópias, em dois tipos de mídia, com uma fora do local.
+ex: Uma prefeitura teve servidores cifrados, mas mantinha cópias diárias em armazenamento com bloqueio de retenção de trinta dias. Os sistemas foram restaurados em dois dias, a partir das cópias anteriores à invasão.
+p: Classifique sistemas e dados por criticidade | Configure backups com retenção imutável e cópia fora do ambiente principal | Separe as credenciais do sistema de backup das contas administrativas comuns | Teste restaurações completas periodicamente | Documente a ordem de recuperação dos sistemas
+e: manter backups acessíveis com as mesmas credenciais de administrador da rede => O atacante apaga as cópias antes de cifrar os servidores. | nunca testar a restauração => Na hora da crise, a equipe descobre que os backups estavam incompletos ou corrompidos. | guardar apenas a cópia mais recente => Se a infecção ocorreu dias antes, o backup também contém os arquivos maliciosos ou cifrados.
+b: Use armazenamento com retenção imutável para cópias críticas. | Isole as credenciais e a rede do sistema de backup. | Teste restaurações completas com regularidade. | Mantenha várias versões de backup ao longo do tempo.
+t: backup imutável :: Cópia que não pode ser alterada nem apagada durante o período de retenção. | regra 3-2-1 :: Recomendação de três cópias, em duas mídias, com uma fora do local. | tempo de recuperação :: Prazo necessário para restabelecer um sistema após um incidente.
+q: Pagar o resgate garante a recuperação? :: Não. Muitas vítimas pagam e não recebem as chaves ou recebem ferramentas que falham. | Backup em nuvem resolve? :: Ajuda se tiver retenção imutável e credenciais separadas; caso contrário, também pode ser apagado.
+u: organizações com dados críticos e sistemas essenciais | planos de continuidade de negócios
+x: substituição de controles de prevenção e detecção | cópias que nunca passam por teste de restauração
+r: resposta-incidentes, bancos-gerenciados
+
+@ waf | Segurança da Informação | firewall de aplicação web (WAF) | waf, seguranca-web, firewall, owasp
+d: Um WAF é um filtro que analisa requisições HTTP antes de chegarem à aplicação e bloqueia padrões típicos de ataques, como injeção de SQL e XSS.
+d2: O WAF atua como uma camada extra de proteção na frente da aplicação, útil para conter ataques conhecidos enquanto as correções definitivas são feitas.
+f: As regras inspecionam URL, cabeçalhos e corpo das requisições em busca de padrões maliciosos. Conjuntos de regras prontos cobrem os ataques mais comuns. O WAF pode operar em modo de detecção, apenas registrando, ou de bloqueio. Regras personalizadas tratam particularidades da aplicação.
+ex: Uma vulnerabilidade é descoberta em uma biblioteca usada por um portal. Enquanto a equipe prepara a atualização, uma regra no WAF bloqueia as requisições com o padrão do ataque, reduzindo a exposição durante a janela de correção.
+p: Coloque o WAF à frente da aplicação em modo de detecção | Analise os registros e identifique falsos positivos | Ajuste exceções para rotas legítimas | Ative o modo de bloqueio | Revise as regras sempre que a aplicação mudar
+e: ativar o bloqueio sem período de observação => Usuários legítimos são barrados e a equipe desliga o WAF às pressas. | tratar o WAF como substituto da correção do código => A vulnerabilidade continua e pode ser explorada por variações que escapam das regras. | deixar a origem acessível sem passar pelo WAF => Atacantes ignoram a proteção acessando o servidor diretamente.
+b: Comece em modo de detecção e ajuste antes de bloquear. | Use o WAF como camada extra, não como única defesa. | Restrinja a origem para aceitar apenas tráfego vindo do WAF. | Monitore os bloqueios para identificar ataques e falsos positivos.
+t: falso positivo :: Requisição legítima classificada como ataque. | modo de detecção :: Operação em que o WAF apenas registra possíveis ataques. | correção virtual :: Regra temporária que bloqueia a exploração de uma falha ainda não corrigida.
+q: Preciso de WAF se meu código é seguro? :: Ele adiciona defesa em profundidade e ajuda em vulnerabilidades ainda desconhecidas pela equipe. | WAF deixa o site lento? :: Acrescenta uma pequena latência, geralmente imperceptível.
+u: aplicações públicas expostas à internet | janelas entre a descoberta e a correção de vulnerabilidades
+x: APIs internas sem exposição externa | substituição de práticas de desenvolvimento seguro
+r: firewall-filtragem, rate-limiting
+
+@ ssrf | Segurança da Informação | falsificação de requisições pelo servidor (SSRF) | ssrf, seguranca-web, owasp, nuvem
+d: SSRF é a vulnerabilidade em que um atacante faz o servidor realizar requisições para endereços escolhidos por ele, alcançando serviços internos que não deveriam estar acessíveis.
+d2: Quando uma aplicação busca uma URL informada pelo usuário, como em pré-visualizações de links, ela pode ser usada para acessar a rede interna ou serviços de metadados da nuvem.
+f: O servidor confia na URL recebida e faz a requisição a partir da rede interna. O atacante informa endereços como localhost, faixas privadas ou o serviço de metadados da nuvem, que pode devolver credenciais temporárias. Redirecionamentos e resolução de DNS podem driblar validações ingênuas.
+ex: Um recurso de importação de imagem por URL aceitava qualquer endereço. Um atacante informou o endereço de metadados da nuvem e obteve credenciais do servidor. A correção passou a validar o destino após a resolução de DNS e bloquear faixas internas.
+p: Identifique funcionalidades que buscam URLs informadas por usuários | Permita apenas esquemas e domínios necessários | Resolva o nome e bloqueie endereços internos e de metadados | Desative redirecionamentos automáticos ou valide cada destino | Isole o serviço que faz as requisições em uma rede restrita
+e: validar a URL apenas pelo texto informado => Nomes que resolvem para endereços internos ou redirecionamentos driblam a verificação. | deixar o serviço de metadados acessível sem proteção extra => Credenciais da instância podem ser obtidas por uma requisição forjada. | devolver ao usuário o conteúdo completo da resposta interna => O atacante lê diretamente dados de serviços internos.
+b: Use listas de destinos permitidos sempre que possível. | Bloqueie faixas de endereços internos após a resolução de DNS. | Exija a versão protegida do serviço de metadados da nuvem. | Execute as requisições externas a partir de um componente isolado.
+t: SSRF :: Vulnerabilidade que faz o servidor requisitar destinos controlados pelo atacante. | serviço de metadados :: Endereço interno da nuvem que fornece informações e credenciais à instância. | lista de permissões :: Conjunto explícito de destinos autorizados.
+q: SSRF só afeta aplicações em nuvem? :: Não, mas na nuvem o impacto costuma ser maior por causa das credenciais de metadados. | Bloquear localhost resolve? :: Não totalmente; existem muitas formas de representar endereços internos e de redirecionar requisições.
+u: funcionalidades de pré-visualização, importação e webhooks | aplicações hospedadas em nuvem pública
+x: requisições a destinos fixos definidos pelo próprio sistema | funcionalidades sem nenhuma URL vinda do usuário
+r: modelagem-ameacas, validacao-sanitizacao
+
+@ validacao-sanitizacao | Segurança da Informação | validação de entrada e codificação de saída | validacao, sanitizacao, xss, seguranca-web
+d: Validar a entrada é aceitar apenas dados no formato esperado, e codificar a saída é transformar os dados conforme o contexto em que serão exibidos ou usados, evitando que sejam interpretados como código.
+d2: Muitas vulnerabilidades surgem quando dados do usuário são tratados como comandos; validar na chegada e codificar na saída fecha essa porta.
+f: A validação usa listas de formatos permitidos, tipos e limites de tamanho. A codificação depende do destino: HTML, atributos, URLs, SQL ou linha de comando têm regras diferentes. Frameworks modernos codificam automaticamente em HTML, e consultas parametrizadas separam dados de comandos no banco.
+ex: Um campo de nome aceita apenas letras, espaços e alguns sinais, com até cem caracteres. Ao ser exibido, o nome passa pelo mecanismo de templates, que transforma o sinal de menor em entidade HTML, impedindo a injeção de scripts.
+p: Defina o formato aceito para cada campo | Valide no servidor, rejeitando o que estiver fora do padrão | Use consultas parametrizadas no banco | Deixe a codificação de HTML a cargo do mecanismo de templates | Revise os pontos que inserem HTML bruto
+e: usar listas de caracteres proibidos em vez de formatos permitidos => Atacantes encontram codificações e variações que não estavam na lista. | desativar a codificação automática para exibir conteúdo formatado => Um campo de texto se torna porta de entrada para XSS. | sanitizar a entrada uma vez e usá-la em vários contextos => Um dado seguro para HTML continua perigoso em SQL ou em comandos do sistema.
+b: Prefira listas de formatos permitidos. | Codifique conforme o contexto de saída. | Use consultas parametrizadas e APIs que não invocam o shell. | Use bibliotecas especializadas quando precisar aceitar HTML.
+t: validação :: Verificação de que a entrada segue o formato esperado. | codificação de saída :: Transformação dos dados para o contexto em que serão usados. | lista de permissões :: Definição explícita do que é aceito.
+q: Validar no frontend não basta? :: Não. O frontend melhora a experiência, mas qualquer um pode enviar requisições diretamente ao servidor. | Sanitizar é o mesmo que validar? :: Não. Validar rejeita dados inválidos; sanitizar modifica os dados para torná-los seguros em um contexto.
+u: formulários, APIs e importações de arquivos | sistemas que exibem conteúdo de usuários
+x: dados gerados internamente e já confiáveis | tentativas de proteger todos os contextos com um único filtro
+r: js-validacao-entrada, cabecalhos-seguranca
+
+@ sessoes-cookies | Segurança da Informação | sessões e cookies seguros | sessoes, cookies, autenticacao, seguranca-web
+d: Sessões mantêm o estado de autenticação de um usuário entre requisições, geralmente por meio de um identificador guardado em cookie, que precisa de atributos de segurança adequados.
+d2: Um cookie de sessão mal configurado pode ser roubado por scripts, enviado em conexões sem criptografia ou usado em ataques entre sites.
+f: Após o login, o servidor cria uma sessão e envia ao navegador um identificador aleatório. O atributo HttpOnly impede leitura por JavaScript, Secure exige HTTPS e SameSite limita o envio em requisições vindas de outros sites. A sessão deve expirar por inatividade e ser renovada após o login.
+ex: Uma aplicação define o cookie de sessão com HttpOnly, Secure e SameSite=Lax, e gera um novo identificador logo após o login. Mesmo que um script malicioso seja injetado, ele não consegue ler o identificador da sessão.
+p: Gere identificadores de sessão longos e aleatórios | Configure HttpOnly, Secure e SameSite nos cookies | Renove o identificador após o login e mudanças de privilégio | Defina expiração por inatividade e duração máxima | Invalide a sessão no servidor ao fazer logout
+e: manter o mesmo identificador de sessão antes e depois do login => Um atacante que fixou o identificador antecipadamente assume a sessão autenticada. | guardar tokens de sessão no localStorage => Qualquer script injetado na página consegue ler e enviar o token. | apenas apagar o cookie no logout sem invalidar a sessão no servidor => Um identificador copiado continua funcionando.
+b: Use os atributos HttpOnly, Secure e SameSite. | Gere uma nova sessão após o login. | Invalide sessões no servidor no logout e em trocas de senha. | Defina tempos de expiração adequados à sensibilidade do sistema.
+t: HttpOnly :: Atributo que impede o acesso ao cookie por JavaScript. | SameSite :: Atributo que controla o envio do cookie em requisições entre sites. | fixação de sessão :: Ataque em que o invasor define previamente o identificador da sessão da vítima.
+q: JWT substitui sessões? :: Pode substituir em alguns cenários, mas dificulta a revogação imediata; sessões no servidor são mais simples de invalidar. | SameSite elimina o CSRF? :: Reduz muito o risco, mas operações sensíveis ainda se beneficiam de tokens anti-CSRF.
+u: aplicações web com login de usuários | sistemas com áreas administrativas
+x: APIs entre servidores, que usam outros mecanismos de autenticação | armazenamento de dados sensíveis dentro do próprio cookie
+r: rate-limiting, cabecalhos-seguranca
+
+@ resposta-incidentes | Segurança da Informação | resposta a incidentes de segurança | incidentes, resposta, forense, seguranca
+d: Resposta a incidentes é o processo organizado de detectar, conter, erradicar e recuperar-se de um evento de segurança, aprendendo com ele para evitar repetições.
+d2: Ter um plano de resposta a incidentes significa saber, antes da crise, quem decide, quem comunica, como isolar sistemas e onde estão as evidências.
+f: O ciclo começa pela preparação, com plano, contatos e ferramentas. Na detecção, alertas são analisados e classificados. A contenção limita o dano, a erradicação remove a causa e a recuperação devolve os sistemas à operação. A revisão pós-incidente registra o que aconteceu e as melhorias necessárias.
+ex: Um alerta indica acessos de uma conta administrativa em horário incomum. A equipe segue o plano: desativa a conta, preserva os logs, identifica a senha vazada, revoga sessões e só depois restabelece o acesso com autenticação multifator.
+p: Escreva um plano com papéis, contatos e critérios de gravidade | Garanta logs centralizados e retidos por tempo suficiente | Treine o plano com simulações | Preserve evidências antes de alterar os sistemas afetados | Faça a revisão pós-incidente sem buscar culpados
+e: apagar ou reinstalar sistemas afetados antes de preservar evidências => Não é possível entender como o atacante entrou nem se ainda há acessos abertos. | improvisar a comunicação durante a crise => Informações contraditórias chegam a clientes e reguladores. | encerrar o incidente sem revisão => A mesma falha é explorada novamente meses depois.
+b: Mantenha o plano atualizado e acessível fora dos sistemas afetados. | Preserve evidências antes de remediar. | Defina previamente quem comunica e o que pode ser divulgado. | Transforme as lições aprendidas em tarefas com responsáveis.
+t: contenção :: Ação para limitar a propagação e o impacto do incidente. | erradicação :: Remoção da causa e dos artefatos do ataque. | revisão pós-incidente :: Análise do ocorrido para gerar melhorias.
+q: Todo incidente precisa ser comunicado a clientes? :: Depende da gravidade e das obrigações legais, como as previstas na LGPD para dados pessoais. | Quem deve fazer parte da equipe de resposta? :: Tecnologia, segurança, jurídico, comunicação e a liderança responsável pelas decisões.
+u: organizações que operam sistemas com dados sensíveis | equipes de operação e segurança com plantão
+x: ações improvisadas sem registro | investigação conduzida apenas por uma pessoa sem apoio
+r: ransomware-backups, logging-estruturado

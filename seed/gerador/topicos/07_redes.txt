@@ -1,0 +1,211 @@
+# Redes de Computadores — 15 tópicos novos
+
+@ dhcp | Redes de Computadores | configuração automática de endereços com DHCP | dhcp, ip, redes, enderecamento
+d: DHCP é o protocolo que entrega automaticamente endereço IP, máscara, gateway e servidores DNS aos dispositivos que entram em uma rede.
+d2: Com DHCP, ninguém precisa configurar à mão cada computador, celular ou impressora: o servidor empresta um endereço por um tempo determinado.
+f: O dispositivo envia uma mensagem de descoberta em difusão, o servidor oferece um endereço, o cliente solicita a oferta e o servidor confirma. O empréstimo tem prazo e é renovado periodicamente. Reservas associam um endereço fixo ao endereço físico de um equipamento.
+ex: Em um escritório, o roteador entrega endereços entre 192.168.10.100 e 192.168.10.200 com prazo de oito horas. A impressora recebe uma reserva para manter sempre o endereço 192.168.10.20, usado na configuração dos computadores.
+p: Defina a faixa de endereços distribuída automaticamente | Separe uma faixa para equipamentos com endereço fixo | Configure gateway e servidores DNS entregues aos clientes | Crie reservas para impressoras e servidores | Monitore a ocupação da faixa
+e: deixar dois servidores DHCP ativos na mesma rede sem coordenação => Dispositivos recebem configurações conflitantes e perdem acesso de forma intermitente. | usar faixa pequena demais para o número de dispositivos => Novos aparelhos não conseguem endereço e ficam sem rede. | configurar endereços fixos manualmente dentro da faixa dinâmica => O servidor entrega o mesmo endereço a outro dispositivo e surge um conflito.
+b: Mantenha um único servidor DHCP por rede ou configure redundância coordenada. | Dimensione a faixa com folga para visitantes e dispositivos móveis. | Use reservas em vez de configurações fixas manuais. | Registre os empréstimos para investigar incidentes.
+t: empréstimo :: Período durante o qual o endereço fica reservado ao dispositivo. | reserva :: Associação permanente entre um endereço IP e um equipamento. | difusão :: Envio de uma mensagem a todos os dispositivos da rede local.
+q: O DHCP funciona entre redes diferentes? :: Funciona com um agente de retransmissão no roteador, que encaminha os pedidos ao servidor. | Servidores devem usar DHCP? :: Podem usar reservas; o importante é que o endereço não mude sem controle.
+u: redes de escritórios, residências e eventos | ambientes com muitos dispositivos móveis
+x: equipamentos de infraestrutura críticos sem reserva | redes isoladas com pouquíssimos dispositivos fixos
+r: nat, ipv6
+
+@ nat | Redes de Computadores | tradução de endereços com NAT | nat, ip, roteamento, redes
+d: NAT é a técnica em que um roteador substitui endereços IP de pacotes ao atravessá-lo, permitindo que vários dispositivos de uma rede privada usem um único endereço público.
+d2: Graças ao NAT, uma casa com dez aparelhos acessa a internet usando apenas um endereço IPv4 público fornecido pelo provedor.
+f: Ao sair da rede, o roteador troca o endereço e a porta de origem e registra a associação em uma tabela. Quando a resposta volta, ele consulta a tabela e entrega o pacote ao dispositivo correto. Conexões iniciadas de fora só chegam a um dispositivo interno se houver redirecionamento de porta configurado.
+ex: Um notebook com IP 192.168.0.15 acessa um site; o roteador envia o pacote com o IP público 200.150.10.5 e a porta 40122. A resposta chega a essa porta, e o roteador a encaminha de volta ao notebook.
+p: Identifique a rede privada e o endereço público disponível | Configure a tradução de saída no roteador | Crie redirecionamentos apenas para serviços que precisam receber conexões | Restrinja o acesso aos redirecionamentos com regras de firewall | Monitore o uso da tabela de traduções
+e: tratar o NAT como mecanismo de segurança => Serviços expostos por redirecionamento ficam sem proteção adequada. | redirecionar portas de administração para a internet => Painéis de equipamentos ficam acessíveis a qualquer pessoa. | ignorar o limite da tabela de traduções em redes grandes => Novas conexões falham em horários de pico.
+b: Use firewall de verdade além do NAT. | Exponha apenas os serviços necessários. | Prefira VPN para acesso administrativo remoto. | Dimensione equipamentos conforme o número de conexões simultâneas.
+t: endereço privado :: Endereço reservado para uso interno, não roteável na internet. | redirecionamento de porta :: Regra que encaminha conexões externas para um dispositivo interno. | tabela de traduções :: Registro das associações entre endereços internos e externos.
+q: O IPv6 elimina o NAT? :: Reduz a necessidade, porque há endereços suficientes para todos os dispositivos, mas o firewall continua necessário. | O que é NAT duplo? :: É quando há dois níveis de tradução, comum quando o provedor também usa NAT, o que dificulta receber conexões externas.
+u: redes domésticas e corporativas com poucos IPs públicos | isolamento de endereçamento entre redes privadas
+x: serviços que precisam ser acessados diretamente sem configuração adicional | substituição de controles de segurança
+r: dhcp, firewall-filtragem
+
+@ ipv6 | Redes de Computadores | endereçamento IPv6 | ipv6, enderecamento, ip, redes
+d: IPv6 é a versão do protocolo IP com endereços de 128 bits, criada para resolver o esgotamento dos endereços IPv4 e simplificar parte da configuração de redes.
+d2: Com IPv6, cada dispositivo pode ter um endereço público próprio, e redes recebem blocos tão grandes que a falta de endereços deixa de ser um problema prático.
+f: Os endereços são escritos em oito grupos hexadecimais, com regras para abreviar zeros. Dispositivos podem se configurar sozinhos combinando o prefixo anunciado pelo roteador com um identificador próprio. O protocolo de descoberta de vizinhos substitui o ARP, e o cabeçalho foi simplificado.
+ex: Um provedor entrega a um cliente o prefixo 2001:db8:abcd::/48, suficiente para 65 mil sub-redes. Cada notebook gera seu endereço a partir do prefixo da sub-rede e acessa serviços IPv6 sem NAT.
+p: Confirme o suporte a IPv6 do provedor e dos equipamentos | Planeje o prefixo e as sub-redes | Habilite IPv6 em pilha dupla, convivendo com IPv4 | Configure regras de firewall específicas para IPv6 | Teste o acesso a serviços pelos dois protocolos
+e: habilitar IPv6 sem regras de firewall equivalentes => Dispositivos que estavam escondidos atrás do NAT ficam acessíveis diretamente pela internet. | bloquear todo o ICMPv6 => Funções essenciais, como descoberta de vizinhos e ajuste de tamanho de pacotes, deixam de funcionar. | escrever endereços IPv6 fixos espalhados pela configuração => Uma troca de prefixo do provedor exige alterar dezenas de arquivos.
+b: Mantenha políticas de firewall equivalentes para IPv4 e IPv6. | Permita os tipos de ICMPv6 necessários ao funcionamento da rede. | Use nomes DNS em vez de endereços fixos. | Adote pilha dupla durante a transição.
+t: prefixo :: Parte inicial do endereço que identifica a rede. | autoconfiguração :: Processo em que o dispositivo gera o próprio endereço a partir do prefixo anunciado. | pilha dupla :: Operação simultânea de IPv4 e IPv6.
+q: Preciso desligar o IPv4 para usar IPv6? :: Não. A maioria das redes opera os dois protocolos ao mesmo tempo. | Por que meu endereço IPv6 muda? :: Muitos sistemas usam endereços temporários para preservar a privacidade do usuário.
+u: provedores, redes corporativas e dispositivos conectados | serviços que precisam ser alcançados por usuários de redes móveis modernas
+x: redes isoladas e pequenas sem necessidade de endereços públicos | equipamentos legados sem suporte ao protocolo
+r: dhcp, nat
+
+@ arp | Redes de Computadores | resolução de endereços com ARP | arp, ethernet, redes, enderecamento
+d: ARP é o protocolo que descobre o endereço físico, chamado MAC, correspondente a um endereço IPv4 dentro da mesma rede local.
+d2: Antes de enviar um quadro para outro computador da rede local, a máquina precisa saber seu endereço MAC, e o ARP faz essa tradução.
+f: O computador envia uma pergunta em difusão: quem tem o IP 192.168.1.20? O dono do endereço responde com seu MAC. A resposta fica guardada em um cache por alguns minutos. Para destinos fora da rede, o computador procura o MAC do gateway.
+ex: Ao abrir uma pasta compartilhada em 192.168.1.20, o notebook consulta o cache ARP. Se não houver entrada, envia a pergunta, recebe o MAC do servidor e então transmite os dados.
+p: Consulte a tabela ARP com ip neigh ou arp -a | Verifique se o MAC do gateway está correto | Identifique entradas duplicadas para o mesmo IP | Capture o tráfego ARP em caso de suspeita | Ative proteções no switch, se disponíveis
+e: configurar dois equipamentos com o mesmo endereço IP => As respostas ARP se alternam e as conexões caem de forma aleatória. | ignorar respostas ARP não solicitadas na rede => Um atacante se passa pelo gateway e intercepta o tráfego. | culpar a aplicação por falhas intermitentes de rede local => A equipe perde tempo enquanto o problema está na resolução de endereços.
+b: Use DHCP com reservas para evitar IPs duplicados. | Ative inspeção de ARP nos switches gerenciáveis. | Use protocolos cifrados mesmo dentro da rede local. | Inclua a tabela ARP no roteiro de diagnóstico.
+t: endereço MAC :: Identificador físico da interface de rede. | cache ARP :: Tabela local com associações recentes entre IP e MAC. | envenenamento de ARP :: Ataque que falsifica respostas para desviar tráfego.
+q: O ARP funciona na internet? :: Não. Ele atua apenas dentro da rede local; entre redes, os roteadores fazem o encaminhamento. | O IPv6 usa ARP? :: Não. Usa a descoberta de vizinhos, parte do ICMPv6.
+u: diagnóstico de problemas de conectividade na rede local | investigação de conflitos de endereço
+x: problemas entre redes diferentes, que pedem análise de roteamento | redes exclusivamente IPv6
+r: vlan, ipv6
+
+@ vlan | Redes de Computadores | redes virtuais com VLANs | vlan, switches, segmentacao, redes
+d: VLANs dividem um mesmo switch físico em várias redes lógicas isoladas, como se cada grupo de portas estivesse em um equipamento separado.
+d2: Com VLANs, computadores administrativos, câmeras e rede de visitantes compartilham o mesmo cabeamento, mas não se enxergam diretamente.
+f: Cada quadro recebe uma etiqueta com o número da VLAN ao passar por enlaces entre switches. Portas de acesso pertencem a uma única VLAN, enquanto portas de tronco transportam várias. Para que VLANs diferentes conversem, o tráfego precisa passar por um roteador ou firewall, onde regras controlam o acesso.
+ex: Uma clínica separa a VLAN 10 para os computadores da recepção, a VLAN 20 para os equipamentos de exame e a VLAN 30 para o Wi-Fi de pacientes. Um aparelho infectado na rede de pacientes não alcança os sistemas de exame.
+p: Agrupe dispositivos por função e nível de confiança | Defina os números e nomes das VLANs | Configure portas de acesso e de tronco nos switches | Crie regras de roteamento e firewall entre as VLANs | Documente o mapa de portas e VLANs
+e: deixar a rede de visitantes na mesma VLAN dos sistemas internos => Dispositivos desconhecidos alcançam servidores e impressoras da empresa. | liberar todo o tráfego entre VLANs no roteador => A segmentação existe no papel, mas não protege nada. | usar a VLAN padrão para dispositivos de produção => Portas novas ou reconfiguradas caem automaticamente em uma rede sensível.
+b: Separe redes por função e risco. | Controle o tráfego entre VLANs com regras explícitas. | Evite usar a VLAN padrão para dados. | Mantenha a documentação das portas atualizada.
+t: etiqueta 802.1Q :: Marcação inserida no quadro para identificar a VLAN. | porta de tronco :: Porta que transporta tráfego de várias VLANs. | porta de acesso :: Porta associada a uma única VLAN.
+q: VLAN é uma medida de segurança? :: Ajuda na segmentação, mas precisa ser combinada com regras de firewall entre as redes. | Preciso de switch gerenciável? :: Sim. Switches simples não reconhecem etiquetas de VLAN.
+u: separação entre redes administrativas, de visitantes e de equipamentos | redução do alcance de ataques e de tráfego de difusão
+x: redes muito pequenas sem equipamentos gerenciáveis | substituição de controles de acesso nos próprios sistemas
+r: arp, firewall-filtragem
+
+@ roteamento-dinamico | Redes de Computadores | roteamento estático e dinâmico | roteamento, ospf, bgp, redes
+d: Roteamento é a escolha do caminho que os pacotes seguem entre redes; no roteamento estático, as rotas são escritas à mão, e no dinâmico, os roteadores trocam informações e calculam os caminhos sozinhos.
+d2: Rotas estáticas são simples e previsíveis em redes pequenas, enquanto protocolos dinâmicos, como OSPF e BGP, adaptam os caminhos quando enlaces caem ou surgem.
+f: Cada roteador consulta sua tabela de rotas e escolhe a entrada mais específica para o destino. Protocolos internos, como OSPF, compartilham o estado dos enlaces e calculam o menor caminho. O BGP troca rotas entre organizações diferentes na internet, com base em políticas.
+ex: Uma empresa com duas filiais usa uma rota estática para a rede da outra filial pela VPN. Ao crescer para doze filiais com enlaces redundantes, adota OSPF: quando um enlace cai, o tráfego é desviado automaticamente pelo caminho alternativo.
+p: Desenhe a topologia com redes e enlaces | Avalie se o número de rotas justifica um protocolo dinâmico | Configure as rotas ou o protocolo escolhido | Defina rotas padrão e de contingência | Teste a queda de cada enlace e observe a convergência
+e: criar rotas estáticas sem rota de contingência => A queda de um enlace isola uma filial até alguém intervir manualmente. | anunciar redes erradas em um protocolo dinâmico => O tráfego de outras redes passa a ser desviado para o lugar errado. | criar laços de roteamento => Pacotes circulam entre roteadores até expirar e o enlace fica congestionado.
+b: Use rotas estáticas em redes pequenas e estáveis. | Filtre as rotas anunciadas e recebidas. | Documente a topologia e as políticas de roteamento. | Teste falhas de enlace periodicamente.
+t: tabela de rotas :: Lista de destinos e próximos saltos usada pelo roteador. | convergência :: Tempo para todos os roteadores chegarem a uma visão consistente após uma mudança. | sistema autônomo :: Conjunto de redes sob uma mesma administração, identificado no BGP.
+q: Por que o tráfego às vezes segue um caminho mais longo? :: Porque os protocolos escolhem caminhos com base em métricas e políticas, não apenas na distância física. | Preciso de BGP na minha empresa? :: Só se ela tiver mais de um provedor e endereços próprios que precisam ser anunciados.
+u: redes com várias filiais e enlaces redundantes | provedores e empresas com mais de uma conexão à internet
+x: redes pequenas com um único caminho de saída | ambientes sem equipe para operar protocolos de roteamento
+r: vpn, mtu-fragmentacao
+
+@ firewall-filtragem | Redes de Computadores | firewalls e filtragem de pacotes | firewall, iptables, seguranca, redes
+d: Um firewall é o sistema que permite ou bloqueia tráfego de rede com base em regras sobre origem, destino, porta, protocolo e estado da conexão.
+d2: Firewalls aplicam na rede o princípio de liberar apenas o necessário: tudo o que não está explicitamente permitido é bloqueado.
+f: Firewalls com estado acompanham as conexões e liberam automaticamente as respostas de tráfego permitido. As regras são avaliadas em ordem, e a primeira correspondência decide o destino do pacote. No Linux, nftables e iptables configuram a filtragem no kernel; na nuvem, grupos de segurança cumprem papel semelhante.
+ex: Um servidor de banco aceita conexões na porta 5432 apenas a partir da sub-rede dos servidores de aplicação. Tentativas vindas de qualquer outro endereço são descartadas e registradas para análise.
+p: Liste os fluxos de comunicação necessários | Defina a política padrão como bloqueio | Crie regras de liberação específicas para cada fluxo | Registre as tentativas bloqueadas | Revise as regras periodicamente e remova as obsoletas
+e: liberar todas as portas para facilitar um teste e esquecer a regra => Serviços internos ficam expostos por meses sem que ninguém perceba. | criar regras amplas como qualquer origem para qualquer destino => O firewall existe, mas não limita a movimentação de um atacante. | acumular regras sem documentação => Ninguém sabe quais podem ser removidas e a lista cresce indefinidamente.
+b: Comece bloqueando tudo e libere apenas o necessário. | Documente o motivo e o responsável de cada regra. | Revise e remova regras obsoletas. | Monitore e alerte sobre tentativas bloqueadas incomuns.
+t: firewall com estado :: Firewall que acompanha conexões e libera respostas automaticamente. | política padrão :: Ação aplicada quando nenhuma regra corresponde ao pacote. | grupo de segurança :: Conjunto de regras de firewall associado a recursos em nuvem.
+q: Firewall de rede substitui o do sistema operacional? :: Não. As duas camadas se complementam e reduzem o impacto de uma falha de configuração. | Firewall protege contra ataques na aplicação? :: Não. Ataques como injeção de SQL passam por portas liberadas e exigem proteção na própria aplicação.
+u: servidores expostos à internet | separação entre redes de diferentes níveis de confiança
+x: proteção exclusiva contra falhas da aplicação | redes em que ninguém mantém as regras atualizadas
+r: vlan, waf
+
+@ vpn | Redes de Computadores | redes privadas virtuais (VPN) | vpn, criptografia, acesso-remoto, redes
+d: Uma VPN cria um túnel cifrado sobre uma rede pública, permitindo que usuários ou filiais acessem uma rede privada como se estivessem conectados a ela localmente.
+d2: Com VPN, um funcionário em casa acessa sistemas internos da empresa por uma conexão protegida, e duas filiais trocam dados pela internet com segurança.
+f: O cliente e o servidor da VPN autenticam-se e negociam chaves de criptografia. Os pacotes da rede privada são encapsulados e cifrados dentro de pacotes comuns. Protocolos como WireGuard e IPsec são usados tanto para acesso remoto quanto para conexões permanentes entre redes.
+ex: Uma rede de clínicas liga cada unidade ao datacenter por túneis WireGuard. O sistema de prontuários fica acessível apenas pela rede privada, sem nenhuma porta exposta diretamente à internet.
+p: Defina quem precisa de acesso e a quais sistemas | Escolha o protocolo e o servidor de VPN | Configure autenticação forte, preferencialmente com múltiplos fatores | Limite as redes acessíveis por cada grupo de usuários | Registre conexões e revogue acessos de quem sai da organização
+e: dar acesso irrestrito à rede interna para qualquer usuário da VPN => Um computador comprometido de um funcionário vira porta de entrada para toda a empresa. | usar apenas senha para autenticar na VPN => Credenciais vazadas permitem acesso direto à rede interna. | manter contas de ex-funcionários ativas => Pessoas que não deveriam mais acessar continuam com conexão aos sistemas.
+b: Restrinja as redes acessíveis por perfil de usuário. | Exija autenticação multifator. | Revogue acessos como parte do desligamento de funcionários. | Mantenha o software da VPN atualizado.
+t: túnel :: Conexão lógica que encapsula pacotes de uma rede dentro de outra. | WireGuard :: Protocolo de VPN moderno, simples e de alto desempenho. | túnel dividido :: Configuração em que apenas parte do tráfego passa pela VPN.
+q: VPN deixa a internet mais lenta? :: Pode acrescentar latência e consumo de processamento, geralmente pequenos em protocolos modernos. | VPN é suficiente para proteger sistemas internos? :: Não. Os sistemas ainda precisam de autenticação e autorização próprias.
+u: acesso remoto a sistemas internos | interligação de filiais pela internet
+x: proteção de serviços que deveriam ser públicos | substituição de controles de acesso nas aplicações
+r: roteamento-dinamico, firewall-filtragem
+
+@ http2-http3 | Redes de Computadores | HTTP/2 e HTTP/3 | http2, http3, quic, desempenho
+d: HTTP/2 e HTTP/3 são versões do protocolo HTTP que mantêm os mesmos métodos e cabeçalhos, mas mudam a forma de transportar as mensagens para reduzir latência.
+d2: O HTTP/2 multiplexa várias requisições em uma conexão TCP, e o HTTP/3 vai além, usando o protocolo QUIC sobre UDP para evitar bloqueios causados por perdas de pacotes.
+f: No HTTP/1.1, cada conexão atende uma requisição por vez. O HTTP/2 divide as mensagens em quadros binários e intercala vários fluxos na mesma conexão, com compressão de cabeçalhos. O HTTP/3 usa QUIC, que integra criptografia e recuperação de perdas por fluxo, além de estabelecer conexões mais rapidamente.
+ex: Uma página com oitenta arquivos de imagem e script carregava lentamente em HTTP/1.1 por causa do limite de conexões. Com HTTP/2 habilitado no proxy reverso, todos os arquivos passaram a ser baixados em paralelo pela mesma conexão.
+p: Verifique o suporte no proxy reverso, na CDN e nos clientes | Habilite HTTP/2 com TLS no ponto de entrada | Revise otimizações antigas, como junção de arquivos | Avalie o HTTP/3 em ambientes com redes móveis | Meça o tempo de carregamento antes e depois
+e: manter otimizações feitas para HTTP/1.1 sem revisar => Arquivos enormes concatenados atrasam a página e prejudicam o cache. | habilitar HTTP/3 sem liberar UDP no firewall => Os clientes tentam QUIC, falham e voltam ao protocolo anterior com atraso. | supor que a versão do protocolo resolve problemas do servidor => Respostas lentas do back-end continuam lentas, apenas transportadas de outro jeito.
+b: Habilite HTTP/2 no ponto de entrada da aplicação. | Revise técnicas de otimização criadas para o HTTP/1.1. | Libere UDP 443 ao adotar HTTP/3. | Meça o efeito com usuários e redes reais.
+t: multiplexação :: Envio intercalado de vários fluxos na mesma conexão. | QUIC :: Protocolo de transporte sobre UDP usado pelo HTTP/3. | bloqueio de cabeça de fila :: Atraso em que uma mensagem retida impede as seguintes de avançar.
+q: Preciso mudar minha API para usar HTTP/2? :: Normalmente não. A semântica do HTTP é a mesma; a mudança fica no servidor e no proxy. | HTTP/3 é sempre mais rápido? :: Ganha mais em redes com perda e latência altas, como redes móveis.
+u: sites e APIs com muitos recursos por página | usuários em redes móveis instáveis
+x: comunicações internas simples em que o gargalo é o processamento | ambientes com firewalls que bloqueiam UDP sem possibilidade de mudança
+r: cdn, js-websockets
+
+@ mtu-fragmentacao | Redes de Computadores | MTU e fragmentação de pacotes | mtu, fragmentacao, ip, diagnostico
+d: MTU é o maior tamanho de pacote que um enlace consegue transmitir, e a fragmentação é a divisão de pacotes maiores do que esse limite em partes menores.
+d2: Problemas de MTU explicam situações estranhas, como uma conexão que funciona para páginas pequenas mas trava ao baixar arquivos ou abrir páginas grandes.
+f: Em Ethernet, a MTU padrão é de 1500 bytes. Túneis e VPNs acrescentam cabeçalhos e reduzem o espaço útil. O mecanismo de descoberta de MTU do caminho usa mensagens ICMP para ajustar o tamanho dos pacotes; se essas mensagens forem bloqueadas, pacotes grandes desaparecem sem aviso.
+ex: Após criar uma VPN entre filiais, o acesso ao sistema web funcionava, mas relatórios grandes nunca terminavam de carregar. O firewall bloqueava ICMP; ajustando o tamanho máximo de segmento no túnel, os relatórios voltaram a abrir.
+p: Teste a conectividade com pacotes de tamanhos diferentes usando ping | Identifique túneis e encapsulamentos no caminho | Verifique se mensagens ICMP necessárias estão liberadas | Ajuste a MTU das interfaces ou o tamanho máximo de segmento | Teste novamente com transferências grandes
+e: bloquear todas as mensagens ICMP no firewall => A descoberta de MTU deixa de funcionar e conexões com pacotes grandes travam. | configurar MTUs diferentes no mesmo segmento de rede => Alguns dispositivos descartam quadros e a comunicação fica instável. | ignorar o tamanho extra dos cabeçalhos de túneis => Pacotes que cabiam na rede local passam a exceder o limite na VPN.
+b: Libere as mensagens ICMP necessárias à descoberta de MTU. | Padronize a MTU em cada segmento. | Ajuste o tamanho máximo de segmento em túneis. | Inclua testes de MTU no roteiro de diagnóstico de redes.
+t: MTU :: Tamanho máximo de pacote suportado por um enlace. | MSS :: Tamanho máximo de dados em um segmento TCP. | descoberta de MTU do caminho :: Técnica que encontra o menor MTU entre origem e destino.
+q: Aumentar a MTU melhora o desempenho? :: Em redes internas preparadas, quadros maiores reduzem sobrecarga; na internet, a MTU padrão costuma ser o limite. | Como saber a MTU do caminho? :: Enviando pings com tamanhos crescentes e a opção de não fragmentar.
+u: diagnóstico de conexões que travam com transferências grandes | configuração de VPNs e túneis
+x: problemas de lentidão causados por processamento no servidor | redes simples sem túneis nem equipamentos intermediários
+r: vpn, roteamento-dinamico
+
+@ qos | Redes de Computadores | qualidade de serviço (QoS) em redes | qos, latencia, redes, priorizacao
+d: QoS é o conjunto de técnicas que prioriza certos tipos de tráfego em uma rede congestionada, garantindo desempenho para aplicações sensíveis a atraso.
+d2: Com QoS, uma chamada de vídeo continua estável mesmo quando alguém faz um download grande no mesmo enlace.
+f: O tráfego é classificado por tipo, porta ou marcação nos pacotes. Filas com prioridades diferentes decidem quem é enviado primeiro quando o enlace está cheio. Limitadores de banda impedem que um único fluxo ocupe toda a capacidade. QoS só faz diferença quando há congestionamento.
+ex: Um escritório com enlace de 100 megabits marca o tráfego de telefonia como prioritário e limita os backups a 40 megabits durante o expediente. As ligações deixam de picotar quando o backup começa.
+p: Identifique as aplicações sensíveis a atraso e perda | Meça o uso do enlace nos horários de pico | Classifique e marque o tráfego prioritário | Configure filas e limites no equipamento de borda | Acompanhe latência e perda após a mudança
+e: priorizar tráfego demais => Quando tudo é prioritário, nada é, e a configuração não melhora a experiência. | aplicar QoS em enlaces sem congestionamento => A configuração adiciona complexidade sem nenhum efeito perceptível. | confiar em marcações feitas pelos próprios dispositivos dos usuários => Qualquer aplicação pode se declarar prioritária e furar a fila.
+b: Priorize apenas o tráfego realmente sensível a atraso. | Remarque o tráfego na borda da rede conforme políticas próprias. | Meça antes e depois de configurar. | Combine QoS com aumento de capacidade quando o enlace estiver saturado.
+t: latência :: Tempo que um pacote leva para chegar ao destino. | jitter :: Variação da latência entre pacotes. | fila prioritária :: Fila atendida antes das demais quando há congestionamento.
+q: QoS aumenta a velocidade da internet? :: Não. Ele organiza o uso da capacidade existente quando ela está esgotada. | QoS funciona na internet pública? :: Em geral, apenas dentro da sua rede e no enlace com o provedor; a internet não respeita marcações externas.
+u: escritórios com telefonia e videoconferência | enlaces compartilhados entre tráfego crítico e transferências grandes
+x: redes com folga de capacidade | tentativas de compensar um enlace muito pequeno
+r: wifi, http2-http3
+
+@ wifi | Redes de Computadores | redes sem fio Wi-Fi | wifi, redes-sem-fio, seguranca, desempenho
+d: Wi-Fi é a família de padrões IEEE 802.11 para redes locais sem fio, em que dispositivos se conectam a pontos de acesso por ondas de rádio.
+d2: Uma boa rede Wi-Fi depende de cobertura, escolha de canais, número de dispositivos e segurança da autenticação, não apenas da velocidade anunciada no equipamento.
+f: O ponto de acesso transmite em canais das faixas de 2,4, 5 e 6 GHz. Todos os dispositivos de um canal compartilham o meio, por isso muitos clientes ou redes vizinhas no mesmo canal reduzem o desempenho. A autenticação WPA3 protege a troca de chaves contra ataques de dicionário.
+ex: Um escritório com um único roteador potente no canto tinha sinal fraco nas salas do fundo. Com três pontos de acesso de menor potência em canais diferentes e roaming configurado, a conexão ficou estável em todo o andar.
+p: Faça um levantamento de cobertura e de redes vizinhas | Distribua pontos de acesso conforme a área e o número de usuários | Escolha canais que não se sobreponham | Configure WPA3 ou WPA2 com senha forte ou autenticação corporativa | Separe a rede de visitantes da rede interna
+e: aumentar a potência do transmissor para cobrir mais área => Os dispositivos ouvem o ponto de acesso, mas não conseguem responder, e a conexão fica instável. | usar a mesma senha compartilhada por anos em toda a empresa => Ex-funcionários e visitantes continuam com acesso à rede interna. | deixar todos os pontos de acesso no mesmo canal => Os equipamentos interferem entre si e o desempenho cai.
+b: Use mais pontos de acesso com potência moderada. | Use autenticação individual em redes corporativas. | Planeje canais para evitar sobreposição. | Isole a rede de visitantes.
+t: ponto de acesso :: Equipamento que conecta dispositivos sem fio à rede. | canal :: Faixa de frequência usada para transmitir. | WPA3 :: Padrão de segurança atual para redes Wi-Fi.
+q: 5 GHz é sempre melhor que 2,4 GHz? :: Oferece mais capacidade e menos interferência, mas alcança distâncias menores e atravessa menos paredes. | Por que a internet fica lenta com muitas pessoas conectadas? :: Porque todos compartilham o mesmo canal de rádio e se revezam para transmitir.
+u: escritórios, escolas e ambientes com muitos dispositivos móveis | áreas em que não é possível passar cabos
+x: estações fixas que precisam de máxima estabilidade, melhor atendidas por cabo | ambientes com interferência intensa sem planejamento
+r: qos, vlan
+
+@ cdn | Redes de Computadores | redes de distribuição de conteúdo (CDN) | cdn, cache, desempenho, http
+d: Uma CDN é uma rede de servidores espalhados geograficamente que guarda cópias de conteúdo e as entrega a partir do ponto mais próximo do usuário.
+d2: Com uma CDN, imagens, vídeos e arquivos estáticos de um site são servidos de perto do visitante, reduzindo latência e aliviando o servidor de origem.
+f: O DNS ou o roteamento direciona o usuário ao servidor de borda mais próximo. Se o conteúdo estiver em cache, ele é entregue imediatamente; caso contrário, a borda busca na origem e guarda a cópia. Cabeçalhos de cache definem por quanto tempo cada recurso pode ser reutilizado.
+ex: Um portal de notícias coloca imagens e scripts atrás de uma CDN com cache de um ano, usando nomes de arquivo com versão. Em um pico de acessos, a origem recebe apenas as requisições das páginas dinâmicas.
+p: Separe os recursos estáticos dos dinâmicos | Configure cabeçalhos de cache adequados para cada tipo | Use nomes de arquivo com versão para recursos de longa duração | Aponte o domínio dos estáticos para a CDN | Defina como invalidar o cache em publicações urgentes
+e: colocar conteúdo personalizado em cache compartilhado => Um usuário recebe a página com dados de outra pessoa. | definir tempos de cache longos sem versionar arquivos => Correções publicadas só chegam aos usuários dias depois. | expor a origem diretamente além da CDN => Ataques e picos ignoram a CDN e atingem o servidor principal.
+b: Nunca guarde em cache compartilhado respostas com dados de usuário. | Versione arquivos estáticos e use cache longo. | Restrinja o acesso à origem para aceitar apenas a CDN. | Monitore a taxa de acertos de cache.
+t: servidor de borda :: Servidor da CDN próximo do usuário final. | origem :: Servidor onde o conteúdo original está hospedado. | invalidação :: Remoção forçada de um conteúdo do cache.
+q: CDN serve para APIs? :: Para respostas públicas e cacheáveis, sim; respostas personalizadas devem ignorar o cache. | CDN ajuda contra ataques de negação de serviço? :: Ajuda a absorver tráfego, especialmente quando oferece proteção específica.
+u: sites com muitos arquivos estáticos e público espalhado | vídeos, downloads e páginas com picos de acesso
+x: conteúdo totalmente personalizado e não cacheável | sistemas internos usados em um único local
+r: http2-http3, computacao-borda
+
+@ ntp | Redes de Computadores | sincronização de relógios com NTP | ntp, tempo, logs, infraestrutura
+d: NTP é o protocolo que sincroniza os relógios de computadores com fontes de tempo de referência, mantendo diferenças de poucos milissegundos.
+d2: Com NTP, servidores, bancos e equipamentos de rede registram eventos com horários coerentes, o que é essencial para logs, certificados e transações.
+f: O cliente consulta servidores de tempo, mede o atraso de ida e volta e calcula a diferença do relógio local. Em vez de saltos bruscos, o ajuste costuma ser gradual. Servidores são organizados em camadas, partindo de fontes precisas como relógios atômicos e GPS.
+ex: Durante a investigação de um incidente, os logs do firewall e do servidor web pareciam contraditórios porque um dos relógios estava seis minutos adiantado. Após configurar NTP em todos os equipamentos, a linha do tempo dos eventos passou a ser confiável.
+p: Escolha fontes de tempo confiáveis e redundantes | Configure o serviço de sincronização em todos os servidores | Use servidores internos de tempo em redes grandes | Monitore o desvio dos relógios | Inclua equipamentos de rede e câmeras na configuração
+e: deixar servidores sem sincronização de tempo => Logs de sistemas diferentes não podem ser correlacionados durante incidentes. | usar uma única fonte de tempo => Uma falha ou erro nessa fonte desloca o relógio de todos os servidores. | corrigir o relógio com saltos bruscos em servidores de banco => Transações registram horários fora de ordem e processos agendados disparam duas vezes.
+b: Configure ao menos três fontes de tempo. | Monitore o desvio com alertas. | Prefira ajustes graduais em sistemas em produção. | Registre os horários dos logs em UTC.
+t: stratum :: Nível de distância de um servidor em relação à fonte de tempo de referência. | desvio :: Diferença entre o relógio local e o tempo de referência. | ajuste gradual :: Correção feita acelerando ou desacelerando o relógio, sem saltos.
+q: Por que o tempo errado quebra conexões HTTPS? :: Porque certificados têm datas de validade, e um relógio errado pode considerá-los expirados ou ainda não válidos. | Contêineres precisam de NTP? :: Usam o relógio do hospedeiro, que é quem precisa estar sincronizado.
+u: ambientes com muitos servidores e logs centralizados | sistemas que dependem de certificados e tokens com validade
+x: dispositivos isolados sem nenhuma dependência de horário | correções manuais esporádicas como única estratégia
+r: email-smtp, tratamento-datas
+
+@ email-smtp | Redes de Computadores | protocolos de e-mail SMTP, IMAP e autenticação de domínio | email, smtp, dns, seguranca
+d: O e-mail funciona com SMTP para envio entre servidores e protocolos como IMAP para leitura, apoiados por registros DNS que autenticam quem pode enviar em nome de um domínio.
+d2: Entregar e-mails sem cair no spam depende de configurar corretamente SPF, DKIM e DMARC, além de usar servidores com boa reputação.
+f: O servidor de origem consulta o registro MX do domínio de destino e entrega a mensagem via SMTP. O destino verifica o SPF, que lista servidores autorizados, a assinatura DKIM da mensagem e a política DMARC do domínio. O usuário lê as mensagens com IMAP, que mantém as pastas sincronizadas no servidor.
+ex: Uma aplicação começou a enviar notificações por um serviço de e-mail transacional, mas as mensagens caíam no spam. Após publicar SPF incluindo o serviço, ativar DKIM e definir DMARC, a taxa de entrega voltou ao normal.
+p: Defina quais serviços enviam e-mails em nome do domínio | Publique o registro SPF com esses serviços | Configure a assinatura DKIM | Publique uma política DMARC começando por monitoramento | Acompanhe os relatórios e endureça a política
+e: enviar e-mails da aplicação sem SPF e DKIM => As mensagens são marcadas como spam ou rejeitadas pelos provedores. | publicar DMARC com rejeição sem monitorar antes => E-mails legítimos de serviços esquecidos passam a ser descartados. | usar o mesmo domínio para marketing e notificações críticas => Problemas de reputação das campanhas afetam a entrega de senhas e confirmações.
+b: Configure SPF, DKIM e DMARC para todos os domínios que enviam e-mails. | Comece o DMARC em modo de monitoramento. | Separe domínios ou subdomínios por tipo de envio. | Use serviços de envio com reputação conhecida.
+t: SPF :: Registro DNS que lista os servidores autorizados a enviar e-mails do domínio. | DKIM :: Assinatura digital adicionada às mensagens enviadas. | DMARC :: Política que define o tratamento de mensagens que falham na autenticação.
+q: Posso enviar e-mails diretamente do meu servidor de aplicação? :: Pode, mas a entrega costuma ser ruim sem reputação e configurações adequadas; serviços especializados simplificam. | DMARC impede phishing? :: Impede o uso direto do seu domínio por terceiros, mas não domínios parecidos.
+u: aplicações que enviam notificações e recuperação de senha | organizações que querem proteger seu domínio contra falsificação
+x: comunicação em tempo real, que pede outros protocolos | envio em massa sem consentimento dos destinatários
+r: ntp, phishing-engenharia-social

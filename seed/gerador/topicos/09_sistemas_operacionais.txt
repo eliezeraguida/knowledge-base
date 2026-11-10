@@ -1,0 +1,211 @@
+# Sistemas Operacionais — 15 tópicos novos
+
+@ so-sinais | Sistemas Operacionais | sinais de processos no Unix | sinais, processos, linux, unix
+d: Sinais são notificações assíncronas que o sistema operacional entrega a um processo para avisar de eventos, como um pedido de encerramento ou o fim de um processo filho.
+d2: Quando você pressiona Ctrl+C no terminal ou quando um orquestrador para um contêiner, o processo recebe um sinal e pode decidir como reagir.
+f: Cada sinal tem um número e um nome, como SIGTERM, SIGINT e SIGKILL. O processo pode instalar tratadores para a maioria deles, executando uma rotina de encerramento organizado. SIGKILL e SIGSTOP não podem ser capturados. O comando kill envia sinais a partir do terminal.
+ex: Ao receber SIGTERM, um servidor web para de aceitar conexões novas, termina as requisições em andamento, fecha o pool do banco e sai. Sem esse tratamento, requisições seriam interrompidas no meio a cada implantação.
+p: Identifique quais sinais seu processo pode receber | Instale tratadores para SIGTERM e SIGINT | Implemente o encerramento organizado de conexões e tarefas | Defina um tempo máximo para concluir o encerramento | Teste enviando sinais com kill durante uma carga simulada
+e: ignorar o SIGTERM em serviços => O orquestrador espera o prazo e envia SIGKILL, interrompendo trabalhos no meio. | executar operações demoradas dentro do tratador de sinal => O processo fica em estado inconsistente ou trava durante o encerramento. | rodar a aplicação sob um shell que não repassa sinais => O contêiner nunca recebe o pedido de parada e só termina à força.
+b: Trate SIGTERM com um encerramento organizado. | Mantenha os tratadores curtos, apenas sinalizando o restante do programa. | Garanta que o processo principal do contêiner receba os sinais. | Defina prazos de encerramento compatíveis com as tarefas.
+t: SIGTERM :: Sinal que pede o encerramento do processo de forma organizada. | SIGKILL :: Sinal que encerra o processo imediatamente, sem chance de tratamento. | tratador de sinal :: Função executada quando o processo recebe um sinal.
+q: Qual a diferença entre kill e kill -9? :: kill envia SIGTERM por padrão, que pode ser tratado; kill -9 envia SIGKILL, que encerra o processo imediatamente. | Por que meu contêiner demora para parar? :: Provavelmente o processo não está recebendo ou tratando o SIGTERM, e o Docker espera o prazo antes de forçar.
+u: serviços que precisam encerrar sem perder trabalho | processos executados em contêineres e orquestradores
+x: programas de curta duração sem estado a preservar | uso de sinais como mecanismo geral de comunicação entre processos
+r: so-systemd, docker-depuracao
+
+@ so-pipes | Sistemas Operacionais | pipes e redirecionamento no shell | pipes, shell, linux, redirecionamento
+d: Pipes conectam a saída de um programa à entrada de outro, e o redirecionamento envia a entrada ou a saída de um programa para arquivos, permitindo compor ferramentas simples em tarefas complexas.
+d2: Com pipes e redirecionamento, comandos como grep, sort e uniq viram peças de um processamento de dados montado direto no terminal.
+f: Cada processo tem entrada padrão, saída padrão e saída de erro. O operador | liga a saída padrão de um comando à entrada do seguinte, e os processos rodam em paralelo. Os operadores > e >> gravam em arquivos, e 2> redireciona a saída de erro. Por padrão, o código de saída de um pipeline é o do último comando.
+ex: O comando cut -d' ' -f1 acesso.log, seguido de sort, uniq -c e sort -nr ligados por pipes, lista os endereços IP que mais acessaram o servidor, sem escrever nenhum programa.
+p: Divida o problema em etapas de filtragem e transformação | Escolha uma ferramenta simples para cada etapa | Conecte as etapas com pipes | Redirecione erros para um arquivo separado | Ative a opção pipefail em scripts para detectar falhas
+e: usar > em vez de >> em um arquivo importante => O conteúdo anterior é apagado sem aviso. | ignorar falhas de comandos no meio do pipeline => O script segue em frente com resultados incompletos porque só o último código de saída é verificado. | misturar saída de erro com dados processados => Mensagens de erro entram no arquivo de resultado e corrompem a análise.
+b: Use set -o pipefail em scripts. | Separe a saída de erro da saída de dados. | Confirme o operador de redirecionamento antes de gravar em arquivos importantes. | Prefira ferramentas pequenas e conhecidas para cada etapa.
+t: saída padrão :: Fluxo onde o programa escreve seus resultados normais. | saída de erro :: Fluxo dedicado a mensagens de erro e diagnóstico. | pipefail :: Opção que faz o pipeline falhar se qualquer comando falhar.
+q: Pipes guardam todos os dados na memória? :: Não. Há um pequeno buffer, e os processos avançam juntos conforme os dados fluem. | Por que o comando não mostra a mensagem de erro no arquivo? :: Porque > redireciona só a saída padrão; use 2> ou 2>&1 para a saída de erro.
+u: análise rápida de logs e arquivos de texto | automação de tarefas de administração
+x: processamentos complexos que pedem testes e manutenção | dados binários que as ferramentas de texto não tratam bem
+r: so-shell-script, so-descritores
+
+@ so-cron | Sistemas Operacionais | agendamento de tarefas com cron | cron, agendamento, linux, automacao
+d: cron é o serviço do Unix que executa comandos automaticamente em horários definidos, como backups diários e limpezas semanais.
+d2: Com cron, uma tarefa repetitiva deixa de depender de alguém lembrar de executá-la: basta uma linha com o horário e o comando.
+f: Cada linha do crontab tem cinco campos de tempo, minuto, hora, dia do mês, mês e dia da semana, seguidos do comando. O serviço verifica a tabela a cada minuto. As tarefas rodam com um ambiente mínimo, sem as variáveis e o PATH do usuário interativo, e a saída é enviada por e-mail ou descartada, conforme a configuração.
+ex: A linha 30 2 * * * /opt/scripts/backup.sh >> /var/log/backup.log 2>&1 executa o backup todos os dias às 2h30 e registra a saída em um arquivo de log para conferência.
+p: Escreva o script da tarefa e teste-o manualmente | Use caminhos absolutos para comandos e arquivos | Defina as variáveis de ambiente necessárias | Adicione a linha ao crontab com o horário desejado | Redirecione a saída para um log e monitore as execuções
+e: depender do PATH e das variáveis do terminal interativo => O script funciona manualmente e falha quando executado pelo cron. | descartar toda a saída da tarefa => Falhas acontecem por semanas sem que ninguém perceba. | agendar tarefas longas sem proteção contra sobreposição => Uma execução começa antes de a anterior terminar e as duas disputam os mesmos recursos.
+b: Use caminhos absolutos e defina o ambiente no próprio script. | Registre a saída e monitore falhas. | Use um bloqueio para impedir execuções simultâneas. | Documente cada tarefa agendada e seu responsável.
+t: crontab :: Tabela de tarefas agendadas de um usuário ou do sistema. | expressão de agendamento :: Conjunto de cinco campos que define quando a tarefa roda. | flock :: Utilitário que impede execuções simultâneas usando um arquivo de bloqueio.
+q: O cron executa tarefas perdidas enquanto a máquina estava desligada? :: Não. Para isso, existem alternativas como anacron ou timers do systemd. | Como agendar tarefas em contêineres? :: Em geral, com recursos do orquestrador, como tarefas agendadas, em vez de cron dentro do contêiner.
+u: backups, limpezas e relatórios periódicos | tarefas de manutenção em servidores
+x: processos que precisam rodar continuamente | ambientes com várias instâncias em que a tarefa deve rodar uma única vez
+r: so-systemd, so-shell-script
+
+@ so-systemd | Sistemas Operacionais | serviços com systemd | systemd, servicos, linux, inicializacao
+d: systemd é o sistema de inicialização e gerenciamento de serviços da maioria das distribuições Linux, responsável por iniciar, parar, reiniciar e monitorar processos de fundo.
+d2: Com systemd, uma aplicação vira um serviço com arquivo de configuração, reinício automático em caso de falha e logs centralizados.
+f: Cada serviço é descrito por uma unidade com o comando a executar, o usuário, as dependências e a política de reinício. O comando systemctl controla o estado das unidades, e o journal guarda a saída dos serviços. Timers do systemd substituem tarefas do cron com recursos extras.
+ex: Uma API é configurada como serviço com Restart=on-failure e User=api. Se o processo cair, o systemd o reinicia em segundos, e o comando journalctl -u api mostra o erro que causou a queda.
+p: Crie o arquivo da unidade com comando, usuário e diretório de trabalho | Defina a política de reinício | Habilite a unidade para iniciar com o sistema | Consulte o estado com systemctl status | Acompanhe os logs com journalctl
+e: rodar o serviço como root sem necessidade => Uma falha na aplicação dá ao atacante controle total do servidor. | configurar reinício automático sem limite => Um serviço com erro de configuração reinicia sem parar e enche os logs. | editar arquivos da unidade sem recarregar o systemd => As mudanças não têm efeito e a equipe acha que a configuração está aplicada.
+b: Execute serviços com usuários dedicados e sem privilégios. | Configure limites de reinício. | Execute systemctl daemon-reload após alterar unidades. | Use as opções de isolamento do systemd para restringir o acesso a arquivos.
+t: unidade :: Arquivo de configuração que descreve um serviço ou recurso. | journal :: Registro centralizado de logs do systemd. | timer :: Unidade que agenda a execução de outra unidade.
+q: systemd substitui o cron? :: Os timers oferecem a mesma função com mais controle, mas o cron continua comum e funcional. | Preciso de systemd em contêineres? :: Normalmente não; o contêiner executa um processo principal gerenciado pelo orquestrador.
+u: serviços de longa duração em servidores Linux | tarefas agendadas que precisam de registro detalhado
+x: aplicações executadas dentro de contêineres | ambientes sem systemd, como algumas distribuições mínimas
+r: so-sinais, so-journald
+
+@ so-semaforos | Sistemas Operacionais | semáforos e sincronização de processos | semaforos, sincronizacao, concorrência, processos
+d: Semáforos são primitivas de sincronização que controlam quantos processos ou threads podem acessar um recurso ao mesmo tempo.
+d2: Um semáforo funciona como um contador de vagas: cada participante ocupa uma vaga ao entrar e a devolve ao sair, e quem chega sem vagas disponíveis espera.
+f: A operação de espera decrementa o contador e bloqueia se ele estiver em zero. A operação de sinalização incrementa o contador e acorda quem estava esperando. Um semáforo binário funciona como um mutex, enquanto um semáforo de contagem limita o acesso a vários recursos iguais.
+ex: Um serviço que chama uma API externa limitada a dez conexões simultâneas usa um semáforo com contador dez. A décima primeira requisição espera até que uma das anteriores termine.
+p: Identifique o recurso compartilhado e seu limite | Escolha entre mutex e semáforo de contagem | Adquira o semáforo antes de usar o recurso | Libere o semáforo em um bloco finally | Teste o comportamento com carga acima do limite
+e: esquecer de liberar o semáforo em caminhos de erro => As vagas se esgotam e todo o sistema para de atender. | adquirir vários semáforos em ordens diferentes => Processos ficam esperando uns pelos outros em um deadlock. | usar semáforo para proteger dados que pedem exclusão mútua simples => O código fica mais confuso do que com um mutex.
+b: Libere sempre em blocos finally ou com gerenciadores de contexto. | Adquira recursos múltiplos sempre na mesma ordem. | Use mutex para exclusão mútua e semáforo para limitar quantidade. | Defina tempo limite de espera quando possível.
+t: semáforo de contagem :: Semáforo que permite até N acessos simultâneos. | mutex :: Bloqueio que permite apenas um dono por vez. | espera ocupada :: Verificação repetida de uma condição, desperdiçando CPU.
+q: Semáforo e mutex são a mesma coisa? :: Não. O mutex tem dono e permite um acesso; o semáforo controla uma quantidade e pode ser sinalizado por outro participante. | Semáforos funcionam entre máquinas? :: Não. Entre máquinas, é preciso um coordenador externo, como um banco ou um serviço de bloqueios distribuídos.
+u: limitação de conexões a recursos externos | pools de recursos compartilhados entre threads
+x: coordenação entre servidores diferentes | estruturas de dados que pedem bloqueios mais simples
+r: so-trocas-contexto, deadlocks
+
+@ so-epoll | Sistemas Operacionais | entrada e saída assíncrona com epoll | epoll, io, linux, desempenho
+d: epoll é o mecanismo do Linux que permite a um único processo monitorar milhares de conexões e ser avisado apenas quando alguma delas estiver pronta para leitura ou escrita.
+d2: Servidores como Nginx e o próprio Node.js conseguem atender muitas conexões simultâneas com poucas threads graças a mecanismos como o epoll.
+f: O programa registra os descritores de interesse em uma instância epoll e chama uma função que bloqueia até que algum fique pronto. O kernel devolve apenas os descritores com eventos, sem percorrer todos os registrados. Isso torna o custo proporcional à atividade, não ao número de conexões.
+ex: Um servidor de chat com vinte mil conexões abertas, a maioria ociosa, usa uma única thread com epoll. A cada mensagem recebida, o kernel indica exatamente qual conexão tem dados, e o servidor responde sem varrer todas as outras.
+p: Configure os descritores em modo não bloqueante | Crie a instância epoll e registre os descritores | Aguarde eventos em um laço principal | Processe apenas os descritores prontos | Trate conexões encerradas e erros removendo os registros
+e: fazer operações bloqueantes dentro do laço de eventos => Uma conexão lenta trava o atendimento de todas as outras. | esquecer de ler todos os dados no modo de disparo por borda => O evento não se repete e a conexão fica parada com dados pendentes. | não remover descritores fechados => O laço recebe eventos de recursos inválidos e gera erros.
+b: Use descritores não bloqueantes. | No disparo por borda, leia até não haver mais dados. | Remova os registros ao fechar conexões. | Prefira bibliotecas de eventos maduras a implementações próprias.
+t: descritor de arquivo :: Número que identifica um recurso aberto, como arquivo ou socket. | disparo por nível :: Modo em que o evento se repete enquanto houver dados. | disparo por borda :: Modo em que o evento é avisado apenas quando o estado muda.
+q: Preciso usar epoll diretamente? :: Raramente. Linguagens e bibliotecas, como o laço de eventos do Node e o asyncio, já o utilizam. | epoll funciona com arquivos comuns? :: Não de forma útil; arquivos comuns estão sempre prontos, e outras técnicas são usadas para eles.
+u: servidores com muitas conexões simultâneas | bibliotecas e ambientes de execução assíncronos
+x: programas simples com poucas conexões | processamento intensivo de CPU
+r: so-descritores, js-streams-backpressure
+
+@ so-descritores | Sistemas Operacionais | descritores de arquivo e seus limites | descritores, arquivos, linux, ulimit
+d: Descritores de arquivo são números que o sistema operacional usa para identificar recursos abertos por um processo, como arquivos, sockets e pipes.
+d2: Toda conexão de rede, arquivo aberto ou pipe consome um descritor, e cada processo tem um limite máximo que pode ser atingido em servidores movimentados.
+f: Ao abrir um recurso, o kernel devolve o menor descritor livre. Os descritores 0, 1 e 2 são a entrada padrão, a saída padrão e a saída de erro. O limite por processo é definido por ulimit e configurações do sistema. Descritores que não são fechados se acumulam até o processo receber o erro de muitos arquivos abertos.
+ex: Uma API passou a falhar com a mensagem "Too many open files" após algumas horas no ar. A análise em /proc mostrou milhares de conexões HTTP de saída nunca fechadas; corrigindo o reaproveitamento de conexões, o número de descritores ficou estável.
+p: Verifique o limite atual com ulimit -n | Conte os descritores abertos pelo processo em /proc | Identifique o tipo de recurso que mais cresce | Corrija o fechamento ou o reaproveitamento desses recursos | Ajuste o limite se o uso legítimo exigir
+e: abrir arquivos ou conexões sem garantir o fechamento => O processo atinge o limite e passa a recusar novas conexões. | aumentar o limite sem investigar a causa => O vazamento continua e apenas demora mais para derrubar o serviço. | ignorar o limite do sistema em contêineres => A aplicação funciona em teste e falha sob carga real.
+b: Feche recursos com blocos finally ou gerenciadores de contexto. | Reaproveite conexões com pools. | Monitore o número de descritores abertos. | Ajuste limites com base em medições, não por tentativa.
+t: descritor de arquivo :: Número que referencia um recurso aberto pelo processo. | ulimit :: Comando que mostra e ajusta limites de recursos do processo. | /proc :: Sistema de arquivos virtual com informações sobre os processos.
+q: Por que sockets contam como arquivos? :: Porque no Unix muitos recursos são acessados pela mesma interface de leitura e escrita usada para arquivos. | Qual é um limite adequado? :: Depende da carga; servidores com muitas conexões costumam precisar de dezenas de milhares.
+u: diagnóstico de erros de muitos arquivos abertos | servidores com grande número de conexões simultâneas
+x: programas simples de curta duração | investigação de problemas de memória sem relação com recursos abertos
+r: so-epoll, so-pipes
+
+@ so-links | Sistemas Operacionais | links simbólicos e físicos | links, sistemas-de-arquivos, linux, inodes
+d: Links são formas de fazer um mesmo arquivo aparecer em mais de um lugar: o link físico aponta diretamente para os dados, e o link simbólico aponta para um caminho.
+d2: Um link simbólico funciona como um atalho que pode quebrar se o alvo for movido, enquanto um link físico é outro nome para o mesmo conteúdo.
+f: No sistema de arquivos, o nome de um arquivo aponta para um inode, que guarda os metadados e a localização dos dados. Um link físico cria outro nome para o mesmo inode, e os dados só são apagados quando o último nome é removido. Um link simbólico é um arquivo pequeno que contém o caminho do alvo e pode apontar para diretórios e outros sistemas de arquivos.
+ex: Uma implantação mantém versões em /srv/app/releases e um link simbólico /srv/app/atual apontando para a versão ativa. Trocar de versão é apenas atualizar o link, e voltar atrás leva um segundo.
+p: Decida se precisa apontar para um caminho ou para o conteúdo | Crie links simbólicos com ln -s | Use caminhos absolutos quando o link puder ser movido | Verifique o alvo com ls -l ou readlink | Ajuste ferramentas de backup para seguir ou não os links
+e: criar links simbólicos com caminhos relativos e depois movê-los => O link passa a apontar para um local inexistente. | apagar o alvo de um link simbólico usado em produção => Aplicações falham ao acessar um caminho que parece existir. | copiar diretórios sem considerar links => O backup duplica dados ou deixa de incluir arquivos importantes.
+b: Use links simbólicos para alternar versões e configurações. | Verifique os alvos após mudanças de estrutura. | Configure ferramentas de cópia para tratar links de forma consciente. | Documente os links usados em implantações.
+t: inode :: Estrutura que guarda metadados e localização dos dados de um arquivo. | link físico :: Nome adicional para o mesmo inode. | link simbólico :: Arquivo que contém o caminho de outro arquivo ou diretório.
+q: Por que não consigo criar link físico para um diretório? :: Porque isso poderia criar ciclos na árvore de diretórios; o sistema não permite. | Apagar um link simbólico apaga o arquivo? :: Não. Remove apenas o atalho; o alvo permanece.
+u: troca rápida de versões em implantações | compartilhamento de configurações entre locais
+x: sistemas de arquivos sem suporte a links | situações em que a cópia independente é necessária
+r: so-descritores, so-pacotes
+
+@ so-pacotes | Sistemas Operacionais | gerenciamento de pacotes no Linux | apt, pacotes, linux, atualizacoes
+d: Gerenciadores de pacotes do Linux, como apt e dnf, instalam, atualizam e removem programas e bibliotecas a partir de repositórios confiáveis, resolvendo dependências automaticamente.
+d2: Instalar software pelo gerenciador de pacotes garante assinaturas verificadas, atualizações de segurança centralizadas e remoção limpa.
+f: O sistema mantém uma lista de repositórios e baixa o índice de pacotes disponíveis. Ao instalar, o gerenciador verifica assinaturas, calcula as dependências e registra os arquivos de cada pacote. Atualizações de segurança são aplicadas com o mesmo mecanismo, podendo ser automatizadas.
+ex: Para preparar um servidor, a equipe executa apt update e apt install postgresql-client python3-venv. Meses depois, uma vulnerabilidade na biblioteca de TLS é corrigida com uma atualização, e todos os programas que a usam passam a usar a versão corrigida.
+p: Atualize o índice de pacotes antes de instalar | Instale programas a partir dos repositórios oficiais | Fixe versões apenas quando houver motivo documentado | Configure atualizações automáticas de segurança | Remova pacotes que não são mais usados
+e: instalar programas baixando binários de sites desconhecidos => O servidor recebe código sem verificação de assinatura e sem atualizações. | adicionar repositórios de terceiros sem avaliar a origem => Um repositório comprometido pode substituir pacotes do sistema. | adiar atualizações de segurança por meses => Vulnerabilidades conhecidas e exploradas permanecem nos servidores.
+b: Prefira os repositórios oficiais da distribuição. | Aplique atualizações de segurança regularmente. | Registre repositórios extras e o motivo de cada um. | Automatize a configuração de servidores para reproduzir a instalação.
+t: repositório :: Servidor com pacotes e índices assinados. | dependência :: Pacote necessário para que outro funcione. | atualização de segurança :: Nova versão que corrige uma vulnerabilidade.
+q: Devo usar o gerenciador do sistema para pacotes Python e Node? :: Para aplicações, é melhor usar pip e npm em ambientes isolados; o gerenciador do sistema atende ao próprio sistema. | Atualizações automáticas podem quebrar algo? :: Raramente nas atualizações de segurança, mas convém testá-las em um ambiente de homologação.
+u: preparação e manutenção de servidores | instalação de ferramentas de sistema e bibliotecas nativas
+x: dependências de aplicações, melhor isoladas em ambientes próprios | versões muito recentes que ainda não chegaram aos repositórios
+r: so-links, pyjs-gerenciadores-pacotes
+
+@ so-shell-script | Sistemas Operacionais | scripts em Bash | bash, shell, scripts, automacao
+d: Scripts em Bash automatizam sequências de comandos do terminal, combinando programas existentes com variáveis, condições e laços.
+d2: Um script Bash bem escrito transforma um procedimento manual de vários passos em um comando único e repetível.
+f: O interpretador lê o arquivo linha a linha e executa cada comando. Variáveis guardam textos, e o código de saída de cada comando indica sucesso ou falha. Opções como set -euo pipefail fazem o script parar no primeiro erro, em variáveis não definidas e em falhas dentro de pipelines.
+ex: Um script de implantação começa com set -euo pipefail, verifica se as variáveis necessárias existem, faz o build, executa os testes e só então reinicia o serviço. Se qualquer etapa falhar, o serviço antigo continua no ar.
+p: Comece o script com a linha do interpretador e set -euo pipefail | Coloque todas as variáveis entre aspas | Verifique parâmetros e dependências no início | Use funções para organizar as etapas | Analise o script com uma ferramenta como shellcheck
+e: deixar variáveis sem aspas => Nomes de arquivos com espaços quebram o script ou fazem comandos agirem em arquivos errados. | continuar a execução depois de um comando falhar => Etapas seguintes rodam sobre um estado incompleto e causam danos maiores. | escrever lógica complexa em Bash => O script cresce sem testes e ninguém consegue mantê-lo.
+b: Use set -euo pipefail. | Coloque variáveis entre aspas duplas. | Valide o script com shellcheck. | Migre para Python quando a lógica ficar complexa.
+t: shebang :: Primeira linha do script que indica o interpretador. | código de saída :: Valor que indica se o comando teve sucesso. | shellcheck :: Ferramenta de análise estática para scripts de shell.
+q: Bash funciona no Windows? :: Funciona por meio do WSL, do Git Bash ou de outros ambientes compatíveis. | Quando usar Bash em vez de Python? :: Para encadear comandos do sistema com pouca lógica; para dados e regras complexas, Python é mais adequado.
+u: automação de implantações e tarefas de servidor | encadeamento de ferramentas de linha de comando
+x: lógica de negócio complexa | processamento de dados estruturados como JSON extensos
+r: so-pipes, pyjs-automacao-scripts
+
+@ so-journald | Sistemas Operacionais | logs do sistema com journald | journald, logs, linux, systemd
+d: journald é o serviço do systemd que coleta e armazena os logs do kernel, dos serviços e das aplicações em um formato estruturado e indexado.
+d2: Com journald, os registros de todos os serviços ficam em um só lugar e podem ser filtrados por unidade, prioridade e período com o comando journalctl.
+f: Tudo o que um serviço escreve na saída padrão ou de erro é capturado e associado a metadados, como o nome da unidade e o identificador do processo. Os registros são armazenados em arquivos binários com rotação automática. O journal pode encaminhar os logs para sistemas centrais de agregação.
+ex: Após uma queda noturna, o comando journalctl -u api --since "02:00" --until "03:00" -p err mostra apenas os erros do serviço naquele intervalo, revelando que a conexão com o banco foi recusada.
+p: Faça os serviços registrarem na saída padrão | Use journalctl com filtros por unidade e período | Configure limites de espaço e retenção | Torne os logs persistentes entre reinicializações | Encaminhe os registros para a ferramenta central
+e: deixar o journal sem limite de espaço => Os logs ocupam o disco e outros serviços começam a falhar. | manter os logs apenas em memória => Uma reinicialização apaga justamente os registros do problema. | procurar erros lendo a saída completa sem filtros => A análise demora e eventos importantes passam despercebidos.
+b: Defina limites de espaço e retenção. | Habilite armazenamento persistente. | Use filtros de unidade, prioridade e período. | Centralize os logs de vários servidores.
+t: journalctl :: Comando para consultar os registros do journal. | prioridade :: Nível de gravidade da mensagem, de depuração a emergência. | rotação :: Substituição periódica dos arquivos de log antigos.
+q: journald substitui o syslog? :: Pode substituir ou conviver com ele, encaminhando os registros. | Como ver os logs em tempo real? :: Com journalctl -f, opcionalmente filtrando pela unidade.
+u: servidores Linux com serviços gerenciados pelo systemd | diagnóstico de falhas em serviços locais
+x: análise de logs de muitos servidores, que pede agregação central | contêineres que já enviam logs ao orquestrador
+r: so-systemd, logging-estruturado
+
+@ so-oom | Sistemas Operacionais | falta de memória e o OOM killer | oom, memória, linux, limites
+d: O OOM killer é o mecanismo do Linux que encerra processos quando a memória se esgota, escolhendo vítimas para evitar que o sistema inteiro trave.
+d2: Quando um servidor fica sem memória, o kernel não espera: ele seleciona um processo, geralmente o que mais consome, e o encerra à força.
+f: O kernel calcula uma pontuação para cada processo com base no uso de memória e em ajustes configurados. Em contêineres, os limites de memória do cgroup acionam o mesmo mecanismo dentro do grupo. O evento aparece nos logs do kernel, e o processo encerrado não tem chance de tratar o sinal.
+ex: Um contêiner de uma API reiniciava a cada poucas horas sem nenhum erro nos logs da aplicação. O comando dmesg mostrou que o OOM killer encerrava o processo ao atingir o limite de 512 megabytes, causado por um cache sem tamanho máximo.
+p: Verifique os logs do kernel em busca de eventos de OOM | Meça o consumo de memória da aplicação ao longo do tempo | Defina limites de memória compatíveis com o uso real | Corrija vazamentos e estruturas sem limite | Configure alertas antes de atingir o limite
+e: definir limites de memória sem medir o consumo real => O contêiner é encerrado repetidamente durante picos normais. | ignorar reinícios frequentes sem mensagem de erro => Um vazamento de memória fica escondido sob reinicializações automáticas. | desativar a proteção do OOM para processos de aplicação => Em vez de um processo cair, o servidor inteiro fica sem resposta.
+b: Defina limites com base em medições e margem de segurança. | Monitore uso de memória e reinícios. | Proteja processos críticos do sistema com ajustes de pontuação. | Investigue reinícios sem erro olhando os logs do kernel.
+t: OOM killer :: Mecanismo do kernel que encerra processos quando falta memória. | pontuação de OOM :: Valor usado para escolher o processo a ser encerrado. | limite de memória :: Quantidade máxima de memória que um processo ou contêiner pode usar.
+q: Adicionar swap resolve? :: Pode adiar o problema, mas o desempenho cai muito quando a memória é trocada com o disco. | Como saber se meu processo foi encerrado pelo OOM? :: Consultando dmesg ou journalctl -k, ou o motivo de término informado pelo orquestrador.
+u: servidores e contêineres com limites de memória | investigação de reinícios inexplicados
+x: problemas de lentidão sem consumo anormal de memória | ajustes feitos sem medições de uso
+r: so-cgroups-namespaces, coleta-de-lixo
+
+@ so-cgroups-namespaces | Sistemas Operacionais | cgroups e namespaces no Linux | cgroups, namespaces, linux, conteineres
+d: cgroups e namespaces são recursos do kernel Linux que formam a base dos contêineres: os cgroups limitam o uso de recursos, e os namespaces isolam o que cada processo enxerga.
+d2: Um contêiner é, essencialmente, um processo comum colocado em namespaces próprios e controlado por cgroups.
+f: Namespaces criam visões separadas de processos, rede, pontos de montagem, usuários e nome da máquina. Assim, um processo pode se ver como o processo número 1 e ter a própria interface de rede. Os cgroups definem limites e contabilizam CPU, memória e entrada e saída para um grupo de processos.
+ex: Ao rodar um contêiner com limite de 1 CPU e 512 megabytes, o Docker cria namespaces para o processo e um cgroup com esses limites. Dentro do contêiner, o comando ps mostra apenas os processos dele, embora todos rodem no mesmo kernel do hospedeiro.
+p: Inspecione os namespaces de um processo em /proc | Verifique os limites aplicados no cgroup do contêiner | Ajuste os limites de CPU e memória conforme medições | Use namespaces de usuário para reduzir privilégios | Monitore o consumo por cgroup
+e: supor que contêineres isolam tanto quanto máquinas virtuais => Uma vulnerabilidade no kernel compartilhado pode afetar todos os contêineres. | rodar contêineres sem limites de recursos => Um único contêiner consome toda a CPU ou memória e prejudica os outros. | executar processos como root sem namespace de usuário => Uma fuga do contêiner dá privilégios de administrador no hospedeiro.
+b: Defina limites de CPU e memória para todos os contêineres. | Use usuários sem privilégios dentro dos contêineres. | Mantenha o kernel do hospedeiro atualizado. | Use máquinas virtuais quando for preciso isolamento forte entre clientes.
+t: namespace :: Isolamento da visão de um recurso do sistema para um grupo de processos. | cgroup :: Grupo de controle que limita e mede recursos. | kernel compartilhado :: Característica de contêineres que usam o mesmo núcleo do hospedeiro.
+q: Contêiner é uma máquina virtual leve? :: Não exatamente. É um processo isolado que compartilha o kernel do hospedeiro, sem sistema operacional próprio. | Posso usar cgroups sem Docker? :: Sim. O systemd, por exemplo, usa cgroups para limitar serviços.
+u: entendimento do funcionamento interno de contêineres | limitação de recursos de serviços em servidores Linux
+x: isolamento forte entre clientes não confiáveis | ambientes sem kernel Linux
+r: so-oom, docker-limites-recursos
+
+@ so-boot | Sistemas Operacionais | processo de inicialização do Linux | boot, linux, kernel, systemd
+d: O processo de inicialização do Linux é a sequência que leva o computador do firmware até os serviços prontos, passando pelo carregador de inicialização, pelo kernel e pelo sistema de init.
+d2: Entender as etapas de boot ajuda a diagnosticar servidores que não sobem, ficam presos em uma tela ou demoram demais para ficar disponíveis.
+f: O firmware UEFI ou BIOS localiza o carregador de inicialização, como o GRUB. Ele carrega o kernel e um sistema de arquivos inicial em memória, que prepara drivers e monta a partição raiz. Em seguida, o kernel inicia o systemd, que sobe os serviços em paralelo conforme as dependências.
+ex: Um servidor ficou preso na inicialização após adicionar um disco. O console mostrou que o fstab exigia uma partição com identificador errado; com a opção nofail e o identificador correto, o sistema voltou a iniciar normalmente.
+p: Acesse o console do servidor para ver as mensagens de boot | Identifique em qual etapa a inicialização para | Consulte os logs da inicialização anterior com journalctl -b -1 | Verifique o fstab e as dependências dos serviços | Use systemd-analyze para encontrar etapas lentas
+e: editar o fstab sem testar a montagem => Um erro de digitação impede o servidor de iniciar. | remover kernels antigos antes de testar o novo => Não há versão de recuperação se o kernel novo falhar. | criar dependências desnecessárias entre serviços => O boot fica lento e uma falha em um serviço bloqueia outros.
+b: Teste mudanças no fstab com mount -a antes de reiniciar. | Mantenha ao menos um kernel anterior instalado. | Use systemd-analyze para medir o tempo de inicialização. | Garanta acesso ao console remoto dos servidores.
+t: carregador de inicialização :: Programa que carrega o kernel na memória. | initramfs :: Sistema de arquivos inicial usado antes de montar a raiz. | fstab :: Arquivo com as partições montadas na inicialização.
+q: Por que o boot demora tanto? :: Algum serviço pode estar esperando rede ou disco; systemd-analyze blame mostra os mais lentos. | Servidores em nuvem passam pelo mesmo processo? :: Sim, com firmware e discos virtuais, e o console é acessado pelo painel do provedor.
+u: diagnóstico de servidores que não iniciam | otimização do tempo de inicialização
+x: problemas de aplicações já em execução | ambientes gerenciados em que não há acesso ao sistema operacional
+r: so-systemd, so-links
+
+@ so-trocas-contexto | Sistemas Operacionais | trocas de contexto e custo das threads | trocas-de-contexto, threads, processos, desempenho
+d: Troca de contexto é a operação em que o sistema operacional interrompe uma thread ou processo e passa a executar outro, salvando e restaurando seus registradores e estado.
+d2: Cada troca de contexto tem custo; quando há threads demais disputando poucos núcleos, o sistema gasta tempo alternando em vez de trabalhar.
+f: O escalonador decide qual tarefa roda em cada núcleo. A troca salva o estado da tarefa atual e carrega o da próxima; entre processos, também é preciso trocar o espaço de memória, o que invalida caches. Esperas de rede e disco provocam trocas voluntárias, e o fim da fatia de tempo provoca trocas involuntárias.
+ex: Um serviço com mil threads em uma máquina de quatro núcleos tinha alto uso de CPU e baixa vazão. A ferramenta de métricas mostrou centenas de milhares de trocas de contexto por segundo. Com um pool de dezesseis threads e entrada e saída assíncrona, a vazão dobrou.
+p: Meça as trocas de contexto com vmstat ou pidstat | Compare o número de threads ativas com o de núcleos | Reduza threads desnecessárias com pools dimensionados | Troque esperas bloqueantes por entrada e saída assíncrona | Meça novamente vazão e latência
+e: criar uma thread por requisição em serviços de alto volume => O sistema passa mais tempo trocando de contexto do que processando requisições. | dimensionar pools de threads sem medir => Pools pequenos deixam núcleos ociosos e pools grandes geram disputa. | usar bloqueios disputados em trechos frequentes => Threads dormem e acordam o tempo todo, multiplicando as trocas.
+b: Use pools de threads com tamanho baseado em medições. | Prefira modelos assíncronos para muitas conexões. | Reduza a disputa por bloqueios. | Acompanhe trocas de contexto nos painéis de monitoramento.
+t: troca de contexto :: Substituição da tarefa em execução em um núcleo. | troca voluntária :: Troca causada por espera da própria tarefa. | troca involuntária :: Troca imposta pelo escalonador ao fim da fatia de tempo.
+q: Threads são mais leves que processos? :: Sim. Trocar entre threads do mesmo processo não exige trocar o espaço de memória. | Quantas threads devo usar? :: Para CPU, perto do número de núcleos; para espera de entrada e saída, mais, conforme medições.
+u: diagnóstico de serviços com alto uso de CPU e baixa vazão | dimensionamento de pools de threads
+x: programas de thread única sem concorrência | otimizações sem medição prévia
+r: so-semaforos, py-gil-multiprocessing

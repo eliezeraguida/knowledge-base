@@ -1,0 +1,1157 @@
+[
+ {
+  "nome": "acesso-remoto"
+ },
+ {
+  "nome": "acid"
+ },
+ {
+  "nome": "aes"
+ },
+ {
+  "nome": "ágil"
+ },
+ {
+  "nome": "agregacao"
+ },
+ {
+  "nome": "algoritmos"
+ },
+ {
+  "nome": "alta-disponibilidade"
+ },
+ {
+  "nome": "alucinacao"
+ },
+ {
+  "nome": "ambiente-de-desenvolvimento"
+ },
+ {
+  "nome": "ambientes"
+ },
+ {
+  "nome": "ambientes-virtuais"
+ },
+ {
+  "nome": "análise"
+ },
+ {
+  "nome": "analise-de-algoritmos"
+ },
+ {
+  "nome": "analise-de-dados"
+ },
+ {
+  "nome": "analise-lexica"
+ },
+ {
+  "nome": "api"
+ },
+ {
+  "nome": "api rest"
+ },
+ {
+  "nome": "aprendizado de máquina"
+ },
+ {
+  "nome": "aprendizado supervisionado"
+ },
+ {
+  "nome": "argon2"
+ },
+ {
+  "nome": "armazenamento"
+ },
+ {
+  "nome": "armazenamento de objetos"
+ },
+ {
+  "nome": "arquitetura"
+ },
+ {
+  "nome": "arquivos"
+ },
+ {
+  "nome": "arrays"
+ },
+ {
+  "nome": "árvores"
+ },
+ {
+  "nome": "assíncrono"
+ },
+ {
+  "nome": "async-await"
+ },
+ {
+  "nome": "asyncio"
+ },
+ {
+  "nome": "auditoria"
+ },
+ {
+  "nome": "autenticação"
+ },
+ {
+  "nome": "automacao"
+ },
+ {
+  "nome": "autorizacao"
+ },
+ {
+  "nome": "autovacuum"
+ },
+ {
+  "nome": "avaliacao-de-modelos"
+ },
+ {
+  "nome": "avançado"
+ },
+ {
+  "nome": "backpropagation"
+ },
+ {
+  "nome": "backup"
+ },
+ {
+  "nome": "balanceamento de carga"
+ },
+ {
+  "nome": "banco-de-dados"
+ },
+ {
+  "nome": "bcrypt"
+ },
+ {
+  "nome": "bfs"
+ },
+ {
+  "nome": "big-o"
+ },
+ {
+  "nome": "bind-mount"
+ },
+ {
+  "nome": "bm25"
+ },
+ {
+  "nome": "boas práticas"
+ },
+ {
+  "nome": "branches"
+ },
+ {
+  "nome": "bridge"
+ },
+ {
+  "nome": "bst"
+ },
+ {
+  "nome": "b-tree"
+ },
+ {
+  "nome": "btree"
+ },
+ {
+  "nome": "buckets"
+ },
+ {
+  "nome": "build"
+ },
+ {
+  "nome": "busca"
+ },
+ {
+  "nome": "busca-binaria"
+ },
+ {
+  "nome": "busca em largura"
+ },
+ {
+  "nome": "busca semântica"
+ },
+ {
+  "nome": "busca textual"
+ },
+ {
+  "nome": "cabecalhos"
+ },
+ {
+  "nome": "cache"
+ },
+ {
+  "nome": "camadas"
+ },
+ {
+  "nome": "cdn"
+ },
+ {
+  "nome": "certificados"
+ },
+ {
+  "nome": "chamadas-de-sistema"
+ },
+ {
+  "nome": "chave-estrangeira"
+ },
+ {
+  "nome": "chave-primaria"
+ },
+ {
+  "nome": "chaves"
+ },
+ {
+  "nome": "chmod"
+ },
+ {
+  "nome": "ci"
+ },
+ {
+  "nome": "ci-cd"
+ },
+ {
+  "nome": "cidr"
+ },
+ {
+  "nome": "classes"
+ },
+ {
+  "nome": "classificação"
+ },
+ {
+  "nome": "closures"
+ },
+ {
+  "nome": "código limpo"
+ },
+ {
+  "nome": "coleta-de-lixo"
+ },
+ {
+  "nome": "colisoes"
+ },
+ {
+  "nome": "commonjs"
+ },
+ {
+  "nome": "compiladores"
+ },
+ {
+  "nome": "complexidade"
+ },
+ {
+  "nome": "compreensões"
+ },
+ {
+  "nome": "concorrência"
+ },
+ {
+  "nome": "condicao-de-corrida"
+ },
+ {
+  "nome": "conexoes"
+ },
+ {
+  "nome": "consistência"
+ },
+ {
+  "nome": "consultas"
+ },
+ {
+  "nome": "consultas-parametrizadas"
+ },
+ {
+  "nome": "contêiner"
+ },
+ {
+  "nome": "conteineres"
+ },
+ {
+  "nome": "controle de versão"
+ },
+ {
+  "nome": "cookies"
+ },
+ {
+  "nome": "corrotinas"
+ },
+ {
+  "nome": "cpu"
+ },
+ {
+  "nome": "criptografia"
+ },
+ {
+  "nome": "csrf"
+ },
+ {
+  "nome": "csv"
+ },
+ {
+  "nome": "cte"
+ },
+ {
+  "nome": "custos"
+ },
+ {
+  "nome": "dataclasses"
+ },
+ {
+  "nome": "dataframes"
+ },
+ {
+  "nome": "decoradores"
+ },
+ {
+  "nome": "decorators"
+ },
+ {
+  "nome": "deep learning"
+ },
+ {
+  "nome": "dependências"
+ },
+ {
+  "nome": "deploy"
+ },
+ {
+  "nome": "desempenho"
+ },
+ {
+  "nome": "design"
+ },
+ {
+  "nome": "design-de-apis"
+ },
+ {
+  "nome": "design-de-sistemas"
+ },
+ {
+  "nome": "devops"
+ },
+ {
+  "nome": "dfs"
+ },
+ {
+  "nome": "diagnostico"
+ },
+ {
+  "nome": "dicionarios"
+ },
+ {
+  "nome": "dig"
+ },
+ {
+  "nome": "disponibilidade"
+ },
+ {
+  "nome": "divida-tecnica"
+ },
+ {
+  "nome": "dns"
+ },
+ {
+  "nome": "docker"
+ },
+ {
+  "nome": "docker compose"
+ },
+ {
+  "nome": "dockerfile"
+ },
+ {
+  "nome": "documentação"
+ },
+ {
+  "nome": "documentos"
+ },
+ {
+  "nome": "embeddings"
+ },
+ {
+  "nome": "enderecamento"
+ },
+ {
+  "nome": "entidade"
+ },
+ {
+  "nome": "erros"
+ },
+ {
+  "nome": "escalabilidade"
+ },
+ {
+  "nome": "escalonamento"
+ },
+ {
+  "nome": "escopo"
+ },
+ {
+  "nome": "esm"
+ },
+ {
+  "nome": "estruturas de dados"
+ },
+ {
+  "nome": "event loop"
+ },
+ {
+  "nome": "eventos"
+ },
+ {
+  "nome": "exceções"
+ },
+ {
+  "nome": "explain"
+ },
+ {
+  "nome": "express"
+ },
+ {
+  "nome": "ext4"
+ },
+ {
+  "nome": "f1"
+ },
+ {
+  "nome": "failover"
+ },
+ {
+  "nome": "filas"
+ },
+ {
+  "nome": "finops"
+ },
+ {
+  "nome": "fixtures"
+ },
+ {
+  "nome": "formas-normais"
+ },
+ {
+  "nome": "full-text-search"
+ },
+ {
+  "nome": "funcional"
+ },
+ {
+  "nome": "funções"
+ },
+ {
+  "nome": "funções puras"
+ },
+ {
+  "nome": "functools"
+ },
+ {
+  "nome": "fundamentos"
+ },
+ {
+  "nome": "gatilhos"
+ },
+ {
+  "nome": "generalização"
+ },
+ {
+  "nome": "geradores"
+ },
+ {
+  "nome": "gin"
+ },
+ {
+  "nome": "git"
+ },
+ {
+  "nome": "github-actions"
+ },
+ {
+  "nome": "gradiente"
+ },
+ {
+  "nome": "grafos"
+ },
+ {
+  "nome": "hash"
+ },
+ {
+  "nome": "hash-join"
+ },
+ {
+  "nome": "heap"
+ },
+ {
+  "nome": "herança"
+ },
+ {
+  "nome": "hipervisor"
+ },
+ {
+  "nome": "http"
+ },
+ {
+  "nome": "https"
+ },
+ {
+  "nome": "hypervisor"
+ },
+ {
+  "nome": "iaas"
+ },
+ {
+  "nome": "imagens"
+ },
+ {
+  "nome": "imutabilidade"
+ },
+ {
+  "nome": "índice"
+ },
+ {
+  "nome": "indice-invertido"
+ },
+ {
+  "nome": "indices"
+ },
+ {
+  "nome": "iniciante"
+ },
+ {
+  "nome": "injeção de sql"
+ },
+ {
+  "nome": "inodes"
+ },
+ {
+  "nome": "integração contínua"
+ },
+ {
+  "nome": "integridade"
+ },
+ {
+  "nome": "interpretadores"
+ },
+ {
+  "nome": "invalidacao"
+ },
+ {
+  "nome": "ip"
+ },
+ {
+  "nome": "ipv4"
+ },
+ {
+  "nome": "isolamento"
+ },
+ {
+  "nome": "iteradores"
+ },
+ {
+  "nome": "javascript"
+ },
+ {
+  "nome": "join"
+ },
+ {
+  "nome": "joins"
+ },
+ {
+  "nome": "journaling"
+ },
+ {
+  "nome": "json"
+ },
+ {
+  "nome": "jsonb"
+ },
+ {
+  "nome": "jwt"
+ },
+ {
+  "nome": "kernel"
+ },
+ {
+  "nome": "kvm"
+ },
+ {
+  "nome": "lambda"
+ },
+ {
+  "nome": "latencia"
+ },
+ {
+  "nome": "linguagem-natural"
+ },
+ {
+  "nome": "linux"
+ },
+ {
+  "nome": "listas"
+ },
+ {
+  "nome": "listas-ligadas"
+ },
+ {
+  "nome": "llm"
+ },
+ {
+  "nome": "localidade"
+ },
+ {
+  "nome": "lock"
+ },
+ {
+  "nome": "logs"
+ },
+ {
+  "nome": "manutenção"
+ },
+ {
+  "nome": "máquinas virtuais"
+ },
+ {
+  "nome": "margem"
+ },
+ {
+  "nome": "memória"
+ },
+ {
+  "nome": "memória virtual"
+ },
+ {
+  "nome": "mensageria"
+ },
+ {
+  "nome": "mergesort"
+ },
+ {
+  "nome": "metaprogramacao"
+ },
+ {
+  "nome": "metricas"
+ },
+ {
+  "nome": "mfa"
+ },
+ {
+  "nome": "microsservicos"
+ },
+ {
+  "nome": "middlewares"
+ },
+ {
+  "nome": "migracoes"
+ },
+ {
+  "nome": "modelagem"
+ },
+ {
+  "nome": "modelo-osi"
+ },
+ {
+  "nome": "modulos"
+ },
+ {
+  "nome": "mongodb"
+ },
+ {
+  "nome": "monitoramento"
+ },
+ {
+  "nome": "monolito"
+ },
+ {
+  "nome": "multi-stage"
+ },
+ {
+  "nome": "mutex"
+ },
+ {
+  "nome": "mvcc"
+ },
+ {
+  "nome": "mypy"
+ },
+ {
+  "nome": "nginx"
+ },
+ {
+  "nome": "nlp"
+ },
+ {
+  "nome": "node.js"
+ },
+ {
+  "nome": "nodejs"
+ },
+ {
+  "nome": "nomes"
+ },
+ {
+  "nome": "normalização"
+ },
+ {
+  "nome": "nosql"
+ },
+ {
+  "nome": "npm"
+ },
+ {
+  "nome": "nuvem"
+ },
+ {
+  "nome": "oauth2"
+ },
+ {
+  "nome": "observabilidade"
+ },
+ {
+  "nome": "openapi"
+ },
+ {
+  "nome": "openid-connect"
+ },
+ {
+  "nome": "orcamento"
+ },
+ {
+  "nome": "ordenação"
+ },
+ {
+  "nome": "orientação a objetos"
+ },
+ {
+  "nome": "orm"
+ },
+ {
+  "nome": "orquestração"
+ },
+ {
+  "nome": "otimização"
+ },
+ {
+  "nome": "overfitting"
+ },
+ {
+  "nome": "owasp"
+ },
+ {
+  "nome": "paas"
+ },
+ {
+  "nome": "package-lock"
+ },
+ {
+  "nome": "padroes-de-projeto"
+ },
+ {
+  "nome": "paginação"
+ },
+ {
+  "nome": "pandas"
+ },
+ {
+  "nome": "paradigmas"
+ },
+ {
+  "nome": "permissoes"
+ },
+ {
+  "nome": "persistência"
+ },
+ {
+  "nome": "pgbouncer"
+ },
+ {
+  "nome": "pgvector"
+ },
+ {
+  "nome": "pilha"
+ },
+ {
+  "nome": "pilha de chamadas"
+ },
+ {
+  "nome": "pilhas"
+ },
+ {
+  "nome": "ping"
+ },
+ {
+  "nome": "pip"
+ },
+ {
+  "nome": "pipeline"
+ },
+ {
+  "nome": "piramide-de-testes"
+ },
+ {
+  "nome": "pki"
+ },
+ {
+  "nome": "plano-de-execucao"
+ },
+ {
+  "nome": "pln"
+ },
+ {
+  "nome": "plpgsql"
+ },
+ {
+  "nome": "ponteiros"
+ },
+ {
+  "nome": "pool-de-conexoes"
+ },
+ {
+  "nome": "postgresql"
+ },
+ {
+  "nome": "precisao"
+ },
+ {
+  "nome": "prioridades"
+ },
+ {
+  "nome": "prisma"
+ },
+ {
+  "nome": "privilegios"
+ },
+ {
+  "nome": "processos"
+ },
+ {
+  "nome": "programacao"
+ },
+ {
+  "nome": "programacao-funcional"
+ },
+ {
+  "nome": "promises"
+ },
+ {
+  "nome": "protocolos"
+ },
+ {
+  "nome": "proxy"
+ },
+ {
+  "nome": "proxy-reverso"
+ },
+ {
+  "nome": "pull-request"
+ },
+ {
+  "nome": "pytest"
+ },
+ {
+  "nome": "python"
+ },
+ {
+  "nome": "pytorch"
+ },
+ {
+  "nome": "qualidade"
+ },
+ {
+  "nome": "qualidade-de-codigo"
+ },
+ {
+  "nome": "quicksort"
+ },
+ {
+  "nome": "rabbitmq"
+ },
+ {
+  "nome": "rag"
+ },
+ {
+  "nome": "ramificações"
+ },
+ {
+  "nome": "recall"
+ },
+ {
+  "nome": "recuperacao-de-desastres"
+ },
+ {
+  "nome": "recuperacao-de-informacao"
+ },
+ {
+  "nome": "recursão"
+ },
+ {
+  "nome": "redes"
+ },
+ {
+  "nome": "redes neurais"
+ },
+ {
+  "nome": "redis"
+ },
+ {
+  "nome": "refatoração"
+ },
+ {
+  "nome": "regressão"
+ },
+ {
+  "nome": "regularizacao"
+ },
+ {
+  "nome": "relacionamento"
+ },
+ {
+  "nome": "relatorios"
+ },
+ {
+  "nome": "relevancia"
+ },
+ {
+  "nome": "replicacao"
+ },
+ {
+  "nome": "resolucao-de-nomes"
+ },
+ {
+  "nome": "rest"
+ },
+ {
+  "nome": "robustez"
+ },
+ {
+  "nome": "rpo"
+ },
+ {
+  "nome": "rsa"
+ },
+ {
+  "nome": "rto"
+ },
+ {
+  "nome": "s3"
+ },
+ {
+  "nome": "saas"
+ },
+ {
+  "nome": "schema"
+ },
+ {
+  "nome": "scikit-learn"
+ },
+ {
+  "nome": "scrum"
+ },
+ {
+  "nome": "segurança"
+ },
+ {
+  "nome": "seguranca-web"
+ },
+ {
+  "nome": "senhas"
+ },
+ {
+  "nome": "serverless"
+ },
+ {
+  "nome": "servicos"
+ },
+ {
+  "nome": "servidores"
+ },
+ {
+  "nome": "similaridade"
+ },
+ {
+  "nome": "sincronização"
+ },
+ {
+  "nome": "sistema de arquivos"
+ },
+ {
+  "nome": "sistemas-de-arquivos"
+ },
+ {
+  "nome": "sistemas operacionais"
+ },
+ {
+  "nome": "sql"
+ },
+ {
+  "nome": "sqs"
+ },
+ {
+  "nome": "ssh"
+ },
+ {
+  "nome": "status-codes"
+ },
+ {
+  "nome": "strace"
+ },
+ {
+  "nome": "streams"
+ },
+ {
+  "nome": "sub-redes"
+ },
+ {
+  "nome": "supervisionado"
+ },
+ {
+  "nome": "svm"
+ },
+ {
+  "nome": "swap"
+ },
+ {
+  "nome": "tabela-hash"
+ },
+ {
+  "nome": "tabelas hash"
+ },
+ {
+  "nome": "tcp"
+ },
+ {
+  "nome": "tcpdump"
+ },
+ {
+  "nome": "tcp-ip"
+ },
+ {
+  "nome": "tcp/ip"
+ },
+ {
+  "nome": "tdd"
+ },
+ {
+  "nome": "testes"
+ },
+ {
+  "nome": "texto"
+ },
+ {
+  "nome": "thread"
+ },
+ {
+  "nome": "thread-pool"
+ },
+ {
+  "nome": "threads"
+ },
+ {
+  "nome": "tipagem"
+ },
+ {
+  "nome": "tls"
+ },
+ {
+  "nome": "token"
+ },
+ {
+  "nome": "tokenizacao"
+ },
+ {
+  "nome": "tokens"
+ },
+ {
+  "nome": "trabalho-em-equipe"
+ },
+ {
+  "nome": "traceroute"
+ },
+ {
+  "nome": "traces"
+ },
+ {
+  "nome": "transação"
+ },
+ {
+  "nome": "transacoes"
+ },
+ {
+  "nome": "transporte"
+ },
+ {
+  "nome": "tratamento-de-erros"
+ },
+ {
+  "nome": "triggers"
+ },
+ {
+  "nome": "tsvector"
+ },
+ {
+  "nome": "ttl"
+ },
+ {
+  "nome": "tutorial"
+ },
+ {
+  "nome": "type-hints"
+ },
+ {
+  "nome": "udp"
+ },
+ {
+  "nome": "usuarios"
+ },
+ {
+  "nome": "vacuum"
+ },
+ {
+  "nome": "vagrant"
+ },
+ {
+  "nome": "validacao"
+ },
+ {
+  "nome": "validação cruzada"
+ },
+ {
+  "nome": "venv"
+ },
+ {
+  "nome": "versionamento"
+ },
+ {
+  "nome": "vetores"
+ },
+ {
+  "nome": "views"
+ },
+ {
+  "nome": "views-materializadas"
+ },
+ {
+  "nome": "virtualização"
+ },
+ {
+  "nome": "volumes"
+ },
+ {
+  "nome": "vulnerabilidade"
+ },
+ {
+  "nome": "vulnerabilidades"
+ },
+ {
+  "nome": "wal"
+ },
+ {
+  "nome": "web"
+ },
+ {
+  "nome": "window functions"
+ },
+ {
+  "nome": "xss"
+ },
+ {
+  "nome": "yield"
+ }
+]

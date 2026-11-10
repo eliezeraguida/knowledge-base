@@ -1,0 +1,211 @@
+# Programação — 15 tópicos novos
+
+@ injecao-dependencia | Programação | injeção de dependência | injecao-de-dependencia, arquitetura, testes, acoplamento
+d: Injeção de dependência é a prática de entregar a um objeto as dependências de que ele precisa, em vez de deixá-lo criá-las por conta própria.
+d2: Com injeção de dependência, uma classe recebe o repositório, o cliente HTTP ou o relógio que vai usar, o que facilita trocar essas peças em testes e em diferentes ambientes.
+f: A dependência é passada pelo construtor, por parâmetros ou por um contêiner que monta os objetos na inicialização. O código passa a depender de uma interface ou contrato, e não de uma implementação concreta. Isso reduz o acoplamento e torna explícito o que cada componente usa.
+ex: Um serviço de cobrança recebe no construtor um gateway de pagamento. Em produção, recebe a integração real; nos testes, recebe uma implementação falsa que simula aprovações e recusas sem chamar a rede.
+p: Identifique dependências criadas dentro das classes | Passe essas dependências pelo construtor | Defina contratos simples para as dependências externas | Monte os objetos em um único ponto da aplicação | Use implementações falsas nos testes
+e: criar dependências dentro dos métodos com new ou import direto => Os testes passam a depender de rede, banco ou relógio reais e ficam lentos e instáveis. | usar um localizador global de serviços em todo o código => As dependências ficam escondidas e é difícil saber o que cada classe realmente usa. | adotar um contêiner complexo em um projeto pequeno => A configuração fica mais difícil de entender do que o próprio código.
+b: Prefira a injeção pelo construtor. | Monte o grafo de objetos em um único ponto de composição. | Dependa de contratos pequenos e específicos. | Comece com injeção manual e adote contêineres apenas quando necessário.
+t: acoplamento :: Grau de dependência entre dois componentes do código. | ponto de composição :: Local onde os objetos e suas dependências são montados. | dublê de teste :: Implementação substituta usada no lugar de uma dependência real.
+q: Preciso de um framework para usar injeção de dependência? :: Não. Passar dependências pelo construtor já é injeção de dependência. | Isso não deixa o código mais verboso? :: Um pouco, mas o ganho em testabilidade e clareza costuma compensar.
+u: serviços que conversam com bancos, filas e APIs externas | código que precisa de testes rápidos e isolados
+x: scripts curtos e descartáveis | funções puras sem dependências externas
+r: principios-solid, padrao-strategy
+
+@ principios-solid | Programação | princípios SOLID | solid, orientacao-a-objetos, design, qualidade-de-codigo
+d: SOLID é um conjunto de cinco princípios de design orientado a objetos que buscam tornar o código mais fácil de entender, estender e manter.
+d2: Os princípios SOLID tratam de responsabilidade única, extensão sem modificação, substituição segura, interfaces enxutas e dependência de abstrações.
+f: A responsabilidade única pede que cada classe tenha um motivo para mudar. O princípio aberto-fechado sugere estender comportamentos sem alterar código existente. A substituição de Liskov exige que subclasses honrem o contrato da classe base. A segregação de interfaces evita contratos grandes, e a inversão de dependência faz o alto nível depender de abstrações.
+ex: Uma classe Relatorio que busca dados, calcula totais e gera PDF tem três motivos para mudar. Separando em um repositório, um calculador e um exportador, a troca do formato para planilha não mexe no cálculo nem no acesso aos dados.
+p: Escolha uma classe que muda com frequência | Liste os motivos pelos quais ela costuma mudar | Separe cada motivo em um componente próprio | Introduza abstrações apenas onde há variação real | Confira com testes que o comportamento foi mantido
+e: aplicar todos os princípios a todo o código desde o início => O projeto ganha interfaces e camadas que ninguém precisa, e o código fica mais difícil de seguir. | criar subclasses que lançam erro em métodos herdados => O código cliente quebra ao receber a subclasse, violando a substituição de Liskov. | criar interfaces enormes para várias classes => As implementações precisam fornecer métodos que não usam.
+b: Use os princípios como guia de revisão, não como regra absoluta. | Introduza abstrações quando surgir a segunda variação real. | Mantenha interfaces pequenas e focadas. | Prefira composição a herança profunda.
+t: responsabilidade única :: Princípio de que cada módulo deve ter um único motivo para mudar. | substituição de Liskov :: Princípio de que subtipos devem poder substituir seus tipos base sem quebrar o programa. | inversão de dependência :: Princípio de que módulos de alto nível devem depender de abstrações.
+q: SOLID vale para programação funcional? :: As ideias de responsabilidade única e dependência de abstrações também se aplicam, adaptadas a funções e módulos. | SOLID garante código bom? :: Não. É um conjunto de heurísticas; o julgamento sobre quando aplicá-las continua sendo necessário.
+u: código de longa duração mantido por várias pessoas | revisões de design de módulos centrais
+x: protótipos e provas de conceito | scripts simples sem perspectiva de evolução
+r: injecao-dependencia, padrao-observer
+
+@ padrao-strategy | Programação | padrão Strategy | padroes-de-projeto, strategy, design, orientacao-a-objetos
+d: O padrão Strategy encapsula algoritmos intercambiáveis atrás de uma mesma interface, permitindo escolher o comportamento em tempo de execução.
+d2: Com Strategy, uma sequência de if e else que escolhe entre formas de calcular algo vira um conjunto de objetos ou funções com a mesma assinatura.
+f: Cada estratégia implementa o mesmo contrato. O código cliente recebe a estratégia desejada e a chama sem saber qual implementação está usando. Novas variações são acrescentadas criando uma estratégia nova, sem alterar o cliente.
+ex: O cálculo de frete pode ter estratégias para retirada na loja, entrega expressa e transportadora. O carrinho recebe a estratégia escolhida pelo cliente e chama calcular(pedido), sem nenhum if sobre o tipo de entrega.
+p: Identifique condicionais que escolhem entre variações de um mesmo cálculo | Defina a assinatura comum das variações | Mova cada variação para uma estratégia própria | Escolha a estratégia em um único ponto do código | Escreva testes para cada estratégia isoladamente
+e: criar estratégias para variações que nunca mudam => O código ganha classes e indireção sem benefício real. | deixar a escolha da estratégia espalhada pelo código => Os condicionais voltam a aparecer em vários lugares. | fazer estratégias que dependem de detalhes umas das outras => Trocar uma delas quebra as demais.
+b: Aplique o padrão quando houver pelo menos duas variações reais. | Centralize a escolha da estratégia. | Em linguagens com funções de primeira classe, use funções simples como estratégias. | Mantenha as estratégias independentes entre si.
+t: estratégia :: Implementação concreta de um algoritmo intercambiável. | contexto :: Objeto que usa uma estratégia sem conhecer sua implementação. | função de primeira classe :: Função que pode ser passada como argumento e armazenada em variáveis.
+q: Strategy é o mesmo que polimorfismo? :: Usa polimorfismo, mas o foco é encapsular algoritmos intercambiáveis e escolhê-los em tempo de execução. | Preciso de classes para usar o padrão? :: Não. Em Python ou JavaScript, um dicionário de funções resolve a maioria dos casos.
+u: regras de cálculo com várias variações por cliente ou região | algoritmos escolhidos por configuração
+x: lógica com uma única forma de execução | variações que diferem apenas por um parâmetro numérico
+r: principios-solid, padrao-observer
+
+@ padrao-observer | Programação | padrão Observer | padroes-de-projeto, observer, eventos, desacoplamento
+d: O padrão Observer define uma relação em que vários objetos são notificados automaticamente quando o estado de outro objeto muda.
+d2: No Observer, quem produz um evento não precisa conhecer quem reage a ele: os interessados se inscrevem e são avisados quando algo acontece.
+f: O objeto observado mantém uma lista de observadores e oferece métodos para inscrever e cancelar inscrições. Quando ocorre uma mudança, ele percorre a lista e chama cada observador. Sistemas de eventos em interfaces gráficas e emissores de eventos em Node.js seguem essa ideia.
+ex: Quando um pedido é pago, o objeto pedido notifica os observadores inscritos: um envia o e-mail de confirmação, outro atualiza o estoque e outro registra a métrica de vendas. Acrescentar um novo comportamento não exige mudar o pedido.
+p: Identifique o evento que dispara várias reações independentes | Defina a forma de inscrição e o formato da notificação | Mova cada reação para um observador próprio | Trate erros de cada observador de forma isolada | Garanta que inscrições sejam canceladas quando não forem mais necessárias
+e: esquecer de cancelar inscrições de observadores => Objetos que deveriam ser descartados continuam na memória e recebem eventos. | depender da ordem de execução dos observadores => Uma mudança na ordem de inscrição altera o resultado e gera erros difíceis de reproduzir. | deixar a exceção de um observador interromper os demais => Uma falha no envio de e-mail impede a atualização do estoque.
+b: Cancele inscrições no fim do ciclo de vida dos objetos. | Não dependa da ordem de notificação. | Isole as falhas de cada observador. | Documente os eventos disponíveis e seus dados.
+t: sujeito :: Objeto observado, que emite notificações. | observador :: Objeto inscrito que reage às notificações. | vazamento de inscrição :: Permanência indevida de observadores na lista após deixarem de ser usados.
+q: Observer é a mesma coisa que publicação e assinatura? :: São parecidos, mas no pub/sub costuma existir um intermediário, como uma fila, que desacopla ainda mais produtores e consumidores. | Notificações devem ser síncronas? :: Depende. Notificações assíncronas evitam atrasos, mas exigem cuidado com ordem e falhas.
+u: interfaces gráficas que reagem a mudanças de estado | ações independentes disparadas por um mesmo evento de negócio
+x: fluxos em que a ordem das etapas é essencial | reações que precisam acontecer na mesma transação de banco
+r: programacao-eventos, padrao-strategy
+
+@ programacao-eventos | Programação | programação orientada a eventos | eventos, assincrono, arquitetura, mensageria
+d: Programação orientada a eventos é um estilo em que o fluxo do programa é determinado por eventos, como cliques, mensagens recebidas ou mudanças de estado.
+d2: Em vez de seguir uma sequência fixa de passos, um programa orientado a eventos espera acontecimentos e executa o tratador correspondente a cada um.
+f: Um laço de eventos ou um intermediário de mensagens recebe os eventos e os entrega aos tratadores registrados. Cada tratador deve ser rápido ou delegar trabalho pesado, para não atrasar os próximos eventos. Em sistemas distribuídos, eventos são publicados em filas e consumidos por serviços independentes.
+ex: Em um sistema de entregas, o evento entrega_concluida é publicado quando o motorista confirma a entrega. O serviço de faturamento emite a cobrança, o de notificações avisa o cliente e o de análise atualiza indicadores, cada um no próprio ritmo.
+p: Liste os eventos relevantes do domínio com nomes no passado | Defina o conteúdo mínimo de cada evento | Escreva tratadores pequenos e independentes | Torne os tratadores idempotentes | Monitore eventos com falha e filas acumuladas
+e: criar tratadores que executam trabalho pesado no laço principal => Todos os demais eventos ficam esperando e o sistema parece travado. | publicar eventos com dados demais ou de menos => Consumidores passam a depender de detalhes internos ou precisam consultar o produtor a cada evento. | ignorar eventos duplicados => Uma reentrega da fila gera cobranças ou e-mails repetidos.
+b: Nomeie eventos como fatos que já aconteceram. | Mantenha tratadores curtos e delegue tarefas longas. | Projete os consumidores para lidar com repetições. | Registre um identificador de correlação em cada evento.
+t: evento :: Registro de algo que aconteceu no sistema. | tratador :: Função executada em resposta a um evento. | idempotência :: Propriedade de uma operação que pode ser repetida sem efeito adicional.
+q: Arquiteturas orientadas a eventos são mais difíceis de depurar? :: Sim, porque o fluxo fica distribuído; identificadores de correlação e logs estruturados ajudam muito. | Todo evento precisa de uma fila? :: Não. Dentro de um processo, um emissor de eventos simples pode bastar.
+u: interfaces gráficas e servidores de alta concorrência | integrações entre serviços que evoluem de forma independente
+x: fluxos curtos que precisam de resposta imediata e transacional | equipes sem ferramentas de monitoramento de filas
+r: padrao-observer, idempotencia
+
+@ expressoes-regulares | Programação | expressões regulares | regex, texto, validacao, programacao
+d: Expressões regulares são padrões de texto que descrevem conjuntos de cadeias de caracteres, usados para buscar, validar e extrair informações.
+d2: Uma expressão regular funciona como uma pequena linguagem para descrever formatos, como "três letras seguidas de quatro dígitos".
+f: O motor de expressões regulares percorre o texto tentando casar o padrão, usando classes de caracteres, quantificadores, âncoras e grupos. Grupos de captura extraem partes do texto encontrado. Alguns padrões provocam retrocesso excessivo, e o tempo de execução cresce muito com entradas maliciosas.
+ex: O padrão ^\d{5}-?\d{3}$ aceita CEPs como 88500-000 ou 88500000. Para extrair a data de linhas de log, o padrão (\d{4})-(\d{2})-(\d{2}) captura ano, mês e dia em três grupos.
+p: Escreva exemplos de textos que devem e que não devem casar | Construa o padrão aos poucos, testando cada parte | Use âncoras para validar o texto inteiro | Nomeie os grupos de captura | Inclua os exemplos como testes automatizados
+e: validar formatos complexos, como e-mail completo, apenas com regex => O padrão fica ilegível e ainda rejeita endereços válidos ou aceita inválidos. | escrever padrões com quantificadores aninhados => Entradas específicas provocam retrocesso catastrófico e travam o processamento. | esquecer as âncoras em validações => Textos com conteúdo extra antes ou depois do formato esperado são aceitos.
+b: Mantenha os padrões curtos e documentados. | Use âncoras de início e fim em validações. | Teste os padrões com casos positivos e negativos. | Prefira bibliotecas específicas para formatos complexos.
+t: quantificador :: Símbolo que indica quantas vezes um elemento pode se repetir. | âncora :: Marcação de posição, como início ou fim do texto. | grupo de captura :: Parte do padrão entre parênteses cujo trecho encontrado pode ser recuperado.
+q: Expressões regulares são lentas? :: Para a maioria dos usos, não. O problema surge em padrões com retrocesso excessivo. | Posso usar regex para analisar HTML? :: Para extrações simples, talvez; para documentos reais, use um analisador de HTML.
+u: validação de formatos simples como CEP e códigos | extração de campos de textos semiestruturados, como logs
+x: análise de linguagens com estrutura aninhada | validações que dependem de regras de negócio
+r: codificacao-caracteres, serializacao-dados
+
+@ serializacao-dados | Programação | serialização de dados | serializacao, json, protobuf, integracao
+d: Serialização é a conversão de estruturas de dados em memória para um formato que pode ser gravado ou transmitido, e desserialização é o caminho inverso.
+d2: Sempre que um programa envia dados pela rede ou grava em arquivo, ele escolhe um formato de serialização, como JSON, XML, CSV ou Protocol Buffers.
+f: Formatos de texto, como JSON, são legíveis por pessoas e fáceis de depurar. Formatos binários, como Protocol Buffers, são menores e mais rápidos, mas dependem de um esquema compartilhado. A evolução do formato exige cuidado: campos novos devem ser opcionais para não quebrar quem ainda usa a versão antiga.
+ex: Uma API pública responde em JSON para facilitar a integração de terceiros. Já a comunicação interna entre dois serviços de alta vazão usa Protocol Buffers, reduzindo o tamanho das mensagens em cerca de metade.
+p: Escolha o formato considerando quem vai consumir os dados | Defina um esquema explícito, mesmo para JSON | Padronize datas, números decimais e codificação | Planeje como os campos vão evoluir | Valide os dados recebidos antes de usá-los
+e: desserializar dados não confiáveis com formatos que executam código => Um atacante envia uma carga maliciosa e executa comandos no servidor. | representar valores monetários como ponto flutuante em JSON => Arredondamentos acumulam diferenças de centavos entre sistemas. | remover ou renomear campos sem versionar o formato => Consumidores antigos quebram sem aviso.
+b: Use formatos de dados puros, como JSON, para entradas não confiáveis. | Represente datas em ISO 8601 com fuso e valores monetários como texto ou inteiros. | Acrescente campos como opcionais e mantenha os antigos por um período. | Valide o conteúdo recebido com um esquema.
+t: serialização :: Conversão de dados em memória para um formato transmissível. | esquema :: Descrição formal da estrutura esperada dos dados. | compatibilidade retroativa :: Capacidade de uma versão nova continuar aceitando dados da versão antiga.
+q: JSON é sempre a melhor escolha? :: Não. É ótimo para integração e depuração, mas formatos binários são mais eficientes em comunicações internas de alto volume. | Por que pickle é perigoso? :: Porque desserializar um pickle pode executar código arbitrário contido nele.
+u: integração entre sistemas escritos em linguagens diferentes | armazenamento de configurações e mensagens em filas
+x: troca de objetos com código executável entre sistemas não confiáveis | formatos binários em APIs que precisam de depuração fácil por terceiros
+r: codificacao-caracteres, expressoes-regulares
+
+@ codificacao-caracteres | Programação | codificação de caracteres e Unicode | unicode, utf-8, codificacao, texto
+d: Codificação de caracteres é a regra que transforma caracteres em bytes; Unicode atribui um número a cada caractere, e UTF-8 é a codificação mais usada para representar esses números.
+d2: Problemas como "Ã§" no lugar de "ç" surgem quando um texto gravado em uma codificação é lido como se estivesse em outra.
+f: No UTF-8, caracteres do inglês ocupam um byte, e acentuados ou de outros alfabetos ocupam de dois a quatro. Um mesmo caractere acentuado pode ser representado de formas diferentes, com o acento combinado ou separado, o que exige normalização antes de comparar textos.
+ex: Um CSV exportado em Latin-1 e lido como UTF-8 transforma "São Paulo" em texto corrompido. Definindo a codificação na leitura e normalizando para a forma NFC, as comparações de nomes de cidades passam a funcionar.
+p: Padronize UTF-8 em arquivos, banco e conexões | Declare a codificação ao ler e gravar arquivos | Normalize textos antes de comparar ou indexar | Teste com nomes acentuados e emojis | Verifique limites de tamanho medidos em bytes
+e: confiar na codificação padrão do sistema operacional => O mesmo programa funciona em uma máquina e corrompe acentos em outra. | contar caracteres pelo número de bytes => Textos com acentos são truncados no meio de um caractere. | comparar textos sem normalização => Nomes visualmente idênticos são tratados como diferentes.
+b: Use UTF-8 em todas as camadas do sistema. | Declare a codificação explicitamente em toda leitura e gravação. | Normalize textos para NFC antes de comparar. | Inclua textos acentuados nos testes automatizados.
+t: Unicode :: Padrão que atribui um número único a cada caractere. | UTF-8 :: Codificação de tamanho variável, compatível com ASCII. | normalização :: Conversão de textos para uma forma canônica antes de comparações.
+q: UTF-8 e Unicode são a mesma coisa? :: Não. Unicode define os caracteres; UTF-8 é uma das formas de codificá-los em bytes. | Por que o banco recusa alguns caracteres? :: Geralmente porque o banco ou a coluna usa uma codificação que não cobre aqueles caracteres.
+u: sistemas que lidam com nomes, endereços e textos em português | integrações que trocam arquivos entre plataformas diferentes
+x: protocolos binários sem texto | dados exclusivamente numéricos
+r: serializacao-dados, expressoes-regulares
+
+@ ponto-flutuante | Programação | números de ponto flutuante | ponto-flutuante, numeros, precisao, decimal
+d: Números de ponto flutuante representam valores reais de forma aproximada, usando uma quantidade fixa de bits para a mantissa e o expoente.
+d2: Como 0,1 não tem representação exata em binário, operações como 0,1 + 0,2 resultam em 0,30000000000000004 na maioria das linguagens.
+f: O padrão IEEE 754 define como os bits são organizados e como arredondar resultados. A precisão relativa é alta, mas erros pequenos se acumulam em somas longas. Para valores que exigem exatidão decimal, como dinheiro, usam-se tipos decimais ou inteiros que representam centavos.
+ex: Somar o preço de mil itens de R$ 0,10 em ponto flutuante pode resultar em 99,99999999999986. Guardando os valores em centavos como inteiros, o total é exatamente 10000 centavos.
+p: Identifique valores que exigem exatidão decimal | Use tipos decimais ou inteiros para esses valores | Compare números de ponto flutuante com tolerância | Defina a regra de arredondamento do negócio | Teste somas e divisões com casos conhecidos
+e: usar ponto flutuante para valores monetários => Diferenças de centavos aparecem em totais, impostos e conciliações. | comparar números de ponto flutuante com igualdade exata => Condições que deveriam ser verdadeiras falham por diferenças mínimas. | arredondar em etapas intermediárias sem regra definida => O resultado final varia conforme a ordem das operações.
+b: Use NUMERIC no banco e tipos decimais na aplicação para dinheiro. | Compare valores aproximados com uma tolerância. | Arredonde apenas no fim, seguindo a regra do negócio. | Documente a precisão esperada de cada valor.
+t: IEEE 754 :: Padrão que define a representação de números de ponto flutuante. | erro de arredondamento :: Diferença entre o valor real e o valor representado. | tipo decimal :: Tipo numérico que representa frações decimais de forma exata.
+q: Por que 0,1 + 0,2 não dá 0,3? :: Porque 0,1 e 0,2 são aproximados em binário, e a soma das aproximações difere ligeiramente de 0,3. | Ponto flutuante é ruim? :: Não. É ideal para cálculos científicos e gráficos, em que pequenas aproximações são aceitáveis.
+u: cálculos científicos, estatísticos e gráficos | medições físicas com precisão limitada
+x: valores monetários e contábeis | contagens e identificadores
+r: codificacao-caracteres, serializacao-dados
+
+@ programacao-defensiva | Programação | programação defensiva e asserções | programacao-defensiva, assercoes, validacao, robustez
+d: Programação defensiva é o hábito de escrever código que verifica suas premissas e falha de forma clara quando recebe dados ou estados inesperados.
+d2: Em vez de supor que tudo chega correto, o código defensivo valida entradas, usa asserções para invariantes e trata casos-limite de forma explícita.
+f: Na fronteira do sistema, entradas externas são validadas e rejeitadas com mensagens úteis. Dentro do código, asserções documentam premissas que nunca deveriam ser falsas. Falhar cedo, perto da causa, facilita o diagnóstico.
+ex: Uma função que calcula a média de notas verifica se a lista não está vazia e se todas as notas estão entre 0 e 10. Uma nota 85, digitada por engano, gera um erro claro em vez de uma média absurda no boletim.
+p: Identifique as fronteiras por onde os dados entram | Valide tipo, formato e faixa de cada entrada | Use asserções para invariantes internas | Escreva mensagens de erro que indiquem o valor recebido | Teste os casos-limite, como listas vazias e valores extremos
+e: validar a mesma coisa em todas as camadas => O código fica repetitivo e as regras passam a divergir entre si. | engolir erros e devolver valores padrão => O problema aparece longe da causa, em forma de dados errados. | usar asserções para validar entrada de usuários => Em alguns ambientes as asserções são desligadas e a validação desaparece.
+b: Valide entradas externas nas fronteiras do sistema. | Falhe cedo e com mensagens específicas. | Use asserções apenas para premissas internas. | Escreva testes para casos-limite.
+t: invariante :: Condição que deve ser sempre verdadeira em determinado ponto do programa. | asserção :: Verificação de uma premissa que interrompe a execução se for falsa. | falhar cedo :: Princípio de detectar e reportar erros o mais perto possível da causa.
+q: Programação defensiva deixa o código lento? :: As verificações têm custo pequeno comparado ao tempo perdido investigando erros silenciosos. | Devo validar tudo em todo lugar? :: Não. Valide nas fronteiras e confie nas garantias internas, documentadas por asserções.
+u: funções que recebem dados de usuários ou sistemas externos | código crítico, como cálculos financeiros
+x: validações redundantes em código interno já protegido | protótipos descartáveis
+r: tratamento-datas, logging-estruturado
+
+@ logging-estruturado | Programação | logs estruturados | logs, logging, observabilidade, diagnostico
+d: Logs estruturados são registros em que cada informação fica em um campo nomeado, geralmente em JSON, em vez de frases livres difíceis de filtrar.
+d2: Com logs estruturados, é possível buscar "todas as falhas do pedido 123" ou "erros do serviço de pagamentos na última hora" sem depender de expressões regulares.
+f: Cada registro traz campos como data, nível, mensagem, serviço e identificadores de contexto. Ferramentas de agregação indexam esses campos e permitem filtros e gráficos. Um identificador de correlação ligado a cada requisição une registros de vários serviços.
+ex: Em vez de "Erro ao processar pedido 123 do cliente 45", o log registra {"nivel":"erro","evento":"falha_pagamento","pedido_id":123,"cliente_id":45}. A equipe filtra por pedido_id e vê toda a trajetória da requisição.
+p: Escolha uma biblioteca de log com saída estruturada | Defina campos padronizados para todos os serviços | Gere um identificador de correlação por requisição | Ajuste os níveis de log por ambiente | Envie os registros para uma ferramenta de busca centralizada
+e: registrar dados pessoais e senhas nos logs => Informações sensíveis ficam expostas a qualquer pessoa com acesso aos registros. | usar nomes de campos diferentes em cada serviço => As buscas precisam considerar várias variações e acabam incompletas. | registrar tudo em nível de depuração em produção => O volume de logs explode, aumenta custos e esconde os eventos importantes.
+b: Defina um dicionário de campos comum a todos os serviços. | Mascare ou omita dados sensíveis. | Inclua identificadores de correlação. | Use níveis de log de forma consistente.
+t: nível de log :: Classificação da importância do registro, como informação, aviso e erro. | identificador de correlação :: Valor que liga todos os registros de uma mesma operação. | agregador de logs :: Ferramenta que coleta, indexa e permite buscar registros.
+q: Logs estruturados substituem métricas? :: Não. Métricas mostram tendências agregadas com baixo custo; logs explicam eventos específicos. | JSON nos logs não atrapalha a leitura no terminal? :: Ferramentas de formatação deixam os registros legíveis no ambiente de desenvolvimento.
+u: sistemas distribuídos com vários serviços | investigação de incidentes em produção
+x: scripts simples executados manualmente | registros com dados pessoais que não precisam ser guardados
+r: programacao-defensiva, observabilidade-slo
+
+@ coleta-de-lixo | Programação | coleta de lixo | coleta-de-lixo, memória, desempenho, runtime
+d: Coleta de lixo é o mecanismo de gerenciamento automático de memória que identifica objetos que não podem mais ser alcançados pelo programa e libera o espaço que ocupavam.
+d2: Em linguagens com coleta de lixo, o programador não libera memória manualmente; o ambiente de execução descobre sozinho quais objetos deixaram de ser usados.
+f: O coletor parte das raízes, como variáveis globais e da pilha, e marca todos os objetos alcançáveis. O que não foi marcado é liberado. Coletores geracionais separam objetos novos dos antigos, porque a maioria dos objetos morre jovem. Algumas linguagens combinam contagem de referências com coleta de ciclos.
+ex: Um serviço Node.js que guarda respostas em um objeto usado como cache, sem nunca remover entradas, cresce até esgotar a memória. Os objetos continuam alcançáveis pelo cache, por isso o coletor não pode liberá-los.
+p: Monitore o uso de memória do processo ao longo do tempo | Identifique estruturas que só crescem, como caches e listas globais | Gere um retrato da memória quando o consumo estiver alto | Compare retratos para encontrar os objetos que acumulam | Limite ou expire as estruturas responsáveis
+e: manter referências desnecessárias em caches e listas globais => O coletor não consegue liberar os objetos e a memória cresce até o processo cair. | criar objetos temporários em excesso em laços críticos => O coletor roda com frequência e provoca pausas perceptíveis. | chamar a coleta manualmente para resolver vazamentos => O sintoma é adiado, mas a causa continua.
+b: Limite o tamanho de caches e use expiração. | Remova ouvintes de eventos e temporizadores que não são mais necessários. | Meça antes de otimizar a criação de objetos. | Use as ferramentas de perfil de memória da linguagem.
+t: raiz :: Referência inicial a partir da qual o coletor procura objetos vivos. | coleta geracional :: Estratégia que trata objetos novos e antigos de formas diferentes. | vazamento de memória :: Acúmulo de objetos que não serão mais usados, mas continuam alcançáveis.
+q: Linguagens com coleta de lixo podem ter vazamento de memória? :: Sim, quando o programa mantém referências a objetos que não vai mais usar. | A coleta de lixo deixa o programa lento? :: Tem custo, geralmente pequeno; pausas longas indicam excesso de alocação ou heap mal dimensionado.
+u: serviços de longa duração que precisam de memória estável | análise de pausas e picos de latência
+x: sistemas de tempo real rígido sem coletores especializados | otimizações prematuras em código que não é gargalo
+r: logging-estruturado, maquina-estados
+
+@ maquina-estados | Programação | máquinas de estados finitos | maquina-de-estados, modelagem, fluxo, design
+d: Uma máquina de estados finitos modela um sistema como um conjunto de estados possíveis e de transições permitidas entre eles, disparadas por eventos.
+d2: Com uma máquina de estados, regras como "um pedido cancelado não pode ser enviado" ficam explícitas em uma tabela de transições, e não espalhadas em condicionais.
+f: Em cada momento, o objeto está em um único estado. Um evento só provoca mudança se existir uma transição válida a partir do estado atual. Ações podem ser executadas na entrada ou saída de estados. Tentativas de transição inválida são rejeitadas.
+ex: Um pedido passa por criado, pago, separado, enviado e entregue, com cancelado como saída possível antes do envio. Ao receber o evento enviar para um pedido cancelado, o sistema recusa a operação e registra a tentativa.
+p: Liste todos os estados possíveis da entidade | Desenhe as transições permitidas e os eventos que as disparam | Represente a tabela de transições no código | Rejeite qualquer transição fora da tabela | Grave o histórico de transições com data e autor
+e: controlar estados com várias colunas booleanas => Combinações impossíveis, como pago e cancelado ao mesmo tempo, passam a existir no banco. | permitir alterar o estado diretamente sem validar a transição => Registros pulam etapas e relatórios de fluxo deixam de fazer sentido. | esquecer estados de erro e de espera => Falhas reais deixam entidades presas sem caminho de saída.
+b: Use uma única coluna de estado com valores válidos restritos. | Centralize a tabela de transições. | Registre o histórico de mudanças de estado. | Desenhe o diagrama de estados e mantenha-o junto da documentação.
+t: estado :: Situação em que a entidade se encontra em determinado momento. | transição :: Mudança permitida de um estado para outro. | evento :: Acontecimento que solicita uma transição.
+q: Preciso de uma biblioteca de máquina de estados? :: Não necessariamente. Uma tabela de transições simples resolve a maioria dos casos. | Como representar no banco? :: Com uma coluna de estado restrita por CHECK e uma tabela de histórico de transições.
+u: pedidos, chamados e documentos com ciclo de vida definido | protocolos e fluxos de aprovação
+x: entidades sem ciclo de vida relevante | fluxos totalmente livres, sem regras de ordem
+r: padrao-observer, coleta-de-lixo
+
+@ idempotencia | Programação | idempotência em operações e APIs | idempotência, api, confiabilidade, mensageria
+d: Uma operação é idempotente quando executá-la várias vezes produz o mesmo efeito que executá-la uma única vez.
+d2: Idempotência permite repetir requisições e mensagens com segurança, algo essencial quando redes falham e clientes não sabem se a primeira tentativa funcionou.
+f: Operações naturalmente idempotentes definem um valor, como "status igual a pago". Operações que acumulam, como "somar 10", precisam de um mecanismo extra: uma chave de idempotência enviada pelo cliente e registrada pelo servidor. Se a mesma chave chegar de novo, o servidor devolve o resultado anterior sem repetir o efeito.
+ex: Um aplicativo envia um pagamento com a chave a9f3 e a conexão cai antes da resposta. O aplicativo reenvia com a mesma chave; o servidor encontra o registro da primeira tentativa e devolve o mesmo resultado, sem cobrar duas vezes.
+p: Identifique operações que podem ser repetidas por falhas de rede | Prefira operações que definem estado em vez de acumular | Exija uma chave de idempotência nas operações críticas | Grave a chave e o resultado na mesma transação do efeito | Defina por quanto tempo as chaves serão guardadas
+e: repetir automaticamente operações que acumulam sem chave de idempotência => Clientes recebem cobranças, e-mails ou pedidos duplicados. | registrar a chave fora da transação da operação => Uma falha entre as duas gravações deixa o efeito aplicado sem registro, e a repetição duplica o resultado. | aceitar a mesma chave com dados diferentes => Requisições distintas são tratadas como repetição e uma delas se perde.
+b: Projete consumidores de filas para lidar com mensagens repetidas. | Grave a chave de idempotência junto com o efeito da operação. | Rejeite chaves reutilizadas com conteúdo diferente. | Documente quais operações da API são idempotentes.
+t: chave de idempotência :: Identificador enviado pelo cliente para reconhecer tentativas repetidas. | entrega pelo menos uma vez :: Garantia de filas em que mensagens podem chegar repetidas. | operação segura para repetir :: Operação cujo efeito não muda quando executada novamente.
+q: Os métodos HTTP são idempotentes? :: GET, PUT e DELETE devem ser; POST normalmente não é, a menos que use chave de idempotência. | Idempotência resolve concorrência? :: Não totalmente. Duas requisições simultâneas com a mesma chave ainda exigem bloqueio ou restrição única.
+u: pagamentos, pedidos e outras operações financeiras | consumidores de filas com entrega pelo menos uma vez
+x: consultas de leitura, que já não alteram estado | operações em que repetir é o comportamento desejado
+r: programacao-eventos, upsert-on-conflict
+
+@ tratamento-datas | Programação | tratamento de datas e horas no código | datas, fuso-horario, programacao, testes
+d: Tratar datas e horas no código envolve representar instantes, fusos horários, calendários e durações de forma correta, evitando erros sutis em cálculos e comparações.
+d2: Datas parecem simples até aparecerem fusos, horário de verão, anos bissextos e meses com tamanhos diferentes; por isso, é melhor usar bibliotecas e padrões em vez de cálculos manuais.
+f: Um instante é um ponto absoluto no tempo, geralmente armazenado em UTC. A data e a hora locais dependem do fuso de quem observa. Somar "um mês" depende do calendário, enquanto somar "30 dias" é uma duração fixa. O relógio do sistema deve ser injetado no código para permitir testes.
+ex: Um boleto vence "em 30 dias" a partir de 31 de janeiro. Somar um mês resulta em 28 ou 29 de fevereiro, enquanto somar 30 dias resulta em 2 de março. A regra precisa estar clara no contrato e no código.
+p: Armazene e transmita instantes em UTC com formato ISO 8601 | Converta para o fuso do usuário apenas na exibição | Use a biblioteca de datas da linguagem em vez de cálculos manuais | Injete o relógio para controlar a data nos testes | Teste datas de virada de mês, ano e horário de verão
+e: chamar o relógio do sistema diretamente na regra de negócio => Os testes passam ou falham conforme o dia em que são executados. | calcular datas somando segundos manualmente => Mudanças de horário de verão e meses de tamanhos diferentes geram resultados errados. | trocar dia e mês ao interpretar textos de data => Datas como 03/04 são lidas como 4 de março em vez de 3 de abril.
+b: Use formatos ISO 8601 em integrações. | Injete um relógio controlável no código. | Use bibliotecas de datas para aritmética de calendário. | Documente se cada regra usa dias corridos ou meses de calendário.
+t: UTC :: Referência de tempo universal, sem horário de verão. | ISO 8601 :: Padrão internacional de representação de datas e horas. | relógio injetável :: Dependência que fornece a hora atual e pode ser substituída nos testes.
+q: Por que meu teste falha só à meia-noite? :: Provavelmente porque compara datas obtidas em momentos diferentes do relógio real; injetar um relógio fixo resolve. | Devo guardar o fuso do usuário? :: Sim, quando a regra depende do dia local, como lembretes e relatórios diários.
+u: agendamentos, vencimentos e lembretes | sistemas usados em vários fusos horários
+x: medições de duração de curto prazo, que pedem relógios monotônicos | cálculos de calendário reimplementados manualmente
+r: timestamptz, programacao-defensiva

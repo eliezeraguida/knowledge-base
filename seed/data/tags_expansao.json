@@ -1,0 +1,932 @@
+[
+ {
+  "nome": "abac"
+ },
+ {
+  "nome": "acoplamento"
+ },
+ {
+  "nome": "adr"
+ },
+ {
+  "nome": "agendamento"
+ },
+ {
+  "nome": "agrupamento"
+ },
+ {
+  "nome": "algoritmos-gulosos"
+ },
+ {
+  "nome": "ameacas"
+ },
+ {
+  "nome": "analytics"
+ },
+ {
+  "nome": "aprendizado-nao-supervisionado"
+ },
+ {
+  "nome": "apt"
+ },
+ {
+  "nome": "argparse"
+ },
+ {
+  "nome": "arp"
+ },
+ {
+  "nome": "arvores-balanceadas"
+ },
+ {
+  "nome": "arvores-de-decisao"
+ },
+ {
+  "nome": "assercoes"
+ },
+ {
+  "nome": "assinatura-digital"
+ },
+ {
+  "nome": "atencao"
+ },
+ {
+  "nome": "atualizacoes"
+ },
+ {
+  "nome": "autoescalonamento"
+ },
+ {
+  "nome": "avaliacao"
+ },
+ {
+  "nome": "avl"
+ },
+ {
+  "nome": "backpressure"
+ },
+ {
+  "nome": "backtracking"
+ },
+ {
+  "nome": "bash"
+ },
+ {
+  "nome": "bgp"
+ },
+ {
+  "nome": "bi"
+ },
+ {
+  "nome": "bits"
+ },
+ {
+  "nome": "block-storage"
+ },
+ {
+  "nome": "bloom-filter"
+ },
+ {
+  "nome": "blue-green"
+ },
+ {
+  "nome": "boot"
+ },
+ {
+  "nome": "borda"
+ },
+ {
+  "nome": "brin"
+ },
+ {
+  "nome": "caminho-minimo"
+ },
+ {
+  "nome": "canario"
+ },
+ {
+  "nome": "cap"
+ },
+ {
+  "nome": "carga-de-dados"
+ },
+ {
+  "nome": "cdc"
+ },
+ {
+  "nome": "cgroups"
+ },
+ {
+  "nome": "chave-valor"
+ },
+ {
+  "nome": "check"
+ },
+ {
+  "nome": "cli"
+ },
+ {
+  "nome": "clusters"
+ },
+ {
+  "nome": "cnn"
+ },
+ {
+  "nome": "code-review"
+ },
+ {
+  "nome": "codificacao"
+ },
+ {
+  "nome": "cofre"
+ },
+ {
+  "nome": "colaboracao"
+ },
+ {
+  "nome": "collections"
+ },
+ {
+  "nome": "colunar"
+ },
+ {
+  "nome": "compressao"
+ },
+ {
+  "nome": "conectividade"
+ },
+ {
+  "nome": "confiabilidade"
+ },
+ {
+  "nome": "configuracao"
+ },
+ {
+  "nome": "conscientizacao"
+ },
+ {
+  "nome": "context-managers"
+ },
+ {
+  "nome": "controle-de-acesso"
+ },
+ {
+  "nome": "copy"
+ },
+ {
+  "nome": "credenciais"
+ },
+ {
+  "nome": "cron"
+ },
+ {
+  "nome": "csp"
+ },
+ {
+  "nome": "data-warehouse"
+ },
+ {
+  "nome": "datas"
+ },
+ {
+  "nome": "ddd"
+ },
+ {
+  "nome": "deadlock"
+ },
+ {
+  "nome": "decimal"
+ },
+ {
+  "nome": "decisoes"
+ },
+ {
+  "nome": "deployments"
+ },
+ {
+  "nome": "depuracao"
+ },
+ {
+  "nome": "desacoplamento"
+ },
+ {
+  "nome": "descritores"
+ },
+ {
+  "nome": "desenvolvimento"
+ },
+ {
+  "nome": "desestruturacao"
+ },
+ {
+  "nome": "devcontainers"
+ },
+ {
+  "nome": "dhcp"
+ },
+ {
+  "nome": "dijkstra"
+ },
+ {
+  "nome": "distribuicao"
+ },
+ {
+  "nome": "divisao-e-conquista"
+ },
+ {
+  "nome": "dockerignore"
+ },
+ {
+  "nome": "dois-ponteiros"
+ },
+ {
+  "nome": "dominios"
+ },
+ {
+  "nome": "dotenv"
+ },
+ {
+  "nome": "e2e"
+ },
+ {
+  "nome": "edge"
+ },
+ {
+  "nome": "email"
+ },
+ {
+  "nome": "empacotamento"
+ },
+ {
+  "nome": "engenharia-de-atributos"
+ },
+ {
+  "nome": "engenharia-social"
+ },
+ {
+  "nome": "ensemble"
+ },
+ {
+  "nome": "entrega-continua"
+ },
+ {
+  "nome": "enum"
+ },
+ {
+  "nome": "epoll"
+ },
+ {
+  "nome": "equidade"
+ },
+ {
+  "nome": "eslint"
+ },
+ {
+  "nome": "estatistica"
+ },
+ {
+  "nome": "ethernet"
+ },
+ {
+  "nome": "etica"
+ },
+ {
+  "nome": "etl"
+ },
+ {
+  "nome": "eventemitter"
+ },
+ {
+  "nome": "experimentacao"
+ },
+ {
+  "nome": "feature-flags"
+ },
+ {
+  "nome": "features"
+ },
+ {
+  "nome": "fetch"
+ },
+ {
+  "nome": "fila-de-prioridade"
+ },
+ {
+  "nome": "filtragem-colaborativa"
+ },
+ {
+  "nome": "fine-tuning"
+ },
+ {
+  "nome": "firewall"
+ },
+ {
+  "nome": "fluxo"
+ },
+ {
+  "nome": "forca-bruta"
+ },
+ {
+  "nome": "forense"
+ },
+ {
+  "nome": "formatacao"
+ },
+ {
+  "nome": "fragmentacao"
+ },
+ {
+  "nome": "fs"
+ },
+ {
+  "nome": "fuso-horario"
+ },
+ {
+  "nome": "gestao"
+ },
+ {
+  "nome": "gil"
+ },
+ {
+  "nome": "gist"
+ },
+ {
+  "nome": "governanca"
+ },
+ {
+  "nome": "gradient-boosting"
+ },
+ {
+  "nome": "grant"
+ },
+ {
+  "nome": "group-by"
+ },
+ {
+  "nome": "grouping-sets"
+ },
+ {
+  "nome": "hashing-consistente"
+ },
+ {
+  "nome": "healthcheck"
+ },
+ {
+  "nome": "hierarquia"
+ },
+ {
+  "nome": "historias-de-usuario"
+ },
+ {
+  "nome": "historico"
+ },
+ {
+  "nome": "homologacao"
+ },
+ {
+  "nome": "hsts"
+ },
+ {
+  "nome": "http2"
+ },
+ {
+  "nome": "http3"
+ },
+ {
+  "nome": "ia-generativa"
+ },
+ {
+  "nome": "ia-responsavel"
+ },
+ {
+  "nome": "iac"
+ },
+ {
+  "nome": "iam"
+ },
+ {
+  "nome": "idempotencia"
+ },
+ {
+  "nome": "identity"
+ },
+ {
+  "nome": "incidentes"
+ },
+ {
+  "nome": "infraestrutura"
+ },
+ {
+  "nome": "ingress"
+ },
+ {
+  "nome": "inicializacao"
+ },
+ {
+  "nome": "injecao-de-dependencia"
+ },
+ {
+  "nome": "instrucoes"
+ },
+ {
+  "nome": "integracao"
+ },
+ {
+  "nome": "integracao-de-dados"
+ },
+ {
+  "nome": "interpretabilidade"
+ },
+ {
+  "nome": "io"
+ },
+ {
+  "nome": "iot"
+ },
+ {
+  "nome": "iptables"
+ },
+ {
+  "nome": "ipv6"
+ },
+ {
+  "nome": "itertools"
+ },
+ {
+  "nome": "janela-deslizante"
+ },
+ {
+  "nome": "jest"
+ },
+ {
+  "nome": "journald"
+ },
+ {
+  "nome": "k-means"
+ },
+ {
+  "nome": "kanban"
+ },
+ {
+  "nome": "kubernetes"
+ },
+ {
+  "nome": "lateral"
+ },
+ {
+  "nome": "limites"
+ },
+ {
+  "nome": "links"
+ },
+ {
+  "nome": "lint"
+ },
+ {
+  "nome": "lock-in"
+ },
+ {
+  "nome": "lru"
+ },
+ {
+  "nome": "lxc"
+ },
+ {
+  "nome": "map-reduce"
+ },
+ {
+  "nome": "maquina-de-estados"
+ },
+ {
+  "nome": "memoizacao"
+ },
+ {
+  "nome": "menor-privilegio"
+ },
+ {
+  "nome": "migracao"
+ },
+ {
+  "nome": "mlops"
+ },
+ {
+  "nome": "mock"
+ },
+ {
+  "nome": "modernizacao"
+ },
+ {
+  "nome": "mtu"
+ },
+ {
+  "nome": "multicloud"
+ },
+ {
+  "nome": "multiprocessing"
+ },
+ {
+  "nome": "namespaces"
+ },
+ {
+  "nome": "nat"
+ },
+ {
+  "nome": "node-modules"
+ },
+ {
+  "nome": "node-test"
+ },
+ {
+  "nome": "ntp"
+ },
+ {
+  "nome": "numeros"
+ },
+ {
+  "nome": "observer"
+ },
+ {
+  "nome": "on-conflict"
+ },
+ {
+  "nome": "onboarding"
+ },
+ {
+  "nome": "oom"
+ },
+ {
+  "nome": "operadores-bitwise"
+ },
+ {
+  "nome": "ordenacao-topologica"
+ },
+ {
+  "nome": "ospf"
+ },
+ {
+  "nome": "pacotes"
+ },
+ {
+  "nome": "pair-programming"
+ },
+ {
+  "nome": "particionamento"
+ },
+ {
+  "nome": "pathlib"
+ },
+ {
+  "nome": "pca"
+ },
+ {
+  "nome": "personalizacao"
+ },
+ {
+  "nome": "pg-stat-statements"
+ },
+ {
+  "nome": "phishing"
+ },
+ {
+  "nome": "pipes"
+ },
+ {
+  "nome": "podman"
+ },
+ {
+  "nome": "pods"
+ },
+ {
+  "nome": "ponto-flutuante"
+ },
+ {
+  "nome": "portas-e-adaptadores"
+ },
+ {
+  "nome": "preparacao-de-dados"
+ },
+ {
+  "nome": "prettier"
+ },
+ {
+  "nome": "previsao"
+ },
+ {
+  "nome": "priorizacao"
+ },
+ {
+  "nome": "probabilidade"
+ },
+ {
+  "nome": "probabilistico"
+ },
+ {
+  "nome": "procedures"
+ },
+ {
+  "nome": "produtividade"
+ },
+ {
+  "nome": "produto"
+ },
+ {
+  "nome": "programacao-defensiva"
+ },
+ {
+  "nome": "programacao-dinamica"
+ },
+ {
+  "nome": "prompt"
+ },
+ {
+  "nome": "protobuf"
+ },
+ {
+  "nome": "pubsub"
+ },
+ {
+  "nome": "pyproject"
+ },
+ {
+  "nome": "qos"
+ },
+ {
+  "nome": "quic"
+ },
+ {
+  "nome": "random-forest"
+ },
+ {
+  "nome": "ransomware"
+ },
+ {
+  "nome": "rate-limiting"
+ },
+ {
+  "nome": "rbac"
+ },
+ {
+  "nome": "readme"
+ },
+ {
+  "nome": "recomendacao"
+ },
+ {
+  "nome": "recursos"
+ },
+ {
+  "nome": "redes-sem-fio"
+ },
+ {
+  "nome": "redirecionamento"
+ },
+ {
+  "nome": "reducao-de-dimensionalidade"
+ },
+ {
+  "nome": "regex"
+ },
+ {
+  "nome": "regioes"
+ },
+ {
+  "nome": "registro"
+ },
+ {
+  "nome": "regressao-logistica"
+ },
+ {
+  "nome": "releases"
+ },
+ {
+  "nome": "requests"
+ },
+ {
+  "nome": "requisitos"
+ },
+ {
+  "nome": "resposta"
+ },
+ {
+  "nome": "retencao"
+ },
+ {
+  "nome": "rls"
+ },
+ {
+  "nome": "roles"
+ },
+ {
+  "nome": "rollup"
+ },
+ {
+  "nome": "rootless"
+ },
+ {
+  "nome": "roteamento"
+ },
+ {
+  "nome": "rubro-negra"
+ },
+ {
+  "nome": "ruff"
+ },
+ {
+  "nome": "runtime"
+ },
+ {
+  "nome": "sanitizacao"
+ },
+ {
+  "nome": "sca"
+ },
+ {
+  "nome": "scripts"
+ },
+ {
+  "nome": "segmentacao"
+ },
+ {
+  "nome": "segredos"
+ },
+ {
+  "nome": "semaforos"
+ },
+ {
+  "nome": "semver"
+ },
+ {
+  "nome": "sequencias"
+ },
+ {
+  "nome": "serializacao"
+ },
+ {
+  "nome": "series-temporais"
+ },
+ {
+  "nome": "services"
+ },
+ {
+  "nome": "sessoes"
+ },
+ {
+  "nome": "sharding"
+ },
+ {
+  "nome": "shell"
+ },
+ {
+  "nome": "sinais"
+ },
+ {
+  "nome": "sintaxe"
+ },
+ {
+  "nome": "sistemas-distribuidos"
+ },
+ {
+  "nome": "sla"
+ },
+ {
+  "nome": "sli"
+ },
+ {
+  "nome": "slo"
+ },
+ {
+  "nome": "smtp"
+ },
+ {
+  "nome": "soft-delete"
+ },
+ {
+  "nome": "solid"
+ },
+ {
+  "nome": "spread"
+ },
+ {
+  "nome": "sqlite"
+ },
+ {
+  "nome": "ssrf"
+ },
+ {
+  "nome": "strategy"
+ },
+ {
+  "nome": "stride"
+ },
+ {
+  "nome": "strings"
+ },
+ {
+  "nome": "stubs"
+ },
+ {
+  "nome": "subconsultas"
+ },
+ {
+  "nome": "supply-chain"
+ },
+ {
+  "nome": "switches"
+ },
+ {
+  "nome": "systemd"
+ },
+ {
+  "nome": "tags"
+ },
+ {
+  "nome": "tempo"
+ },
+ {
+  "nome": "tempo-real"
+ },
+ {
+  "nome": "terraform"
+ },
+ {
+  "nome": "timestamptz"
+ },
+ {
+  "nome": "transferencia-de-aprendizado"
+ },
+ {
+  "nome": "transformers"
+ },
+ {
+  "nome": "trie"
+ },
+ {
+  "nome": "trocas-de-contexto"
+ },
+ {
+  "nome": "trunk-based"
+ },
+ {
+  "nome": "typescript"
+ },
+ {
+  "nome": "ulimit"
+ },
+ {
+  "nome": "unicode"
+ },
+ {
+  "nome": "union-find"
+ },
+ {
+  "nome": "unix"
+ },
+ {
+  "nome": "upsert"
+ },
+ {
+  "nome": "utf-8"
+ },
+ {
+  "nome": "uuid"
+ },
+ {
+  "nome": "variaveis-de-ambiente"
+ },
+ {
+  "nome": "vies"
+ },
+ {
+  "nome": "visao-computacional"
+ },
+ {
+  "nome": "visualizacao"
+ },
+ {
+  "nome": "vlan"
+ },
+ {
+  "nome": "vpc"
+ },
+ {
+  "nome": "vpn"
+ },
+ {
+  "nome": "waf"
+ },
+ {
+  "nome": "websockets"
+ },
+ {
+  "nome": "wifi"
+ },
+ {
+  "nome": "with"
+ },
+ {
+  "nome": "worker-threads"
+ },
+ {
+  "nome": "zonas-de-disponibilidade"
+ }
+]

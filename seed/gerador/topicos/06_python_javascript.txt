@@ -1,0 +1,113 @@
+# Python e JavaScript — 8 tópicos novos (comparativos entre os ecossistemas)
+
+@ pyjs-gerenciadores-pacotes | Python e JavaScript | gerenciadores de pacotes pip e npm | pip, npm, dependências, empacotamento
+d: pip e npm são os gerenciadores de pacotes padrão de Python e de JavaScript, responsáveis por baixar bibliotecas, resolver versões e registrar as dependências de um projeto.
+d2: Comparar pip e npm ajuda a entender por que um projeto Node.js tem package.json e package-lock.json, enquanto um projeto Python usa pyproject.toml, requirements.txt e ambientes virtuais.
+f: O npm instala as dependências na pasta node_modules do próprio projeto e grava as versões exatas no package-lock.json. O pip instala no ambiente Python ativo, por isso cada projeto precisa de um ambiente virtual próprio; versões exatas são fixadas por arquivos de travamento gerados por ferramentas auxiliares.
+ex: Em um projeto com API em Node.js e seeder em Python, npm ci instala exatamente as versões do package-lock.json, e o pip instala as dependências do requirements.txt dentro do .venv do projeto. Os dois conjuntos ficam isolados do restante da máquina.
+p: Mantenha um arquivo de dependências declaradas em cada ecossistema | Gere e versione os arquivos de travamento | Use ambiente virtual no Python e node_modules local no Node | Use npm ci e instalações a partir do travamento no pipeline | Revise atualizações de dependências periodicamente
+e: instalar pacotes Python no ambiente global do sistema => Projetos diferentes passam a disputar versões e o sistema operacional pode ser afetado. | apagar o package-lock.json para resolver conflitos => Versões diferentes das testadas entram no projeto sem que ninguém perceba. | instalar dependências sem verificar a origem do pacote => Pacotes maliciosos com nomes parecidos com os oficiais entram no projeto.
+b: Isole as dependências de cada projeto. | Versione os arquivos de travamento das aplicações. | Use instalações reproduzíveis no pipeline. | Confira nome e mantenedor antes de adicionar um pacote novo.
+t: arquivo de travamento :: Arquivo com as versões exatas de todas as dependências resolvidas. | dependência transitiva :: Pacote instalado porque outra dependência precisa dele. | npm ci :: Comando que instala exatamente o que está no package-lock.json.
+q: Por que o Python precisa de ambiente virtual e o Node não? :: Porque o npm instala por padrão dentro da pasta do projeto, enquanto o pip instala no interpretador ativo. | Qual é mais seguro? :: Os dois têm riscos semelhantes de cadeia de suprimentos; a segurança depende das práticas de verificação e atualização.
+u: projetos que combinam serviços em Python e em Node.js | pipelines que precisam de instalações reproduzíveis
+x: scripts de uso único sem dependências externas | atualizações automáticas de dependências sem revisão
+r: py-pyproject, pyjs-ambientes-isolados
+
+@ pyjs-async-comparado | Python e JavaScript | programação assíncrona em Python e JavaScript | async-await, asyncio, event-loop, assíncrono
+d: Python e JavaScript usam async e await com sintaxe parecida, mas os modelos de execução diferem: no JavaScript, todo o ambiente é assíncrono por padrão, enquanto no Python o asyncio é uma opção que convive com código síncrono.
+d2: Quem alterna entre Python e Node.js precisa saber que uma função async do JavaScript começa a executar ao ser chamada, enquanto uma corrotina do Python só roda quando é aguardada ou agendada.
+f: No Node.js, o laço de eventos já está rodando e as bibliotecas de rede são assíncronas. No Python, o laço é iniciado por asyncio.run, e bibliotecas síncronas, como requests, bloqueiam o laço se usadas dentro de corrotinas. Nos dois casos, cálculos pesados travam o processamento de outros eventos.
+ex: Em JavaScript, chamar buscar() sem await já dispara a requisição. Em Python, chamar buscar() sem await apenas cria uma corrotina, e o interpretador avisa que ela nunca foi executada.
+p: Identifique o modelo de execução de cada parte do sistema | Use bibliotecas assíncronas nativas em cada linguagem | Evite chamadas bloqueantes dentro de código assíncrono | Limite a concorrência em ambos os ambientes | Teste o comportamento com falhas e tempos limite
+e: usar bibliotecas síncronas dentro de corrotinas Python => O laço de eventos para e todas as tarefas esperam a chamada terminar. | esquecer o await em JavaScript esperando que o erro seja capturado => A rejeição escapa do try e catch e pode derrubar o processo. | supor que async torna o código paralelo => Cálculos pesados continuam rodando em uma única thread e travam o serviço.
+b: Use clientes HTTP e de banco compatíveis com o modelo assíncrono. | Aguarde ou trate todas as tarefas criadas. | Envie trabalho pesado para threads, processos ou workers. | Defina tempos limite em todas as chamadas externas.
+t: corrotina :: Função que pode ser suspensa e retomada pelo laço de eventos. | laço de eventos :: Mecanismo que agenda e executa tarefas assíncronas. | chamada bloqueante :: Operação que impede o laço de prosseguir até terminar.
+q: Qual dos dois é mais rápido? :: Depende da tarefa e das bibliotecas; para entrada e saída, ambos são eficientes quando bem usados. | Posso misturar código síncrono e assíncrono? :: No Python, sim, com cuidado; no Node.js, quase tudo já é assíncrono por padrão.
+u: equipes que mantêm serviços nas duas linguagens | integrações com muitas chamadas de rede simultâneas
+x: processamento intensivo de CPU | scripts sequenciais simples
+r: py-concorrencia-async, js-erros-assincronos
+
+@ pyjs-tipagem-comparada | Python e JavaScript | tipagem com type hints e TypeScript | tipagem, type-hints, typescript, mypy
+d: Python e JavaScript são linguagens dinâmicas que ganharam sistemas de tipos opcionais: anotações de tipo verificadas por ferramentas como mypy, no Python, e TypeScript, no ecossistema JavaScript.
+d2: Nos dois ecossistemas, os tipos não mudam o comportamento em tempo de execução; eles servem para que ferramentas encontrem erros antes de o código rodar.
+f: No Python, as anotações ficam no próprio código e são ignoradas pelo interpretador; verificadores externos as analisam. O TypeScript exige uma etapa de compilação que remove os tipos e gera JavaScript. Ambos permitem adoção gradual, arquivo por arquivo.
+ex: Uma função Python def total(itens: list[Item]) -> Decimal e a equivalente TypeScript function total(itens: Item[]): number documentam o contrato. Em ambos os casos, o editor aponta quem passa um único item em vez de uma lista.
+p: Comece tipando as fronteiras: APIs, banco e configurações | Configure o verificador no modo mais rigoroso viável | Execute a verificação no pipeline | Valide em tempo de execução os dados externos | Aumente a cobertura de tipos aos poucos
+e: supor que os tipos validam dados em tempo de execução => Respostas de API fora do formato passam pela verificação e quebram depois. | silenciar erros com Any ou any => O verificador deixa de proteger justamente os trechos mais arriscados. | rodar o verificador só no computador de alguns desenvolvedores => Erros de tipo entram no repositório sem ninguém perceber.
+b: Combine tipos estáticos com validação de dados externos. | Evite Any e any, preferindo tipos desconhecidos que obriguem a verificação. | Rode o verificador no pipeline. | Use os tipos como documentação viva das funções.
+t: anotação de tipo :: Indicação explícita do tipo esperado de um valor. | verificador de tipos :: Ferramenta que analisa o código e aponta incompatibilidades. | tipagem gradual :: Possibilidade de adotar tipos aos poucos em um código existente.
+q: Type hints deixam o Python mais rápido? :: Não. O interpretador padrão ignora as anotações durante a execução. | TypeScript é outra linguagem? :: É um superconjunto do JavaScript: todo JavaScript válido é TypeScript válido, com tipos opcionais.
+u: bases de código grandes e de longa duração | bibliotecas e APIs compartilhadas entre equipes
+x: protótipos e scripts curtos | trechos com estruturas muito dinâmicas e difíceis de tipar
+r: js-typescript-basico, py-enum
+
+@ pyjs-testes-comparados | Python e JavaScript | testes com pytest e Jest | testes, pytest, jest, qualidade
+d: pytest e Jest são os executores de testes mais usados em Python e em JavaScript, com ideias semelhantes: funções de teste simples, asserções expressivas, preparação reaproveitável e relatórios claros.
+d2: Conhecer pytest e Jest em paralelo mostra que boas práticas de teste, como isolamento, nomes descritivos e dublês para dependências externas, valem nos dois ecossistemas.
+f: O pytest descobre funções iniciadas por test_ e usa fixtures injetadas por parâmetro para preparar dados. O Jest organiza testes com describe e it e oferece mocks embutidos de módulos e temporizadores. Ambos geram relatórios de cobertura e rodam testes em paralelo.
+ex: Uma fixture do pytest cria um banco temporário para cada teste do seeder Python. No serviço Node.js, o Jest substitui o cliente do mecanismo de busca por um mock e verifica os parâmetros enviados na pesquisa.
+p: Padronize a estrutura de pastas e nomes de testes em cada linguagem | Crie fixtures ou ganchos para dados de preparação | Substitua dependências externas por dublês | Configure a execução dos dois conjuntos no pipeline | Acompanhe a cobertura das regras de negócio
+e: compartilhar estado entre testes => A ordem de execução muda o resultado e as falhas ficam intermitentes. | abusar de mocks em vez de testar integrações reais => Os testes passam enquanto a integração com o banco ou a API está quebrada. | manter suítes separadas sem execução automática => Uma das linguagens fica sem testes rodando e os problemas se acumulam.
+b: Mantenha cada teste independente e repetível. | Combine testes de unidade com testes de integração. | Rode as suítes das duas linguagens no mesmo pipeline. | Use nomes de testes que descrevam o comportamento esperado.
+t: fixture :: Recurso preparado para os testes, como dados ou conexões. | mock :: Dublê que registra chamadas e devolve respostas configuradas. | executor de testes :: Ferramenta que encontra, executa e relata testes.
+q: Qual é melhor? :: Cada um é o padrão de fato no próprio ecossistema; a escolha costuma seguir a linguagem do projeto. | Posso testar a API Node.js com pytest? :: Pode, fazendo requisições HTTP, o que funciona como teste de integração entre sistemas.
+u: projetos com serviços nas duas linguagens | equipes que querem padronizar práticas de teste
+x: testes manuais que não serão repetidos | verificações que pedem ferramentas específicas, como testes de carga
+r: js-testes-node, py-mock-testes
+
+@ pyjs-lint-formatacao | Python e JavaScript | lint e formatação em Python e JavaScript | lint, formatacao, ruff, eslint
+d: Lint e formatação automáticos existem nos dois ecossistemas: Ruff e Black no Python, ESLint e Prettier no JavaScript, com o mesmo objetivo de manter o código consistente e detectar problemas cedo.
+d2: Ferramentas de lint e formatação tiram da revisão de código as discussões de estilo e apontam erros comuns, como variáveis não usadas e importações esquecidas.
+f: Os formatadores reescrevem o código segundo regras fixas, sem opções de gosto pessoal. Os linters analisam o código em busca de padrões problemáticos, e muitos oferecem correção automática. As ferramentas rodam no editor, em ganchos de pre-commit e no pipeline.
+ex: Em um repositório com API Node.js e seeder Python, o pipeline roda ESLint e Prettier na pasta src e Ruff na pasta seed. Uma importação não usada no Python ou uma Promise sem tratamento no Node impede a integração.
+p: Escolha um formatador e um linter para cada linguagem | Centralize as configurações nos arquivos do projeto | Configure o editor para formatar ao salvar | Adicione as verificações a um gancho de pre-commit | Faça o pipeline falhar quando houver problemas
+e: adotar estilos diferentes para cada pessoa da equipe => Cada alteração vem acompanhada de mudanças de formatação que dificultam a revisão. | rodar as ferramentas só no computador local => Código fora do padrão chega ao repositório quando alguém não tem a configuração. | ativar todas as regras de uma vez em um projeto antigo => Milhares de avisos desestimulam a equipe e acabam ignorados.
+b: Deixe a formatação totalmente automática. | Execute as verificações no pipeline. | Ative regras de forma gradual em projetos existentes. | Mantenha as configurações versionadas.
+t: Ruff :: Linter e formatador rápido para Python. | ESLint :: Linter configurável para JavaScript e TypeScript. | pre-commit :: Mecanismo que executa verificações antes de registrar um commit.
+q: Lint substitui revisão de código? :: Não. Ele elimina problemas mecânicos para que a revisão se concentre em lógica e design. | Os formatadores mudam o comportamento do código? :: Não. Eles alteram apenas espaçamento, quebras de linha e aspas.
+u: repositórios com várias linguagens e várias pessoas | projetos com integração contínua
+x: arquivos gerados automaticamente | experimentos rápidos e descartáveis
+r: js-lint-formatacao, revisao-codigo
+
+@ pyjs-automacao-scripts | Python e JavaScript | scripts de automação em Python e Node.js | automacao, scripts, python, nodejs
+d: Scripts de automação executam tarefas repetitivas, como gerar relatórios, migrar arquivos e preparar ambientes, e podem ser escritos tanto em Python quanto em Node.js.
+d2: A escolha entre Python e Node.js para automação costuma depender das bibliotecas necessárias e da linguagem que a equipe já domina.
+f: Python tem uma biblioteca padrão ampla para arquivos, textos, datas e processos, e é forte em manipulação de dados. Node.js se destaca em tarefas com muitas chamadas de rede e em projetos que já são JavaScript. Em ambos, bons scripts recebem parâmetros, informam o progresso e retornam códigos de saída adequados.
+ex: O comando npm run seed chama um lançador em Node.js que prepara o ambiente Python e executa o seeder. Cada parte usa a linguagem em que é mais natural, e o usuário executa um único comando.
+p: Descreva a tarefa manual passo a passo | Escolha a linguagem conforme bibliotecas e equipe | Receba parâmetros em vez de valores fixos | Torne o script seguro para reexecução | Documente o uso no README do projeto
+e: escrever scripts que só funcionam na máquina de quem criou => Caminhos fixos e dependências não declaradas impedem que outras pessoas os executem. | criar scripts que não podem ser repetidos com segurança => Uma falha no meio exige limpeza manual antes de tentar de novo. | retornar sucesso mesmo quando a tarefa falha => Pipelines e agendadores seguem em frente com dados incompletos.
+b: Declare dependências e use caminhos relativos ao projeto. | Projete os scripts para reexecução idempotente. | Retorne códigos de saída que reflitam o resultado. | Registre o que foi feito e o que foi ignorado.
+t: script idempotente :: Script que pode ser executado várias vezes com o mesmo resultado. | código de saída :: Número que informa ao sistema se o programa teve sucesso. | lançador :: Script que prepara o ambiente e chama outro programa.
+q: Shell script não seria mais simples? :: Para poucas linhas, sim; para lógica com dados, erros e testes, Python ou Node.js são mais fáceis de manter. | Posso misturar linguagens em um projeto? :: Pode, desde que a execução seja documentada e padronizada.
+u: preparação de ambientes e cargas de dados | rotinas repetitivas de manutenção
+x: tarefas executadas uma única vez | operações que exigem decisão humana a cada passo
+r: py-argparse, pyjs-interoperabilidade
+
+@ pyjs-interoperabilidade | Python e JavaScript | integração entre serviços Python e Node.js | integracao, json, http, microsservicos
+d: Integrar serviços Python e Node.js significa fazê-los trocar dados por meio de formatos e protocolos comuns, como JSON sobre HTTP, filas de mensagens ou um banco compartilhado.
+d2: Python e Node.js não chamam funções um do outro diretamente; eles se comunicam por contratos de dados bem definidos.
+f: A forma mais comum é uma API HTTP com JSON. Filas desacoplam os serviços quando a resposta não precisa ser imediata. Subprocessos servem para tarefas pontuais, em que um programa executa o outro e lê sua saída. Em todos os casos, é preciso padronizar datas, números e codificação.
+ex: Um serviço Node.js publica um pedido de relatório em uma fila. Um trabalhador Python, que usa bibliotecas de análise de dados, gera o relatório e grava o resultado. O serviço Node apenas consulta o status, sem depender da linguagem do trabalhador.
+p: Escolha o mecanismo de comunicação conforme a necessidade de resposta | Defina o contrato dos dados com um esquema | Padronize datas em ISO 8601 e valores decimais como texto | Trate falhas e tempos limite nos dois lados | Escreva testes de contrato entre os serviços
+e: compartilhar tabelas do banco sem contrato entre os serviços => Uma mudança de coluna feita por um time quebra o outro serviço sem aviso. | trocar números decimais como ponto flutuante => Valores monetários chegam com diferenças de arredondamento. | ignorar a saída de erro de subprocessos => Falhas do programa chamado passam despercebidas e o processo principal segue com dados incompletos.
+b: Defina contratos explícitos e versionados. | Use formatos de data e número que não percam precisão. | Verifique códigos de saída e capture a saída de erro de subprocessos. | Prefira filas quando o processamento puder ser assíncrono.
+t: contrato de dados :: Acordo formal sobre a estrutura das mensagens trocadas. | subprocesso :: Programa executado por outro programa. | teste de contrato :: Teste que verifica se produtor e consumidor seguem o mesmo acordo.
+q: Vale a pena manter duas linguagens no mesmo sistema? :: Vale quando cada uma traz bibliotecas ou competências essenciais; caso contrário, uma linguagem simplifica a operação. | Qual é o mecanismo mais simples? :: Para tarefas pontuais, um subprocesso; para serviços contínuos, uma API HTTP.
+u: sistemas com análise de dados em Python e API em Node.js | migrações graduais entre linguagens
+x: projetos pequenos que uma única linguagem resolve | integrações com chamadas muito frequentes e de baixa latência
+r: pyjs-automacao-scripts, serializacao-dados
+
+@ pyjs-ambientes-isolados | Python e JavaScript | ambientes isolados com venv e node_modules | venv, node_modules, ambientes, dependências
+d: Ambientes isolados garantem que cada projeto use suas próprias versões de dependências: no Python, por meio de ambientes virtuais; no Node.js, pela pasta node_modules de cada projeto.
+d2: Isolar ambientes evita o clássico "funciona na minha máquina", causado por versões diferentes de bibliotecas instaladas globalmente.
+f: Um ambiente virtual Python é uma pasta com um interpretador e um diretório de pacotes próprios, ativado pelo terminal ou chamado diretamente. No Node.js, a resolução de módulos procura node_modules a partir da pasta do arquivo. Nenhuma das duas pastas deve ser versionada; elas são recriadas a partir dos arquivos de dependências.
+ex: Um projeto chama .venv/bin/python seed/seed.py para garantir que o seeder use o psycopg instalado no ambiente do projeto. A API usa o node_modules local criado por npm ci, sem interferência de pacotes globais.
+p: Crie o ambiente virtual dentro da pasta do projeto | Adicione .venv e node_modules ao .gitignore | Instale dependências a partir dos arquivos declarados | Chame o interpretador do ambiente em scripts automatizados | Documente como recriar os ambientes do zero
+e: versionar a pasta node_modules ou o .venv => O repositório fica enorme e cheio de arquivos específicos de um sistema operacional. | depender de pacotes instalados globalmente => O projeto quebra em máquinas novas e no servidor de integração. | esquecer de ativar o ambiente virtual => Pacotes são instalados no Python do sistema, e o script falha ao rodar em outro terminal.
+b: Ignore as pastas de dependências no controle de versão. | Recrie os ambientes a partir dos arquivos de dependências. | Chame explicitamente o interpretador do ambiente em scripts. | Fixe a versão da linguagem em um arquivo do projeto.
+t: ambiente virtual :: Instalação isolada de pacotes Python para um projeto. | node_modules :: Pasta onde o npm instala as dependências de um projeto. | resolução de módulos :: Processo que encontra o arquivo correspondente a uma importação.
+q: Preciso ativar o venv sempre? :: Não, se chamar diretamente o interpretador que está dentro dele. | Contêineres substituem ambientes isolados? :: Podem substituir em produção, mas os ambientes locais continuam úteis no desenvolvimento.
+u: máquinas com vários projetos ao mesmo tempo | pipelines que precisam reproduzir o ambiente do desenvolvedor
+x: ferramentas de linha de comando instaladas para uso geral | projetos já executados inteiramente em contêineres
+r: pyjs-gerenciadores-pacotes, py-pyproject

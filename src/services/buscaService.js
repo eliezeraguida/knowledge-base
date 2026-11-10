@@ -4,7 +4,7 @@ import { pool } from '../config/database.js';
 // Pesquisa textual no Typesense
 export async function buscarArtigos(termo, pagina = 1, limite = 10) {
     const resultado = await typesense
-        .collections('artigos')
+        .collections(process.env.TYPESENSE_COLLECTION || 'artigos')
         .documents()
         .search({
             q: termo,

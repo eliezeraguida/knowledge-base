@@ -1,0 +1,211 @@
+# Inteligência Artificial — 15 tópicos novos
+
+@ arvores-decisao | Inteligência Artificial | árvores de decisão | arvores-de-decisao, aprendizado de máquina, classificação, interpretabilidade
+d: Árvores de decisão são modelos de aprendizado de máquina que fazem previsões seguindo uma sequência de perguntas sobre os atributos dos dados, como em um fluxograma.
+d2: Uma árvore de decisão aprende regras do tipo "se o valor da compra for maior que mil e o cliente for novo, então revisar", fáceis de ler e explicar.
+f: Durante o treinamento, o algoritmo escolhe em cada nó o atributo e o ponto de corte que melhor separam as classes, medindo a pureza dos grupos com índices como Gini ou entropia. O processo se repete até atingir critérios de parada, como profundidade máxima. Para prever, o exemplo percorre a árvore até uma folha.
+ex: Uma árvore treinada para aprovar crédito aprende que clientes com renda acima de certo valor e sem atrasos recentes têm baixo risco. O analista consegue mostrar ao cliente exatamente quais critérios levaram à decisão.
+p: Prepare os dados e separe conjuntos de treino e teste | Treine uma árvore com profundidade limitada | Avalie o desempenho no conjunto de teste | Ajuste profundidade e tamanho mínimo das folhas | Visualize a árvore para validar as regras com especialistas
+e: deixar a árvore crescer sem limite de profundidade => O modelo decora o conjunto de treino e erra muito em dados novos. | interpretar uma árvore instável como verdade absoluta => Pequenas mudanças nos dados geram árvores muito diferentes e conclusões contraditórias. | usar atributos que vazam a resposta => O modelo parece excelente no teste e falha em produção.
+b: Limite a profundidade e o tamanho mínimo das folhas. | Valide o modelo com validação cruzada. | Revise os atributos para evitar vazamento de informação. | Use conjuntos de árvores quando a precisão for mais importante que a explicação.
+t: nó :: Ponto da árvore em que uma pergunta divide os dados. | folha :: Ponto final da árvore que contém a previsão. | índice de Gini :: Medida de impureza usada para escolher as divisões.
+q: Árvores precisam de dados normalizados? :: Não. As divisões dependem apenas da ordem dos valores, não da escala. | Árvores servem para regressão? :: Sim. Nas árvores de regressão, cada folha prevê um valor numérico.
+u: decisões que precisam ser explicadas a pessoas | primeiros modelos sobre dados tabulares
+x: problemas com imagens, áudio ou texto livre | situações que exigem a maior precisão possível com um único modelo simples
+r: ensembles, regressao-logistica
+
+@ ensembles | Inteligência Artificial | random forest e métodos de ensemble | ensemble, random-forest, gradient-boosting, aprendizado de máquina
+d: Métodos de ensemble combinam vários modelos para obter previsões mais precisas e estáveis do que qualquer modelo isolado, como no random forest e no gradient boosting.
+d2: Em vez de confiar em uma única árvore de decisão, um ensemble consulta centenas delas e combina as respostas.
+f: No random forest, cada árvore é treinada com uma amostra diferente dos dados e um subconjunto aleatório de atributos, e o resultado é a votação ou a média. No gradient boosting, as árvores são treinadas em sequência, cada uma corrigindo os erros das anteriores. Os dois métodos dominam competições com dados tabulares.
+ex: Uma empresa de energia prevê o consumo diário com gradient boosting usando temperatura, dia da semana e feriados. O erro médio caiu pela metade em relação a uma regressão linear simples.
+p: Comece com um random forest com parâmetros padrão como referência | Experimente gradient boosting com taxa de aprendizado baixa | Ajuste os hiperparâmetros com validação cruzada | Use parada antecipada no boosting | Analise a importância dos atributos
+e: aumentar indefinidamente o número de iterações do boosting => O modelo passa a ajustar ruído e perde desempenho em dados novos. | interpretar a importância de atributos como causalidade => Decisões de negócio são tomadas com base em correlações enganosas. | ajustar hiperparâmetros olhando o conjunto de teste => O desempenho relatado fica otimista e não se repete em produção.
+b: Use validação cruzada para escolher hiperparâmetros. | Reserve um conjunto de teste intocado para a avaliação final. | Use parada antecipada no boosting. | Explique previsões individuais com técnicas apropriadas.
+t: bagging :: Treino de vários modelos em amostras diferentes e combinação dos resultados. | boosting :: Treino sequencial em que cada modelo corrige os erros do anterior. | hiperparâmetro :: Configuração do algoritmo definida antes do treino.
+q: Random forest sofre de overfitting? :: É mais resistente que uma única árvore, mas ainda pode ajustar ruído com árvores muito profundas e poucos dados. | Qual é melhor, random forest ou boosting? :: O boosting costuma ser mais preciso, e o random forest é mais simples de ajustar.
+u: previsões sobre dados tabulares, como vendas e risco | problemas em que a precisão importa mais do que a explicação simples
+x: dados de imagem, áudio e texto, mais adequados a redes neurais | situações com poucos dados e necessidade de regras simples
+r: arvores-decisao, engenharia-atributos
+
+@ kmeans | Inteligência Artificial | agrupamento com k-means | k-means, agrupamento, aprendizado-nao-supervisionado, clusters
+d: K-means é um algoritmo de aprendizado não supervisionado que divide os dados em k grupos, de modo que cada ponto fique no grupo cujo centro está mais próximo.
+d2: Com k-means, uma base de clientes sem rótulos pode ser dividida em segmentos com comportamentos parecidos, como compradores frequentes e ocasionais.
+f: O algoritmo escolhe k centros iniciais, atribui cada ponto ao centro mais próximo, recalcula os centros como a média dos pontos de cada grupo e repete até estabilizar. O resultado depende da escala dos atributos e dos centros iniciais. Métodos como o do cotovelo ajudam a escolher k.
+ex: Uma loja agrupa clientes por frequência de compra, valor médio e tempo desde a última compra. O k-means encontra quatro grupos, e um deles, de clientes que compravam muito e pararam, recebe uma campanha específica.
+p: Selecione e padronize os atributos | Teste vários valores de k | Avalie a separação dos grupos com métricas e gráficos | Execute várias inicializações e mantenha a melhor | Descreva cada grupo em termos de negócio
+e: aplicar k-means sem padronizar os atributos => O atributo com a maior escala domina o cálculo de distância e os grupos ficam sem sentido. | usar k-means em grupos de formatos alongados ou de tamanhos muito diferentes => O algoritmo divide grupos naturais ao meio e junta grupos distintos. | escolher k sem análise => O número de grupos não reflete a estrutura dos dados.
+b: Padronize os atributos antes de agrupar. | Compare vários valores de k. | Use inicialização inteligente e várias execuções. | Valide os grupos com especialistas do negócio.
+t: centroide :: Ponto central de um grupo. | aprendizado não supervisionado :: Aprendizado sem rótulos de resposta. | método do cotovelo :: Técnica gráfica para escolher o número de grupos.
+q: K-means sempre encontra os mesmos grupos? :: Não. O resultado depende da inicialização, por isso se executa várias vezes. | Funciona com atributos categóricos? :: Não diretamente; outros algoritmos ou codificações são mais adequados.
+u: segmentação de clientes e produtos | exploração inicial de dados sem rótulos
+x: grupos com formatos irregulares | dados categóricos sem tratamento
+r: pca, sistemas-recomendacao
+
+@ regressao-linear | Inteligência Artificial | regressão linear | regressão, estatistica, aprendizado de máquina, previsao
+d: Regressão linear é o modelo que prevê um valor numérico como uma combinação linear dos atributos, ajustando os coeficientes que minimizam o erro quadrático.
+d2: Com regressão linear, é possível estimar, por exemplo, o preço de um imóvel a partir da área, do número de quartos e da localização, e entender o peso de cada fator.
+f: O modelo encontra a reta, ou hiperplano, que minimiza a soma dos quadrados das diferenças entre previsões e valores reais. Cada coeficiente indica quanto a previsão muda quando o atributo aumenta uma unidade, mantidos os demais. Regularizações como Ridge e Lasso reduzem coeficientes para evitar ajuste excessivo.
+ex: Um portal de imóveis ajusta uma regressão em que cada metro quadrado acrescenta cerca de quatro mil reais ao preço, com ajustes por bairro. O modelo é simples, rápido e serve como referência para modelos mais complexos.
+p: Explore a relação entre atributos e alvo com gráficos | Trate valores ausentes e atributos categóricos | Ajuste o modelo no conjunto de treino | Avalie o erro no conjunto de teste | Verifique os resíduos para identificar padrões não capturados
+e: aplicar regressão linear a relações claramente não lineares => O modelo erra de forma sistemática em faixas inteiras de valores. | interpretar coeficientes de atributos muito correlacionados => Os coeficientes ficam instáveis e podem até ter sinais trocados. | extrapolar muito além da faixa dos dados de treino => As previsões perdem o sentido fora da região observada.
+b: Comece por um modelo linear como referência. | Analise os resíduos após o ajuste. | Use regularização quando houver muitos atributos. | Evite previsões fora da faixa observada.
+t: coeficiente :: Peso de um atributo na previsão. | resíduo :: Diferença entre o valor real e o previsto. | regularização :: Penalidade que reduz coeficientes para evitar ajuste excessivo.
+q: Regressão linear é aprendizado de máquina? :: Sim. É um dos modelos supervisionados mais simples e ainda muito útil. | Posso modelar curvas com regressão linear? :: Sim, criando atributos transformados, como quadrados ou logaritmos.
+u: previsões numéricas com relações aproximadamente lineares | análises em que é preciso explicar o efeito de cada fator
+x: relações complexas e não lineares sem transformação dos atributos | classificação em categorias
+r: regressao-logistica, engenharia-atributos
+
+@ regressao-logistica | Inteligência Artificial | regressão logística | regressao-logistica, classificação, probabilidade, aprendizado de máquina
+d: Regressão logística é um modelo de classificação que estima a probabilidade de um exemplo pertencer a uma classe, aplicando a função logística a uma combinação linear dos atributos.
+d2: Apesar do nome, a regressão logística é usada para classificar, como prever se um cliente vai cancelar o serviço, com uma probabilidade associada.
+f: O modelo calcula uma pontuação linear e a transforma em probabilidade entre zero e um com a função sigmoide. Os coeficientes são ajustados para maximizar a verossimilhança dos dados de treino. Um limiar, normalmente 0,5, converte a probabilidade em classe, e pode ser ajustado conforme o custo de cada tipo de erro.
+ex: Um provedor de internet estima a probabilidade de cancelamento de cada assinante. Os clientes com probabilidade acima de 0,7 recebem uma ligação da equipe de retenção.
+p: Defina claramente a classe positiva | Prepare e padronize os atributos | Treine o modelo com regularização | Avalie com métricas adequadas ao desbalanceamento | Escolha o limiar com base no custo dos erros
+e: usar sempre o limiar de 0,5 => Em problemas desbalanceados, o modelo quase nunca prevê a classe rara que interessa. | avaliar apenas pela acurácia => Um modelo que sempre prevê a classe majoritária parece excelente. | ignorar a calibração das probabilidades => Decisões baseadas na probabilidade ficam distorcidas.
+b: Ajuste o limiar conforme o custo de falsos positivos e falsos negativos. | Use precisão, revocação e curvas de avaliação. | Verifique a calibração das probabilidades. | Compare com modelos mais complexos antes de descartá-la.
+t: função sigmoide :: Função que transforma qualquer número em um valor entre zero e um. | limiar :: Valor de corte que transforma probabilidade em classe. | calibração :: Correspondência entre probabilidades previstas e frequências reais.
+q: Por que usar regressão logística se existem modelos melhores? :: Ela é rápida, interpretável e muitas vezes tem desempenho próximo dos modelos complexos. | Ela funciona para mais de duas classes? :: Sim, com extensões como a regressão multinomial.
+u: classificação binária com necessidade de explicar fatores | estimativas de probabilidade para priorizar ações
+x: fronteiras de decisão muito complexas sem engenharia de atributos | dados de imagem e áudio
+r: regressao-linear, arvores-decisao
+
+@ engenharia-atributos | Inteligência Artificial | engenharia de atributos | engenharia-de-atributos, features, preparacao-de-dados, aprendizado de máquina
+d: Engenharia de atributos é o trabalho de transformar dados brutos em variáveis que ajudam o modelo a aprender, como proporções, contagens, datas decompostas e codificações de categorias.
+d2: Em muitos projetos, bons atributos melhoram o resultado mais do que trocar o algoritmo.
+f: Atributos numéricos podem ser padronizados, transformados com logaritmo ou divididos em faixas. Categorias viram vetores numéricos por codificação. Datas geram dia da semana, mês e feriados. Agregações históricas, como média de compras nos últimos trinta dias, capturam comportamento. Tudo precisa ser calculado da mesma forma no treino e na produção.
+ex: Para prever atrasos de entrega, a equipe cria atributos como distância, dia da semana, previsão de chuva e número de entregas do motorista no dia. O modelo melhora mais com esses atributos do que com a troca por um algoritmo mais sofisticado.
+p: Converse com especialistas sobre o que influencia o resultado | Crie atributos candidatos a partir dos dados brutos | Calcule os atributos usando apenas informações disponíveis no momento da previsão | Avalie o ganho de cada atributo | Centralize o cálculo para treino e produção
+e: usar informação do futuro para criar atributos => O modelo tem desempenho irreal no teste e falha em produção. | calcular atributos de forma diferente no treino e na produção => As previsões ficam erradas mesmo com um modelo bem treinado. | ajustar a padronização usando todos os dados antes da divisão => Informações do conjunto de teste vazam para o treino.
+b: Calcule atributos apenas com dados disponíveis no momento da previsão. | Reaproveite o mesmo código no treino e na produção. | Ajuste transformações apenas no conjunto de treino. | Documente a origem e o significado de cada atributo.
+t: atributo :: Variável de entrada usada pelo modelo. | vazamento de dados :: Uso indevido de informação indisponível no momento real da previsão. | codificação one-hot :: Representação de categorias como vetores binários.
+q: Redes neurais dispensam engenharia de atributos? :: Para imagens e texto, em grande parte sim; para dados tabulares, bons atributos continuam fazendo diferença. | Quantos atributos devo criar? :: Os que trouxerem ganho comprovado; atributos inúteis aumentam o custo e o risco de ajuste excessivo.
+u: modelos sobre dados tabulares de negócio | projetos em que o algoritmo já foi otimizado e o desempenho estagnou
+x: problemas com dados brutos de imagem e áudio | atributos que dependem de informações do futuro
+r: ensembles, mlops
+
+@ cnn | Inteligência Artificial | redes neurais convolucionais | cnn, visao-computacional, redes neurais, deep learning
+d: Redes neurais convolucionais são redes especializadas em dados com estrutura espacial, como imagens, que aprendem filtros capazes de detectar bordas, texturas e formas.
+d2: As redes convolucionais transformaram a visão computacional, permitindo reconhecer objetos, ler placas e analisar exames de imagem com alta precisão.
+f: Camadas de convolução aplicam pequenos filtros que percorrem a imagem e geram mapas de características. Camadas de agrupamento reduzem a resolução, mantendo as informações mais relevantes. As primeiras camadas detectam padrões simples, e as mais profundas combinam esses padrões em conceitos complexos.
+ex: Uma seguradora usa uma rede convolucional pré-treinada e ajustada com fotos de sinistros para classificar o tipo de dano em veículos. A triagem inicial, antes manual, passou a levar segundos.
+p: Reúna e rotule imagens representativas | Parta de um modelo pré-treinado | Aplique aumento de dados, como rotações e cortes | Ajuste o modelo e avalie em imagens nunca vistas | Monitore o desempenho com imagens reais de produção
+e: treinar com imagens muito diferentes das de produção => O modelo acerta no teste e falha com fotos reais, tiradas em outras condições. | ignorar o desbalanceamento entre classes => O modelo aprende a prever sempre a classe mais frequente. | treinar do zero com poucas imagens => O modelo decora os exemplos e não generaliza.
+b: Use transferência de aprendizado com modelos pré-treinados. | Garanta que os dados de treino representem as condições reais. | Aplique aumento de dados. | Avalie por classe, não só no total.
+t: convolução :: Operação que aplica um filtro a regiões da imagem. | mapa de características :: Resultado da aplicação de um filtro. | transferência de aprendizado :: Reaproveitamento de um modelo treinado em outra tarefa.
+q: Preciso de milhões de imagens? :: Com transferência de aprendizado, algumas centenas por classe podem bastar. | Redes convolucionais servem só para imagens? :: Também são usadas em áudio e séries temporais, que têm estrutura local semelhante.
+u: classificação e detecção de objetos em imagens | inspeção visual automatizada
+x: dados tabulares simples | problemas com pouquíssimos exemplos e sem modelos pré-treinados
+r: transformers-atencao, fine-tuning
+
+@ transformers-atencao | Inteligência Artificial | transformers e mecanismo de atenção | transformers, atencao, llm, nlp
+d: Transformers são arquiteturas de redes neurais baseadas no mecanismo de atenção, que permite ao modelo relacionar cada parte da entrada com todas as outras, e são a base dos grandes modelos de linguagem.
+d2: O mecanismo de atenção faz o modelo decidir, para cada palavra, quais outras palavras do texto são mais relevantes para entendê-la.
+f: A entrada é dividida em tokens convertidos em vetores. Em cada camada, a atenção calcula pesos entre todos os pares de tokens e combina as informações. Codificações de posição informam a ordem. Por processar os tokens em paralelo, o treinamento aproveita bem as placas gráficas, mas o custo cresce com o quadrado do tamanho do contexto.
+ex: Na frase "o banco fechou porque o rio subiu", a atenção ajuda o modelo a associar banco a rio, entendendo que se trata da margem. Em "o banco fechou a agência", a associação com agência indica a instituição financeira.
+p: Entenda a tokenização usada pelo modelo | Defina o tamanho de contexto necessário | Escolha entre usar o modelo pronto, ajustá-lo ou usar recuperação de contexto | Avalie com exemplos reais da tarefa | Monitore custos proporcionais ao número de tokens
+e: enviar documentos enormes sem necessidade => O custo e a latência crescem e informações importantes se perdem no meio do contexto. | supor que o modelo entende o mundo como uma pessoa => Respostas plausíveis, porém incorretas, são aceitas sem verificação. | ignorar o limite de contexto => Partes da entrada são cortadas e o resultado fica incompleto.
+b: Envie apenas o contexto relevante. | Verifique respostas em tarefas críticas. | Meça custo e latência por requisição. | Combine com recuperação de documentos quando o conhecimento for específico.
+t: atenção :: Mecanismo que pondera a relevância entre partes da entrada. | token :: Unidade de texto processada pelo modelo. | janela de contexto :: Quantidade máxima de tokens que o modelo considera de uma vez.
+q: Transformers só funcionam com texto? :: Não. São usados também em imagens, áudio e dados de várias modalidades. | Por que contextos longos são caros? :: Porque a atenção compara todos os tokens entre si, e o custo cresce rapidamente com o tamanho.
+u: tarefas de linguagem, como resumo, tradução e classificação | sistemas de busca e assistentes baseados em documentos
+x: problemas simples resolvidos por regras ou modelos clássicos | aplicações sem orçamento para o custo computacional
+r: fine-tuning, engenharia-prompt
+
+@ fine-tuning | Inteligência Artificial | ajuste fino de modelos | fine-tuning, llm, transferencia-de-aprendizado, deep learning
+d: Ajuste fino é o processo de continuar o treinamento de um modelo pré-treinado com dados específicos de uma tarefa, adaptando seu comportamento sem treinar do zero.
+d2: Com ajuste fino, um modelo genérico aprende o vocabulário, o formato ou o estilo de um domínio, como classificar chamados de suporte de uma empresa.
+f: O modelo parte dos pesos já aprendidos e é treinado com exemplos rotulados, normalmente com taxa de aprendizado baixa. Técnicas eficientes, como adaptadores de baixa ordem, ajustam apenas uma pequena parte dos parâmetros, reduzindo custo e memória. A avaliação compara o modelo ajustado com o original e com alternativas mais simples.
+ex: Uma empresa de folha de pagamento ajusta um modelo de linguagem pequeno com dez mil chamados rotulados. O modelo passa a classificar os chamados em vinte categorias com precisão maior que a do modelo genérico com instruções.
+p: Confirme que instruções e exemplos no prompt não bastam | Reúna e revise exemplos de alta qualidade | Separe dados de treino, validação e teste | Ajuste o modelo com técnica eficiente em parâmetros | Compare com a solução anterior em métricas da tarefa
+e: fazer ajuste fino com dados ruidosos ou inconsistentes => O modelo aprende os erros e passa a reproduzi-los com confiança. | ajustar para injetar conhecimento que muda com frequência => O modelo fica desatualizado e precisa ser retreinado a cada mudança. | treinar por muitas épocas => O modelo esquece capacidades gerais e se ajusta demais aos exemplos.
+b: Priorize qualidade dos exemplos sobre quantidade. | Use recuperação de documentos para conhecimento que muda. | Monitore desempenho em validação durante o treino. | Mantenha um conjunto de teste representativo.
+t: modelo pré-treinado :: Modelo treinado em grande volume de dados genéricos. | adaptador :: Pequeno conjunto de parâmetros adicionais ajustados na tarefa. | esquecimento catastrófico :: Perda de capacidades anteriores após o ajuste.
+q: Ajuste fino ou RAG? :: Ajuste fino muda comportamento e formato; RAG fornece conhecimento atualizado. Muitas soluções combinam os dois. | Quantos exemplos são necessários? :: Depende da tarefa; centenas a milhares de exemplos bem feitos costumam trazer ganhos.
+u: tarefas específicas e repetitivas com exemplos disponíveis | padronização de formato e estilo de respostas
+x: conhecimento que muda com frequência | problemas que boas instruções já resolvem
+r: transformers-atencao, avaliacao-llm
+
+@ engenharia-prompt | Inteligência Artificial | engenharia de prompt | prompt, llm, instrucoes, ia-generativa
+d: Engenharia de prompt é a prática de escrever instruções, contexto e exemplos para modelos de linguagem de forma que produzam respostas úteis, corretas e no formato desejado.
+d2: Um bom prompt diz ao modelo qual é a tarefa, quem é o público, que informações usar, quais regras seguir e como entregar o resultado.
+f: O modelo gera texto condicionado a tudo o que recebe. Instruções claras, exemplos de entrada e saída, delimitação do contexto e pedidos de formato estruturado reduzem ambiguidades. Prompts são versionados e avaliados com conjuntos de exemplos, como qualquer outro componente do sistema.
+ex: Um classificador de chamados passou de respostas inconsistentes para um formato JSON estável após o prompt incluir a lista de categorias, três exemplos comentados e a instrução de responder "indefinido" quando não houver informação suficiente.
+p: Descreva a tarefa, o público e o objetivo | Forneça o contexto necessário, delimitado | Inclua exemplos representativos | Defina o formato de saída | Avalie o prompt com um conjunto fixo de casos
+e: escrever instruções vagas e esperar resultados precisos => O modelo preenche lacunas com suposições e as respostas variam. | ajustar o prompt com base em um único exemplo => A mudança melhora um caso e piora vários outros. | colocar dados sensíveis desnecessários no prompt => Informações pessoais são enviadas a serviços externos sem necessidade.
+b: Seja explícito sobre tarefa, regras e formato. | Avalie mudanças com um conjunto de casos fixo. | Versione os prompts. | Envie apenas os dados necessários.
+t: prompt :: Texto de entrada que orienta o modelo. | exemplos no prompt :: Pares de entrada e saída incluídos para demonstrar a tarefa. | saída estruturada :: Resposta em formato definido, como JSON.
+q: Engenharia de prompt vai deixar de existir? :: Modelos melhores reduzem truques, mas comunicar claramente a tarefa e avaliar resultados continua necessário. | Preciso de exemplos em todo prompt? :: Não, mas eles ajudam muito em formatos e critérios específicos.
+u: aplicações que usam modelos de linguagem em produção | tarefas de extração, classificação e redação
+x: problemas que regras simples resolvem de forma determinística | decisões críticas sem revisão humana
+r: avaliacao-llm, transformers-atencao
+
+@ avaliacao-llm | Inteligência Artificial | avaliação de modelos de linguagem | avaliacao, llm, metricas, qualidade
+d: Avaliar modelos de linguagem é medir, de forma sistemática, se as respostas são corretas, úteis, seguras e consistentes para a tarefa da aplicação.
+d2: Sem avaliação, cada mudança de modelo ou de prompt é um palpite; com um conjunto de casos e métricas, é possível comparar versões com segurança.
+f: A equipe monta um conjunto de exemplos representativos com respostas esperadas ou critérios de qualidade. Métricas automáticas verificam formato e correspondência; avaliações por rubricas, feitas por pessoas ou por outro modelo, julgam qualidade. Os resultados são comparados entre versões antes de qualquer mudança em produção.
+ex: Um assistente de busca é avaliado com duzentas perguntas reais e as respostas aprovadas por especialistas. Uma troca de modelo aumentou a fluência, mas reduziu a citação correta de fontes de 92% para 81%, e a mudança foi adiada.
+p: Defina o que é uma boa resposta para a tarefa | Monte um conjunto de casos representativos, incluindo difíceis | Escolha métricas automáticas e rubricas | Avalie cada versão antes de publicar | Acrescente ao conjunto os erros encontrados em produção
+e: avaliar apenas com exemplos fáceis => O sistema parece ótimo e falha com perguntas reais e ambíguas. | confiar apenas em avaliação automática por outro modelo => Vieses do avaliador passam despercebidos e distorcem as conclusões. | mudar modelo ou prompt sem comparar com a versão anterior => Regressões chegam aos usuários sem ninguém perceber.
+b: Inclua casos difíceis e de borda no conjunto de avaliação. | Combine métricas automáticas com revisão humana por amostragem. | Compare sempre com a versão atual antes de trocar. | Atualize o conjunto com falhas reais.
+t: conjunto de avaliação :: Coleção fixa de casos usada para comparar versões. | rubrica :: Critérios explícitos para julgar a qualidade de uma resposta. | regressão :: Piora de desempenho em casos que antes funcionavam.
+q: Métricas como acurácia servem para respostas abertas? :: Só em parte; respostas abertas pedem rubricas e julgamentos de qualidade. | Quantos casos são necessários? :: Algumas centenas bem escolhidos já permitem comparações úteis.
+u: aplicações com modelos de linguagem em produção | comparação entre modelos, prompts e configurações
+x: experimentos descartáveis de exploração | decisões baseadas em impressões sem casos registrados
+r: engenharia-prompt, vies-equidade
+
+@ vies-equidade | Inteligência Artificial | viés e equidade em modelos de IA | vies, equidade, etica, ia-responsavel
+d: Viés em modelos de IA ocorre quando as previsões prejudicam sistematicamente certos grupos de pessoas, geralmente por reflexo de desigualdades presentes nos dados de treino.
+d2: Um modelo pode ter boa precisão geral e, ainda assim, errar muito mais para um grupo específico, o que exige medir o desempenho por grupo.
+f: Dados históricos carregam decisões passadas, e o modelo aprende esses padrões. Atributos aparentemente neutros, como CEP, podem funcionar como substitutos de características sensíveis. Métricas de equidade comparam taxas de erro e de aprovação entre grupos, e ajustes podem ser feitos nos dados, no treino ou no limiar de decisão.
+ex: Um modelo de triagem de currículos aprendeu com contratações antigas e passou a pontuar menos candidatas de determinados cursos. A auditoria por grupo revelou a diferença, e a equipe retirou atributos substitutos e passou a revisar manualmente os casos de fronteira.
+p: Identifique os grupos potencialmente afetados | Meça o desempenho e as taxas de decisão por grupo | Investigue atributos que funcionam como substitutos | Aplique mitigações e meça novamente | Documente limitações e mantenha revisão humana em decisões importantes
+e: avaliar apenas a precisão geral => Diferenças graves entre grupos ficam escondidas na média. | remover o atributo sensível e considerar o problema resolvido => Outros atributos correlacionados continuam reproduzindo o mesmo viés. | automatizar decisões de alto impacto sem revisão => Erros sistemáticos atingem pessoas sem possibilidade de contestação.
+b: Meça métricas por grupo. | Investigue atributos substitutos. | Mantenha revisão humana em decisões de alto impacto. | Documente dados, limitações e usos adequados do modelo.
+t: viés algorítmico :: Erro sistemático que desfavorece determinados grupos. | atributo substituto :: Variável que indiretamente representa uma característica sensível. | auditoria de modelo :: Avaliação estruturada de desempenho, riscos e impactos.
+q: Um modelo pode ser totalmente imparcial? :: Dificilmente; diferentes definições de equidade podem até ser incompatíveis entre si, e é preciso escolher conscientemente. | Isso é só uma questão técnica? :: Não. Envolve decisões éticas, legais e de negócio.
+u: modelos que afetam crédito, emprego, saúde e acesso a serviços | auditorias de sistemas automatizados
+x: modelos sem impacto sobre pessoas, como previsão de falhas de máquinas | justificativas para dispensar a revisão humana
+r: avaliacao-llm, engenharia-atributos
+
+@ pca | Inteligência Artificial | redução de dimensionalidade com PCA | pca, reducao-de-dimensionalidade, estatistica, visualizacao
+d: A análise de componentes principais, ou PCA, é uma técnica que transforma muitos atributos correlacionados em poucos componentes que preservam a maior parte da variação dos dados.
+d2: Com PCA, um conjunto com cem colunas pode ser resumido em dez componentes, facilitando visualizações e reduzindo o custo de modelos.
+f: Os dados são centralizados e padronizados. O PCA encontra direções ortogonais em que os dados variam mais, chamadas componentes principais, ordenadas pela variância explicada. Projetar os dados nos primeiros componentes reduz a dimensão com a menor perda de informação possível no sentido linear.
+ex: Uma análise de sessenta indicadores de desempenho de lojas mostra que três componentes explicam 85% da variação. Um gráfico com os dois primeiros revela grupos de lojas com perfis parecidos.
+p: Padronize os atributos | Ajuste o PCA no conjunto de treino | Analise a variância explicada por componente | Escolha o número de componentes | Aplique a mesma transformação aos dados novos
+e: aplicar PCA sem padronizar => Atributos com escalas maiores dominam os componentes. | ajustar o PCA usando também os dados de teste => Informações do teste vazam para o processo de treino. | interpretar componentes como se fossem atributos originais => Conclusões erradas são tiradas de combinações difíceis de explicar.
+b: Padronize antes de aplicar. | Ajuste a transformação apenas no treino. | Escolha componentes pela variância explicada. | Documente o que cada componente representa, quando possível.
+t: componente principal :: Direção de maior variação nos dados. | variância explicada :: Proporção da variação total capturada por um componente. | dimensionalidade :: Número de atributos que descrevem cada exemplo.
+q: PCA melhora qualquer modelo? :: Não. Pode reduzir ruído e custo, mas também descartar informação útil para a tarefa. | PCA serve para visualizar dados? :: Sim, projetando os dados em dois ou três componentes.
+u: visualização de dados com muitas dimensões | redução de atributos correlacionados antes de treinar modelos
+x: relações fortemente não lineares | situações em que a interpretação dos atributos originais é obrigatória
+r: kmeans, sistemas-recomendacao
+
+@ sistemas-recomendacao | Inteligência Artificial | sistemas de recomendação | recomendacao, filtragem-colaborativa, personalizacao, aprendizado de máquina
+d: Sistemas de recomendação sugerem itens relevantes para cada usuário, como produtos, filmes ou artigos, com base em comportamento, características dos itens ou ambos.
+d2: Recomendações aparecem em listas como "quem leu este artigo também leu", combinando sinais de muitos usuários para personalizar a experiência.
+f: A filtragem colaborativa usa o histórico de interações, encontrando usuários ou itens com padrões semelhantes. A filtragem baseada em conteúdo compara atributos, como categorias e tags. Abordagens híbridas combinam as duas e tratam o problema de itens e usuários novos, sem histórico.
+ex: Uma base de conhecimento recomenda artigos relacionados usando as tags e categorias em comum. Quando houver histórico de leitura suficiente, a equipe planeja acrescentar a filtragem colaborativa.
+p: Defina o objetivo da recomendação e como medir sucesso | Reúna interações e atributos dos itens | Comece com uma abordagem simples, como popularidade ou conteúdo | Avalie offline e depois com testes com usuários | Trate itens e usuários novos de forma específica
+e: recomendar apenas itens populares => Todos veem as mesmas sugestões e itens de nicho nunca são descobertos. | avaliar apenas com métricas offline => O modelo melhora nos números históricos e não aumenta o engajamento real. | ignorar o problema de itens novos => Conteúdos recém-publicados nunca aparecem nas recomendações.
+b: Combine relevância com diversidade. | Valide com testes controlados com usuários. | Use atributos de conteúdo para itens novos. | Monitore o efeito das recomendações ao longo do tempo.
+t: filtragem colaborativa :: Recomendação baseada em padrões de comportamento de muitos usuários. | partida a frio :: Dificuldade de recomendar para usuários ou itens sem histórico. | filtragem por conteúdo :: Recomendação baseada nas características dos itens.
+q: Preciso de aprendizado de máquina para recomendar? :: Não necessariamente; regras por categorias e tags já entregam bons resultados iniciais. | Como medir se as recomendações funcionam? :: Com cliques, conversões ou tempo de leitura, comparando grupos com e sem a recomendação.
+u: catálogos de produtos, conteúdos e cursos | plataformas que querem aumentar a descoberta de itens
+x: catálogos muito pequenos | contextos em que personalização pode expor dados sensíveis
+r: kmeans, transformers-atencao
+
+@ mlops | Inteligência Artificial | MLOps e versionamento de modelos | mlops, versionamento, deploy, monitoramento
+d: MLOps é o conjunto de práticas que leva modelos de aprendizado de máquina do experimento à produção de forma reproduzível, monitorada e versionada.
+d2: Com MLOps, cada modelo em produção tem dados, código, parâmetros e métricas registrados, e pode ser retreinado, comparado e substituído com segurança.
+f: Pipelines automatizam preparação de dados, treino, avaliação e publicação. Um registro de modelos guarda versões com métricas e metadados. Em produção, o monitoramento acompanha a distribuição dos dados de entrada e o desempenho, detectando deriva. Retreinos podem ser agendados ou disparados por alertas.
+ex: Um modelo de previsão de demanda começou a errar mais após a mudança no calendário de promoções. O monitoramento detectou a deriva nos dados de entrada, o pipeline retreinou com dados recentes e a nova versão foi publicada após superar a anterior na avaliação.
+p: Versione código, dados e parâmetros de cada treino | Automatize o pipeline de treino e avaliação | Registre os modelos com métricas e metadados | Publique com estratégias de liberação gradual | Monitore dados de entrada, previsões e resultados reais
+e: treinar modelos em notebooks sem registro => Ninguém consegue reproduzir o modelo que está em produção. | publicar um modelo sem monitoramento => O desempenho cai silenciosamente quando os dados mudam. | substituir o modelo sem comparar com o anterior => Uma versão pior entra em produção sem que ninguém perceba.
+b: Registre todos os artefatos de cada treino. | Automatize treino e avaliação. | Monitore deriva e desempenho. | Compare versões antes de substituir.
+t: deriva de dados :: Mudança na distribuição dos dados de entrada ao longo do tempo. | registro de modelos :: Repositório de versões de modelos com metadados. | retreino :: Novo treinamento do modelo com dados atualizados.
+q: MLOps é só para empresas grandes? :: Não. Práticas simples, como versionar dados e registrar métricas, já ajudam projetos pequenos. | Qual a diferença para DevOps? :: MLOps acrescenta dados e modelos ao ciclo, com desafios como deriva e reprodutibilidade de treinos.
+u: modelos usados continuamente em produção | equipes que retreinam modelos com frequência
+x: análises pontuais sem uso contínuo | provas de conceito descartáveis
+r: engenharia-atributos, fine-tuning

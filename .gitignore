@@ -21,5 +21,9 @@ Thumbs.db
 # Ambiente virtual Python
 .venv/
 
+# Cache do Python
+__pycache__/
+*.pyc
+
 # Bases de dados fictícias originais e consolidadas
 database/seeds/

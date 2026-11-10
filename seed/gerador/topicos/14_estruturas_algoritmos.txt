@@ -1,0 +1,211 @@
+# Estruturas de Dados e Algoritmos — 15 tópicos novos
+
+@ ed-heaps | Estruturas de Dados e Algoritmos | heaps e filas de prioridade | heap, fila-de-prioridade, estruturas de dados, algoritmos
+d: Um heap é uma árvore binária armazenada em um vetor que mantém o menor, ou o maior, elemento sempre no topo, sendo a base das filas de prioridade.
+d2: Com um heap, é possível inserir elementos e retirar o de maior prioridade em tempo logarítmico, sem ordenar toda a coleção.
+f: No heap mínimo, cada nó é menor ou igual aos filhos. A inserção coloca o elemento no fim do vetor e o faz subir enquanto for menor que o pai. A remoção do topo troca a raiz pelo último elemento e o faz descer até restaurar a propriedade. O pai de uma posição i fica na posição (i - 1) dividido por 2.
+ex: Um sistema de chamados atende primeiro os de maior gravidade. Cada novo chamado entra no heap com sua prioridade, e o atendente sempre recebe o topo, mesmo com milhares de chamados na fila.
+p: Defina o critério de prioridade dos elementos | Escolha entre heap mínimo e máximo | Use a implementação da biblioteca padrão quando existir | Insira e remova elementos mantendo a propriedade do heap | Trate empates com um critério secundário estável
+e: ordenar a lista inteira a cada nova inserção => O custo cresce desnecessariamente e o sistema fica lento com filas grandes. | alterar a prioridade de um elemento já dentro do heap sem reorganizá-lo => A estrutura deixa de garantir que o topo é o elemento correto. | comparar objetos sem critério de desempate => Elementos com mesma prioridade causam erro de comparação ou ordem imprevisível.
+b: Use heapq em Python ou bibliotecas equivalentes. | Inclua um contador de inserção para desempatar. | Reinsira o elemento quando a prioridade mudar e ignore a versão antiga. | Use heap quando só precisar do próximo elemento, não da ordem completa.
+t: heap mínimo :: Heap em que o menor elemento fica na raiz. | fila de prioridade :: Estrutura que sempre entrega o elemento de maior prioridade. | heapify :: Operação que transforma um vetor em heap em tempo linear.
+q: Heap é o mesmo que a memória heap? :: Não. São conceitos diferentes que compartilham o nome. | Quando usar heap em vez de ordenar? :: Quando os elementos chegam continuamente e só o próximo mais prioritário importa.
+u: escalonamento de tarefas por prioridade | algoritmos de caminho mínimo e seleção dos k maiores elementos
+x: buscas por elementos arbitrários | listagens que precisam de todos os itens em ordem
+r: ed-dijkstra, py-collections
+
+@ ed-tries | Estruturas de Dados e Algoritmos | árvores de prefixos (tries) | trie, strings, busca, estruturas de dados
+d: Uma trie é uma árvore em que cada nó representa um caractere, e os caminhos da raiz até os nós formam palavras, permitindo buscas eficientes por prefixo.
+d2: Tries são usadas em autocompletar: ao digitar "dat", o sistema percorre três nós e encontra todas as palavras que começam com esse prefixo.
+f: Cada nó guarda os filhos por caractere e um indicador de fim de palavra. Inserir e buscar levam tempo proporcional ao tamanho da palavra, independentemente de quantas palavras existam. Variações compactas juntam sequências de nós com um único filho para economizar memória.
+ex: Uma caixa de busca sugere termos à medida que o usuário digita. A trie com os títulos dos artigos encontra, a cada letra, os termos que começam com o prefixo, e a interface mostra os cinco mais populares.
+p: Defina o alfabeto e a normalização dos textos | Implemente nós com mapa de filhos e marcador de fim | Insira todas as palavras do vocabulário | Implemente a busca por prefixo e a coleta de resultados | Limite o número de sugestões retornadas
+e: inserir palavras sem normalizar maiúsculas e acentos => Buscas por "Índice" e "indice" retornam resultados diferentes. | usar vetores fixos de filhos para alfabetos grandes => A memória consumida cresce muito além do necessário. | percorrer toda a subárvore para cada letra digitada => O autocompletar fica lento em vocabulários grandes.
+b: Normalize os textos antes de inserir e buscar. | Use mapas para os filhos quando o alfabeto for grande. | Guarde nos nós os melhores resultados para acelerar sugestões. | Considere versões compactas para economizar memória.
+t: trie :: Árvore de prefixos para armazenar palavras. | prefixo :: Sequência inicial de caracteres de uma palavra. | trie compacta :: Variante que funde nós com um único filho.
+q: Tries são melhores que tabelas hash? :: Para busca exata, a tabela hash costuma ser mais simples; para prefixos, a trie é muito mais adequada. | Mecanismos de busca usam tries? :: Usam estruturas relacionadas, como autômatos e índices de prefixos, para sugestões e correções.
+u: autocompletar e sugestões de busca | dicionários e verificação de prefixos
+x: buscas exatas simples em conjuntos pequenos | dados que não são sequências de símbolos
+r: ed-hash-consistente, ed-bloom
+
+@ ed-dijkstra | Estruturas de Dados e Algoritmos | algoritmo de Dijkstra | dijkstra, grafos, caminho-minimo, algoritmos
+d: O algoritmo de Dijkstra encontra o caminho de menor custo entre um vértice de origem e todos os outros vértices de um grafo com pesos não negativos.
+d2: Aplicativos de rota e protocolos de rede usam ideias do Dijkstra para descobrir o trajeto mais curto ou mais rápido entre dois pontos.
+f: O algoritmo mantém a menor distância conhecida até cada vértice e uma fila de prioridade com os vértices a visitar. Em cada passo, retira o vértice com menor distância e tenta melhorar a distância dos vizinhos. Com heap, a complexidade é proporcional a arestas mais vértices vezes o logaritmo do número de vértices.
+ex: Uma transportadora modela cidades como vértices e estradas como arestas com tempo de viagem. O Dijkstra calcula a rota mais rápida do centro de distribuição para cada cidade atendida.
+p: Modele o problema como grafo com pesos não negativos | Inicialize as distâncias com infinito, exceto a origem | Use uma fila de prioridade para escolher o próximo vértice | Atualize as distâncias dos vizinhos quando encontrar caminho melhor | Guarde o predecessor de cada vértice para reconstruir o caminho
+e: aplicar Dijkstra em grafos com pesos negativos => O algoritmo devolve caminhos que não são os de menor custo. | buscar o vértice de menor distância percorrendo todos a cada passo => O algoritmo fica muito lento em grafos grandes. | esquecer de registrar os predecessores => O custo mínimo é conhecido, mas não o caminho a seguir.
+b: Use uma fila de prioridade baseada em heap. | Verifique se todos os pesos são não negativos. | Registre predecessores para reconstruir rotas. | Interrompa a busca ao alcançar o destino quando só ele importar.
+t: peso :: Custo associado a uma aresta. | relaxamento :: Atualização da distância de um vértice quando se encontra caminho melhor. | predecessor :: Vértice anterior no melhor caminho conhecido.
+q: Dijkstra serve para grafos sem pesos? :: Serve, mas a busca em largura resolve esse caso de forma mais simples. | Existe algo mais rápido para mapas? :: Sim, como o A*, que usa uma estimativa da distância até o destino para guiar a busca.
+u: roteamento em mapas e redes | cálculo de custos mínimos em grafos ponderados
+x: grafos com arestas de peso negativo | grafos sem pesos, em que BFS basta
+r: ed-heaps, roteamento-dinamico
+
+@ ed-programacao-dinamica | Estruturas de Dados e Algoritmos | programação dinâmica | programacao-dinamica, algoritmos, otimização, memoizacao
+d: Programação dinâmica é a técnica de resolver problemas dividindo-os em subproblemas que se repetem, calculando cada um apenas uma vez e reaproveitando o resultado.
+d2: Quando uma solução recursiva recalcula as mesmas coisas várias vezes, a programação dinâmica guarda os resultados e transforma um tempo exponencial em polinomial.
+f: O problema precisa ter subestrutura ótima, em que a solução ótima é formada por soluções ótimas dos subproblemas, e sobreposição de subproblemas. A abordagem de cima para baixo usa recursão com memória dos resultados; a de baixo para cima preenche uma tabela a partir dos casos menores.
+ex: Para calcular de quantas formas é possível dar um troco de cem reais com notas de 2, 5, 10, 20 e 50, uma tabela registra as formas para cada valor de 0 a 100, construída a partir dos valores menores, em vez de testar todas as combinações.
+p: Defina o estado que representa cada subproblema | Escreva a relação entre um estado e os menores | Identifique os casos base | Escolha entre memoização e tabela | Reduza a memória guardando apenas os estados necessários
+e: definir um estado que não captura toda a informação necessária => A recorrência produz resultados errados para alguns casos. | usar recursão profunda sem limite em linguagens com pilha pequena => O programa estoura a pilha em entradas grandes. | guardar a tabela inteira quando só a linha anterior é necessária => O consumo de memória fica muito maior do que o preciso.
+b: Escreva a recorrência antes do código. | Teste com casos pequenos calculados à mão. | Prefira a versão de baixo para cima quando a recursão for profunda. | Otimize a memória após a solução estar correta.
+t: memoização :: Armazenamento de resultados de chamadas para reaproveitá-los. | subestrutura ótima :: Propriedade em que a melhor solução é composta por melhores soluções menores. | estado :: Conjunto de parâmetros que identifica um subproblema.
+q: Programação dinâmica é o mesmo que recursão? :: Não. Pode usar recursão, mas a essência é reaproveitar resultados de subproblemas repetidos. | Como reconhecer um problema de programação dinâmica? :: Quando há escolhas em etapas e a solução ingênua recalcula os mesmos casos muitas vezes.
+u: problemas de contagem, otimização e comparação de sequências | algoritmos de edição de texto e alinhamento
+x: problemas sem subproblemas repetidos | casos em que uma escolha gulosa comprovadamente funciona
+r: ed-gulosos, ed-backtracking
+
+@ ed-gulosos | Estruturas de Dados e Algoritmos | algoritmos gulosos | algoritmos-gulosos, otimização, algoritmos, complexidade
+d: Algoritmos gulosos constroem a solução fazendo, em cada passo, a escolha que parece melhor naquele momento, sem voltar atrás.
+d2: Um algoritmo guloso é simples e rápido, mas só garante a melhor solução em problemas com propriedades específicas, que precisam ser demonstradas.
+f: A cada etapa, o algoritmo seleciona o melhor candidato segundo um critério local e o incorpora à solução. Para que o resultado seja ótimo, o problema precisa ter a propriedade da escolha gulosa e subestrutura ótima. Quando essas propriedades não valem, o guloso pode servir como aproximação.
+ex: Para agendar o máximo de reuniões em uma sala, ordenar pelo horário de término e escolher sempre a próxima que começa depois da anterior terminar dá a solução ótima. Já para dar troco com moedas de 1, 3 e 4, a escolha gulosa falha para 6: usa 4+1+1 em vez de 3+3.
+p: Defina o critério de escolha a cada passo | Verifique se o problema admite a escolha gulosa | Ordene os candidatos conforme o critério | Construa a solução sem voltar atrás | Teste contra uma solução exata em casos pequenos
+e: assumir que o guloso é ótimo sem prova => O sistema entrega soluções piores do que o possível sem que ninguém perceba. | escolher o critério errado de ordenação => O algoritmo funciona em alguns exemplos e falha em outros. | descartar o guloso quando uma boa aproximação bastaria => A equipe investe em algoritmos complexos sem necessidade.
+b: Prove ou teste extensivamente a otimalidade. | Compare com força bruta em entradas pequenas. | Documente quando o resultado é apenas aproximado. | Use o guloso como ponto de partida para heurísticas.
+t: escolha gulosa :: Decisão localmente ótima feita em cada etapa. | aproximação :: Solução próxima da ótima obtida com menos esforço. | contraexemplo :: Caso que mostra que uma estratégia não funciona sempre.
+q: Dijkstra é guloso? :: Sim. Ele escolhe sempre o vértice com menor distância conhecida, e isso é ótimo com pesos não negativos. | Quando usar guloso em vez de programação dinâmica? :: Quando a escolha local comprovadamente leva à solução ótima, por ser mais simples e rápido.
+u: agendamento de intervalos e compressão de Huffman | heurísticas rápidas para problemas difíceis
+x: problemas sem a propriedade da escolha gulosa quando o ótimo é obrigatório | otimizações em que a qualidade não pode ser verificada
+r: ed-programacao-dinamica, ed-dijkstra
+
+@ ed-union-find | Estruturas de Dados e Algoritmos | conjuntos disjuntos (union-find) | union-find, grafos, estruturas de dados, conectividade
+d: Union-find é a estrutura de dados que mantém uma coleção de conjuntos disjuntos e permite unir conjuntos e descobrir rapidamente se dois elementos pertencem ao mesmo conjunto.
+d2: Com union-find, é possível responder em tempo quase constante se dois computadores estão na mesma rede depois de várias conexões serem feitas.
+f: Cada conjunto é representado por uma árvore, e a raiz identifica o conjunto. A operação find sobe até a raiz, e a union liga a raiz de uma árvore à de outra. Compressão de caminho e união por tamanho mantêm as árvores rasas, tornando as operações praticamente constantes.
+ex: No algoritmo de Kruskal para montar a rede de fibra mais barata entre cidades, as conexões são avaliadas da mais barata para a mais cara, e o union-find descarta as que ligariam cidades já conectadas.
+p: Inicialize cada elemento como seu próprio conjunto | Implemente find com compressão de caminho | Implemente union ligando a árvore menor à maior | Use find para testar se dois elementos estão juntos | Teste com sequências de uniões conhecidas
+e: implementar sem compressão de caminho nem união por tamanho => As árvores ficam longas e as operações se tornam lentas. | tentar separar conjuntos depois de unidos => A estrutura não suporta divisão e o resultado fica incorreto. | usar union-find quando é preciso conhecer o caminho entre elementos => A estrutura informa a conectividade, mas não o percurso.
+b: Use sempre compressão de caminho e união por tamanho. | Aplique a estrutura a problemas de conectividade incremental. | Combine com outros algoritmos quando o caminho for necessário. | Teste com casos de uniões repetidas.
+t: conjunto disjunto :: Conjunto que não compartilha elementos com os demais. | compressão de caminho :: Ligação direta dos nós à raiz durante o find. | representante :: Elemento raiz que identifica o conjunto.
+q: Union-find serve para grafos dinâmicos com remoções? :: Não diretamente. Ele lida bem com uniões, mas não com remoções de arestas. | Qual a complexidade? :: Com as otimizações, cada operação é praticamente constante na prática.
+u: detecção de conectividade e de ciclos em grafos | algoritmos de árvore geradora mínima
+x: problemas que exigem remover ligações | cálculo de caminhos e distâncias
+r: ed-ordenacao-topologica, ed-gulosos
+
+@ ed-ordenacao-topologica | Estruturas de Dados e Algoritmos | ordenação topológica | ordenacao-topologica, grafos, dependências, algoritmos
+d: Ordenação topológica é a ordenação dos vértices de um grafo dirigido sem ciclos em que cada vértice aparece antes de todos os que dependem dele.
+d2: Sempre que tarefas têm dependências, como disciplinas com pré-requisitos ou etapas de build, a ordenação topológica indica uma ordem válida de execução.
+f: O algoritmo de Kahn conta quantas dependências cada vértice tem, coloca em uma fila os que não têm nenhuma e, ao retirar um vértice, reduz a contagem dos dependentes. Se ao final sobrarem vértices, existe um ciclo. Uma alternativa usa busca em profundidade e registra os vértices na ordem inversa de término.
+ex: O seeder precisa inserir autores, categorias e tags antes dos artigos, e os artigos antes dos vínculos. Representando as tabelas e suas chaves estrangeiras como grafo, a ordenação topológica produz exatamente essa ordem.
+p: Represente tarefas como vértices e dependências como arestas | Calcule quantas dependências cada vértice possui | Coloque na fila os vértices sem dependências | Retire vértices da fila e atualize os dependentes | Verifique se todos os vértices foram ordenados
+e: ignorar a possibilidade de ciclos => O processo fica preso ou produz uma ordem incompleta sem aviso. | inverter a direção das arestas => A ordem resultante coloca dependentes antes de suas dependências. | supor que a ordem é única => Testes que esperam uma ordem específica falham quando há várias ordens válidas.
+b: Detecte e relate ciclos explicitamente. | Padronize a direção das arestas. | Use desempates estáveis quando precisar de resultados reproduzíveis. | Teste com grafos pequenos desenhados à mão.
+t: grafo acíclico dirigido :: Grafo com arestas orientadas e sem ciclos. | grau de entrada :: Número de arestas que chegam a um vértice. | algoritmo de Kahn :: Método de ordenação topológica baseado em filas.
+q: Todo grafo tem ordenação topológica? :: Apenas grafos dirigidos sem ciclos. | Onde isso aparece no dia a dia? :: Em gerenciadores de pacotes, ferramentas de build, planilhas e migrações de banco.
+u: ordem de execução de tarefas com dependências | resolução de dependências de pacotes e módulos
+x: grafos com ciclos legítimos | relações sem direção definida
+r: ed-union-find, with-recursive
+
+@ ed-arvores-balanceadas | Estruturas de Dados e Algoritmos | árvores balanceadas AVL e rubro-negras | arvores-balanceadas, avl, rubro-negra, estruturas de dados
+d: Árvores balanceadas, como AVL e rubro-negras, são árvores binárias de busca que se reorganizam automaticamente para manter a altura proporcional ao logaritmo do número de elementos.
+d2: Sem balanceamento, uma árvore de busca pode virar uma lista e perder a eficiência; árvores AVL e rubro-negras garantem operações rápidas em qualquer ordem de inserção.
+f: Após inserções e remoções, a árvore verifica uma regra de equilíbrio e aplica rotações, que reorganizam ponteiros sem quebrar a ordem. Na AVL, a diferença de altura entre subárvores é no máximo um. Na rubro-negra, cores nos nós garantem que nenhum caminho seja mais que o dobro de outro.
+ex: Inserir números de 1 a 1000 em ordem em uma árvore de busca comum gera uma cadeia de altura 1000. Em uma árvore rubro-negra, a altura fica em torno de 20, e cada busca continua rápida.
+p: Entenda as operações de rotação simples e dupla | Escolha entre AVL e rubro-negra conforme leituras e escritas | Prefira as implementações das bibliotecas da linguagem | Use a árvore quando precisar de dados ordenados e buscas | Teste com inserções em ordem crescente e aleatória
+e: implementar a própria árvore balanceada em código de produção => Erros sutis nas rotações corrompem a estrutura de forma difícil de depurar. | usar árvore de busca simples com dados que chegam ordenados => As operações degradam para tempo linear. | usar árvore balanceada quando só buscas exatas importam => Uma tabela hash resolveria com mais simplicidade e rapidez.
+b: Use estruturas ordenadas da biblioteca padrão ou de bibliotecas maduras. | Escolha árvores balanceadas quando a ordem dos elementos importa. | Prefira tabelas hash para buscas exatas. | Entenda o conceito para analisar índices e estruturas de bancos.
+t: rotação :: Reorganização local de nós que preserva a ordem da árvore. | fator de balanceamento :: Diferença de altura entre as subárvores de um nó. | árvore rubro-negra :: Árvore balanceada que usa cores para controlar a altura.
+q: Bancos de dados usam árvores AVL? :: Normalmente usam B-trees, otimizadas para disco, que seguem a mesma ideia de manter a altura baixa. | Qual é mais rápida? :: A AVL tende a ser mais rápida em buscas; a rubro-negra, em inserções e remoções frequentes.
+u: estruturas que precisam de dados ordenados e buscas por faixa | estudo de índices e estruturas de bancos de dados
+x: buscas exatas sem necessidade de ordem | implementações próprias em sistemas de produção
+r: ed-heaps, ed-tries
+
+@ ed-dois-ponteiros | Estruturas de Dados e Algoritmos | técnicas de dois ponteiros e janela deslizante | dois-ponteiros, janela-deslizante, arrays, algoritmos
+d: As técnicas de dois ponteiros e janela deslizante percorrem vetores ou textos com dois índices que se movem de forma coordenada, resolvendo em tempo linear problemas que ingenuamente seriam quadráticos.
+d2: Em vez de testar todos os pares ou todos os trechos, os dois índices avançam aproveitando o que já foi calculado.
+f: Com dois ponteiros, um índice começa no início e outro no fim de um vetor ordenado e se aproximam conforme uma condição. Na janela deslizante, os dois índices delimitam um trecho que cresce pela direita e encolhe pela esquerda, atualizando somas ou contagens de forma incremental.
+ex: Para encontrar o maior período de dias consecutivos com vendas acima de uma meta somando no máximo um orçamento, a janela avança o fim a cada dia e recua o início quando a soma passa do limite, analisando um ano inteiro em uma única passada.
+p: Verifique se o problema envolve pares ou trechos contínuos | Defina o que os dois índices representam | Estabeleça a condição para mover cada índice | Atualize o estado da janela de forma incremental | Teste com vetores vazios, pequenos e com valores repetidos
+e: aplicar dois ponteiros em vetor não ordenado quando o método depende de ordem => O algoritmo pula pares válidos e retorna respostas erradas. | recalcular a soma da janela inteira a cada passo => O ganho de desempenho desaparece e o tempo volta a ser quadrático. | errar as condições de movimento dos índices => O laço nunca termina ou deixa trechos sem análise.
+b: Ordene antes quando o método exigir. | Atualize o estado de forma incremental. | Garanta que pelo menos um índice avance a cada iteração. | Teste casos de borda.
+t: janela deslizante :: Trecho contíguo delimitado por dois índices móveis. | dois ponteiros :: Técnica com dois índices que percorrem a estrutura de forma coordenada. | atualização incremental :: Ajuste do resultado a partir da mudança, sem recalcular tudo.
+q: Essas técnicas funcionam com listas ligadas? :: Sim, especialmente para detectar ciclos e encontrar o meio da lista. | Por que reduzem a complexidade? :: Porque cada índice percorre a estrutura no máximo uma vez.
+u: problemas com subvetores e subtextos contínuos | busca de pares em vetores ordenados
+x: problemas que envolvem elementos não contíguos | dados que não podem ser ordenados quando a técnica exige ordem
+r: ed-divisao-conquista, ed-bits
+
+@ ed-divisao-conquista | Estruturas de Dados e Algoritmos | divisão e conquista | divisao-e-conquista, recursão, algoritmos, complexidade
+d: Divisão e conquista é a estratégia de resolver um problema dividindo-o em partes menores do mesmo tipo, resolvendo cada parte recursivamente e combinando os resultados.
+d2: Algoritmos como merge sort, busca binária e multiplicação rápida de números seguem a mesma ideia de dividir, resolver e combinar.
+f: A divisão gera subproblemas independentes, normalmente de tamanho proporcional ao original. Casos pequenos são resolvidos diretamente. A combinação junta as respostas parciais. O teorema mestre ajuda a calcular a complexidade a partir do número de subproblemas, do tamanho de cada um e do custo da combinação.
+ex: Para contar quantos pares de vendas estão fora de ordem cronológica em um milhão de registros, uma adaptação do merge sort conta as inversões enquanto ordena, em vez de comparar todos os pares.
+p: Identifique como dividir o problema em partes do mesmo tipo | Defina o caso base | Resolva as partes recursivamente | Combine os resultados parciais | Analise a complexidade e o uso de memória
+e: dividir o problema em partes muito desiguais => A profundidade da recursão cresce e o desempenho se aproxima do pior caso. | ignorar o custo da etapa de combinação => O algoritmo parece eficiente, mas a combinação domina o tempo total. | usar recursão para entradas pequenas onde um método simples seria mais rápido => O custo das chamadas supera o ganho da divisão.
+b: Divida em partes equilibradas. | Use métodos simples abaixo de um tamanho mínimo. | Calcule a complexidade antes de implementar. | Considere paralelizar subproblemas independentes.
+t: caso base :: Instância pequena resolvida diretamente. | teorema mestre :: Resultado que calcula a complexidade de recorrências comuns. | inversão :: Par de elementos fora da ordem esperada.
+q: Divisão e conquista é programação dinâmica? :: Não. Na divisão e conquista os subproblemas são independentes; na programação dinâmica eles se repetem. | Esses algoritmos são fáceis de paralelizar? :: Muitas vezes, sim, porque as partes podem ser processadas separadamente.
+u: ordenação, busca e processamento de grandes volumes | problemas naturalmente recursivos
+x: problemas com subproblemas sobrepostos | entradas pequenas em que métodos simples bastam
+r: ed-programacao-dinamica, ed-dois-ponteiros
+
+@ ed-backtracking | Estruturas de Dados e Algoritmos | backtracking | backtracking, recursão, busca, algoritmos
+d: Backtracking é a técnica de explorar sistematicamente as possibilidades de solução, construindo candidatos passo a passo e voltando atrás assim que um caminho se mostra inviável.
+d2: Com backtracking, problemas como montar uma grade de horários sem conflitos são resolvidos testando escolhas e desfazendo as que violam regras.
+f: O algoritmo faz uma escolha, verifica se ela respeita as restrições e avança para a próxima decisão. Se nenhuma opção funcionar, desfaz a última escolha e tenta a seguinte. A poda elimina cedo ramos que não podem levar a uma solução, reduzindo muito o trabalho.
+ex: Para montar a escala de plantões de uma clínica respeitando folgas e especialidades, o algoritmo atribui um profissional por turno e volta atrás quando uma regra é violada, até encontrar uma escala válida.
+p: Defina as variáveis de decisão e suas opções | Escreva a verificação das restrições | Implemente a escolha, a verificação e o desfazer | Ordene as opções para testar primeiro as mais promissoras | Acrescente podas que descartam ramos inviáveis cedo
+e: verificar as restrições apenas no final da construção => O algoritmo explora milhões de combinações inválidas antes de descartá-las. | esquecer de desfazer as alterações ao voltar => O estado fica contaminado e as próximas tentativas produzem resultados errados. | aplicar backtracking puro a problemas grandes sem poda => O tempo de execução cresce de forma exponencial e o programa não termina.
+b: Verifique restrições a cada escolha. | Garanta que cada alteração seja desfeita ao voltar. | Use heurísticas de ordenação das escolhas. | Considere solucionadores de restrições para problemas grandes.
+t: poda :: Descarte antecipado de ramos que não levam a soluções válidas. | espaço de busca :: Conjunto de todas as combinações possíveis. | restrição :: Regra que toda solução válida deve respeitar.
+q: Backtracking é força bruta? :: É uma força bruta organizada; as podas evitam explorar a maior parte das combinações. | Quando trocar por outra técnica? :: Quando o problema for grande demais; programação inteira e solucionadores especializados podem ser melhores.
+u: problemas de combinação com restrições, como escalas e quebra-cabeças | geração de todas as soluções de um problema pequeno
+x: problemas grandes sem boas podas | situações em que uma solução aproximada rápida basta
+r: ed-programacao-dinamica, ed-divisao-conquista
+
+@ ed-bits | Estruturas de Dados e Algoritmos | manipulação de bits | bits, operadores-bitwise, otimização, algoritmos
+d: Manipulação de bits é o uso de operadores como E, OU, OU exclusivo e deslocamentos para representar e processar informações diretamente na forma binária.
+d2: Com operações de bits, um único número inteiro pode guardar dezenas de indicadores verdadeiro ou falso, e algumas contas ficam muito mais rápidas.
+f: O operador E isola bits com uma máscara, o OU liga bits e o OU exclusivo inverte bits específicos. Deslocamentos movem bits para a esquerda ou para a direita, equivalendo a multiplicar ou dividir por potências de dois. Permissões, flags e conjuntos pequenos são representados de forma compacta.
+ex: As permissões de arquivos no Linux usam três bits por grupo: leitura vale 4, escrita 2 e execução 1. O valor 6 significa leitura e escrita, e a verificação de escrita é feita com permissao E 2.
+p: Defina o significado de cada bit com constantes nomeadas | Use máscaras para ler e alterar bits específicos | Encapsule as operações em funções com nomes claros | Documente o formato em que os bits são armazenados | Teste todas as combinações relevantes
+e: usar números mágicos em operações de bits => O código fica ilegível e erros passam despercebidos. | ignorar o tamanho e o sinal dos inteiros => Deslocamentos produzem resultados inesperados com números negativos ou grandes. | trocar código claro por truques de bits sem necessidade => O ganho de desempenho é irrelevante e a manutenção fica difícil.
+b: Use constantes nomeadas para cada bit. | Encapsule a lógica em funções. | Considere o tamanho e o sinal dos tipos. | Use truques de bits apenas onde o ganho for medido.
+t: máscara :: Valor usado para selecionar bits específicos. | deslocamento :: Operação que move bits para a esquerda ou direita. | OU exclusivo :: Operação que resulta em 1 quando os bits comparados são diferentes.
+q: Manipulação de bits ainda é útil? :: Sim, em permissões, protocolos de rede, compressão, gráficos e estruturas compactas. | Python suporta essas operações? :: Sim, com inteiros de tamanho arbitrário e os operadores usuais.
+u: flags, permissões e conjuntos pequenos | protocolos binários e estruturas compactas
+x: regras de negócio que ficam mais claras com campos separados | otimizações sem medição
+r: ed-bloom, so-links
+
+@ ed-bloom | Estruturas de Dados e Algoritmos | filtros de Bloom | bloom-filter, probabilistico, estruturas de dados, desempenho
+d: Um filtro de Bloom é uma estrutura de dados probabilística que informa se um elemento certamente não está em um conjunto ou se provavelmente está, usando muito pouca memória.
+d2: Filtros de Bloom evitam consultas caras: se o filtro diz que o elemento não existe, não é preciso procurar no disco ou na rede.
+f: A estrutura é um vetor de bits e várias funções de hash. Inserir um elemento liga os bits nas posições indicadas pelas funções. Para consultar, verificam-se essas posições: se alguma estiver desligada, o elemento não foi inserido; se todas estiverem ligadas, ele provavelmente foi. Não há falsos negativos, mas há falsos positivos.
+ex: Um serviço de cadastro verifica se um nome de usuário já existe consultando primeiro um filtro de Bloom em memória. Na maioria dos casos, o filtro responde que o nome está livre, e o banco só é consultado quando há possibilidade de existir.
+p: Estime o número de elementos e a taxa aceitável de falsos positivos | Calcule o tamanho do vetor e o número de funções de hash | Insira os elementos existentes | Consulte o filtro antes da operação cara | Recrie o filtro quando o número de elementos crescer além do previsto
+e: usar o filtro como resposta definitiva de existência => Elementos inexistentes são tratados como existentes por causa dos falsos positivos. | tentar remover elementos de um filtro comum => Bits compartilhados são desligados e outros elementos passam a gerar falsos negativos. | inserir muito mais elementos que o dimensionado => A taxa de falsos positivos dispara e o filtro perde a utilidade.
+b: Confirme na fonte real quando o filtro indicar presença. | Dimensione o filtro para o volume esperado. | Use variantes com contadores se precisar remover elementos. | Monitore a taxa de falsos positivos.
+t: falso positivo :: Resposta de que o elemento está presente quando não está. | função de hash :: Função que mapeia o elemento para posições do vetor. | filtro de contagem :: Variante que permite remoções usando contadores.
+q: Bancos de dados usam filtros de Bloom? :: Sim. Vários bancos os usam para evitar ler arquivos que certamente não contêm a chave procurada. | Posso listar os elementos do filtro? :: Não. O filtro só responde a consultas de pertencimento.
+u: pré-verificação antes de consultas caras | caches e bancos com grande volume de chaves
+x: situações que exigem resposta exata sem consulta à fonte | conjuntos pequenos que cabem facilmente em memória
+r: ed-hash-consistente, ed-tries
+
+@ ed-hash-consistente | Estruturas de Dados e Algoritmos | hashing consistente | hashing-consistente, distribuição, cache, sistemas-distribuidos
+d: Hashing consistente é uma técnica para distribuir chaves entre servidores de modo que, ao adicionar ou remover um servidor, apenas uma pequena parte das chaves precise mudar de lugar.
+d2: Com hashing consistente, um cluster de cache pode ganhar um novo nó sem invalidar quase todos os dados armazenados.
+f: Servidores e chaves são posicionados em um anel de valores de hash. Cada chave pertence ao primeiro servidor encontrado no sentido horário. Ao incluir um servidor, ele assume apenas as chaves entre ele e o anterior. Nós virtuais, várias posições por servidor, equilibram a distribuição.
+ex: Um cluster de cache com quatro servidores usava hash da chave módulo 4. Ao adicionar o quinto, quase todas as chaves mudaram de servidor e o banco recebeu um pico de consultas. Com hashing consistente, apenas cerca de um quinto das chaves foi redistribuído.
+p: Escolha uma função de hash com boa distribuição | Posicione cada servidor várias vezes no anel com nós virtuais | Mapeie cada chave para o próximo nó no anel | Planeje a migração das chaves ao adicionar ou remover nós | Monitore a distribuição de carga entre os servidores
+e: distribuir chaves com módulo pelo número de servidores => Qualquer mudança no número de servidores remapeia quase todas as chaves. | usar poucos nós virtuais por servidor => Alguns servidores recebem muito mais chaves e carga que outros. | esquecer de replicar chaves em mais de um nó => A queda de um servidor torna parte dos dados indisponível.
+b: Use nós virtuais para equilibrar a carga. | Replique chaves em nós vizinhos quando a disponibilidade importar. | Prefira bibliotecas que já implementam a técnica. | Teste a adição e a remoção de nós.
+t: anel de hash :: Espaço circular de valores onde chaves e servidores são posicionados. | nó virtual :: Posição adicional de um servidor no anel. | redistribuição :: Movimento de chaves entre servidores após mudanças no cluster.
+q: Onde isso é usado? :: Em caches distribuídos, bancos de dados distribuídos e balanceadores com afinidade de sessão. | Hashing consistente garante equilíbrio perfeito? :: Não, mas nós virtuais aproximam bastante a distribuição ideal.
+u: caches e bancos distribuídos com número variável de nós | balanceamento com afinidade por chave
+x: sistemas com um único servidor | distribuição em que o número de nós nunca muda
+r: sharding, ed-lru
+
+@ ed-lru | Estruturas de Dados e Algoritmos | cache LRU | lru, cache, estruturas de dados, desempenho
+d: Um cache LRU guarda um número limitado de itens e, quando fica cheio, remove o item usado há mais tempo, mantendo os mais recentes disponíveis.
+d2: A política LRU parte da ideia de que itens acessados recentemente têm mais chance de ser acessados de novo em breve.
+f: A implementação clássica combina uma tabela hash, que localiza o item em tempo constante, com uma lista duplamente ligada, que mantém a ordem de uso. A cada acesso, o item vai para o início da lista; ao inserir com o cache cheio, o item do fim é removido. Muitas linguagens já oferecem essa estrutura.
+ex: Um serviço de cotações guarda as mil consultas mais recentes em um cache LRU. Pedidos repetidos são respondidos da memória, e cotações pouco usadas saem do cache automaticamente quando ele fica cheio.
+p: Defina o tamanho máximo do cache | Escolha a implementação da biblioteca, como functools.lru_cache ou OrderedDict | Defina a chave de cada item | Combine com expiração por tempo quando os dados mudarem | Monitore a taxa de acertos e ajuste o tamanho
+e: criar caches sem limite de tamanho => A memória cresce até o processo ser encerrado. | usar LRU para dados que mudam e precisam estar sempre atualizados => Usuários recebem informações desatualizadas. | usar chaves que não capturam todos os parâmetros da consulta => Respostas de uma consulta são devolvidas para outra diferente.
+b: Sempre limite o tamanho do cache. | Combine LRU com expiração por tempo quando necessário. | Inclua todos os parâmetros relevantes na chave. | Acompanhe a taxa de acertos.
+t: LRU :: Política que remove o item usado há mais tempo. | taxa de acertos :: Proporção de consultas atendidas pelo cache. | lista duplamente ligada :: Lista em que cada nó aponta para o anterior e o próximo.
+q: LRU é sempre a melhor política? :: Não. Padrões de acesso diferentes podem favorecer políticas por frequência ou por tempo. | lru_cache funciona com qualquer função? :: Funciona com funções cujos argumentos possam ser usados como chave de dicionário e que não dependam de estado externo variável.
+u: resultados de consultas e cálculos caros repetidos | caches locais com memória limitada
+x: dados que precisam estar sempre atualizados | funções com efeitos colaterais
+r: ed-hash-consistente, coleta-de-lixo

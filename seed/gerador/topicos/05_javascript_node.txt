@@ -1,0 +1,197 @@
+# JavaScript e Node.js — 14 tópicos novos
+
+@ js-typescript-basico | JavaScript e Node.js | fundamentos de TypeScript | typescript, tipagem, javascript, qualidade
+d: TypeScript é uma extensão do JavaScript que acrescenta tipos estáticos verificados antes da execução e depois é convertida em JavaScript comum.
+d2: Com TypeScript, erros como chamar um método inexistente ou passar um texto onde se espera um número aparecem no editor, antes de o código rodar.
+f: O compilador analisa anotações de tipo e inferências e aponta incompatibilidades. Interfaces e tipos descrevem a forma dos objetos. Ao final, os tipos são removidos e o resultado é JavaScript. A opção strict liga as verificações mais rigorosas, como a de valores possivelmente nulos.
+ex: Ao declarar function total(itens: Item[]): number, o editor avisa quando alguém passa um único item em vez de uma lista. Com strict ligado, acessar pedido.cliente.nome exige tratar o caso em que cliente pode ser undefined.
+p: Adicione o TypeScript ao projeto e crie o tsconfig | Ligue a opção strict desde o início | Tipifique primeiro as fronteiras: APIs, banco e configurações | Converta os arquivos aos poucos | Inclua a verificação de tipos no pipeline
+e: usar any para silenciar os erros do compilador => Os tipos deixam de proteger o código e os erros voltam a aparecer só em produção. | confiar nos tipos para dados que vêm de fora => Uma resposta de API diferente do esperado passa pela compilação e quebra em tempo de execução. | desligar o modo strict para acelerar a migração => Verificações importantes ficam desativadas e raramente são religadas.
+b: Prefira unknown a any quando o tipo for desconhecido. | Valide em tempo de execução os dados externos. | Mantenha o modo strict ligado. | Rode a verificação de tipos no pipeline de integração.
+t: inferência de tipos :: Capacidade do compilador de deduzir tipos sem anotação explícita. | modo strict :: Conjunto de verificações mais rigorosas do compilador. | unknown :: Tipo que obriga a verificar o valor antes de usá-lo.
+q: TypeScript deixa o programa mais rápido? :: Não. Os tipos são removidos na compilação; o ganho está em encontrar erros mais cedo. | Preciso reescrever o projeto inteiro? :: Não. É possível migrar arquivo por arquivo, convivendo com JavaScript.
+u: projetos mantidos por várias pessoas ao longo do tempo | bibliotecas e APIs usadas por outros times
+x: scripts muito curtos e descartáveis | equipes sem tempo para configurar a compilação no momento
+r: js-validacao-entrada, pyjs-tipagem-comparada
+
+@ js-desestruturacao-spread | JavaScript e Node.js | desestruturação e operador spread em JavaScript | javascript, desestruturacao, spread, sintaxe
+d: Desestruturação é a sintaxe que extrai valores de objetos e arrays para variáveis, e o operador spread espalha os elementos de uma coleção em outra.
+d2: Com desestruturação e spread, código como const nome = usuario.nome dá lugar a const { nome } = usuario, e cópias de objetos são feitas com { ...original }.
+f: Na desestruturação, é possível renomear propriedades, definir valores padrão e capturar o restante com o operador rest. O spread cria cópias rasas: objetos aninhados continuam compartilhados. Na combinação de objetos, as propriedades da direita sobrescrevem as da esquerda.
+ex: function criarPedido({ cliente, itens = [], ...opcoes }) recebe um objeto de configuração com padrões claros. Para atualizar um estado sem mutação, const novo = { ...pedido, status: 'pago' } cria um objeto novo com o status alterado.
+p: Use desestruturação nos parâmetros de funções com muitas opções | Defina valores padrão diretamente na desestruturação | Use spread para criar cópias antes de alterar dados | Copie objetos aninhados de forma explícita quando necessário | Revise trechos com acessos repetidos a propriedades
+e: supor que o spread faz cópia profunda => Alterar um objeto aninhado na cópia também altera o original. | desestruturar propriedades de um valor que pode ser undefined => O programa lança TypeError ao tentar ler propriedades inexistentes. | combinar objetos na ordem errada => Valores padrão sobrescrevem os informados pelo usuário.
+b: Use structuredClone quando precisar de cópia profunda. | Forneça um objeto padrão vazio ao desestruturar parâmetros opcionais. | Coloque os padrões antes e os valores informados depois ao combinar objetos. | Evite desestruturações aninhadas muito profundas.
+t: desestruturação :: Sintaxe que extrai valores de objetos ou arrays para variáveis. | spread :: Operador que espalha elementos de um iterável ou propriedades de um objeto. | cópia rasa :: Cópia em que objetos aninhados continuam sendo compartilhados.
+q: Spread é mais lento que Object.assign? :: O desempenho é semelhante; a escolha costuma ser por legibilidade. | Posso desestruturar o retorno de uma função? :: Sim, é comum devolver objetos e extrair apenas as propriedades necessárias.
+u: funções com parâmetros nomeados e opcionais | atualizações imutáveis de estado em interfaces
+x: estruturas profundamente aninhadas que precisam de cópia completa | trechos em que a desestruturação esconde a origem dos dados
+r: js-arrays-funcionais, js-typescript-basico
+
+@ js-arrays-funcionais | JavaScript e Node.js | map, filter e reduce em JavaScript | javascript, arrays, programacao-funcional, map-reduce
+d: map, filter e reduce são métodos de arrays do JavaScript que transformam, selecionam e combinam elementos sem laços explícitos e sem alterar o array original.
+d2: Com map, filter e reduce, uma sequência de transformações sobre uma lista é escrita como uma cadeia de operações declarativas.
+f: map aplica uma função a cada elemento e devolve um novo array do mesmo tamanho. filter devolve apenas os elementos para os quais a função retorna verdadeiro. reduce acumula os elementos em um único valor, como uma soma ou um objeto agrupado. Métodos como find, some e every encerram a busca assim que possível.
+ex: const total = itens.filter(i => i.ativo).map(i => i.preco * i.quantidade).reduce((s, v) => s + v, 0) calcula o total dos itens ativos em uma linha legível.
+p: Identifique laços que transformam, filtram ou somam listas | Troque cada laço pelo método correspondente | Dê nomes às funções quando a lógica for longa | Use find ou some quando precisar de apenas um resultado | Verifique o desempenho em listas muito grandes
+e: usar map apenas para efeitos colaterais => Um array inútil é criado e quem lê o código espera uma transformação. | chamar reduce sem valor inicial => Arrays vazios lançam erro e o primeiro elemento é tratado de forma especial. | encadear muitas operações em arrays enormes em trechos críticos => Cada etapa cria um array intermediário e o consumo de memória aumenta.
+b: Use forEach ou for...of para efeitos colaterais. | Informe sempre o valor inicial do reduce. | Prefira código legível a cadeias muito longas. | Use laços simples em trechos críticos de desempenho comprovado.
+t: função de ordem superior :: Função que recebe ou devolve outras funções. | acumulador :: Valor carregado entre as iterações do reduce. | imutabilidade :: Prática de criar novos valores em vez de alterar os existentes.
+q: map é mais lento que for? :: Em geral a diferença é pequena; ela só importa em trechos críticos medidos. | Quando usar reduce? :: Quando o resultado é um único valor ou estrutura construída a partir de todos os elementos.
+u: transformações de dados em APIs e interfaces | cálculos de totais, médias e agrupamentos simples
+x: laços com efeitos colaterais complexos | processamento de volumes enormes em trechos críticos
+r: js-desestruturacao-spread, py-itertools
+
+@ js-fetch-api | JavaScript e Node.js | requisições HTTP com fetch | javascript, fetch, http, api
+d: fetch é a API padrão do JavaScript, disponível nos navegadores e no Node.js, para fazer requisições HTTP e tratar as respostas com Promises.
+d2: Com fetch, consumir uma API exige chamar a função com a URL e as opções, aguardar a resposta e converter o corpo, por exemplo com response.json().
+f: fetch devolve uma Promise que se resolve quando os cabeçalhos da resposta chegam. Respostas com status de erro, como 404 ou 500, não rejeitam a Promise; é preciso verificar response.ok. Um AbortController permite cancelar a requisição ou definir tempo limite.
+ex: const resposta = await fetch(url, { signal: AbortSignal.timeout(5000) }); if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`). Assim, erros do servidor e demoras excessivas viram exceções tratáveis.
+p: Centralize as chamadas em uma função utilitária | Verifique response.ok antes de ler o corpo | Defina tempo limite com AbortSignal | Envie JSON com o cabeçalho Content-Type correto | Trate erros de rede e de status de forma diferente
+e: supor que fetch rejeita respostas de erro HTTP => O código tenta processar uma página de erro como se fosse o resultado esperado. | fazer requisições sem tempo limite => Um servidor que não responde deixa a operação pendurada indefinidamente. | ler o corpo da resposta duas vezes => A segunda leitura falha porque o fluxo já foi consumido.
+b: Verifique response.ok em todas as chamadas. | Use AbortSignal.timeout para limitar o tempo de espera. | Leia o corpo uma única vez e guarde o resultado. | Centralize cabeçalhos e autenticação em um único lugar.
+t: Response :: Objeto que representa a resposta HTTP. | AbortController :: Mecanismo para cancelar operações assíncronas. | response.ok :: Indicador de que o status está na faixa de sucesso.
+q: Preciso instalar algo para usar fetch no Node.js? :: Não nas versões atuais, em que fetch faz parte do ambiente. | fetch envia cookies automaticamente? :: No navegador, depende da opção credentials; no Node.js, cookies precisam ser tratados manualmente.
+u: consumo de APIs REST em navegadores e servidores | integrações simples sem dependências extras
+x: cenários que exigem interceptadores e recursos avançados de clientes HTTP específicos | fluxos contínuos bidirecionais, mais adequados a WebSockets
+r: js-erros-assincronos, py-requests-http
+
+@ js-erros-assincronos | JavaScript e Node.js | tratamento de erros assíncronos em JavaScript | javascript, async-await, erros, promises
+d: Tratar erros assíncronos em JavaScript significa capturar falhas de Promises e funções async, que não são pegas por try e catch comuns quando não há await.
+d2: Erros em código assíncrono só chegam ao bloco catch quando a Promise é aguardada; caso contrário, viram rejeições não tratadas que podem derrubar o processo.
+f: Com async e await, um try e catch em volta do await captura a rejeição. Promises sem await precisam de .catch. No Node.js, rejeições não tratadas encerram o processo por padrão. Promise.allSettled permite aguardar várias operações e tratar cada resultado individualmente.
+ex: Um serviço que dispara o envio de e-mail sem await e sem .catch encerra o processo quando o servidor de e-mail recusa a conexão. Com await dentro de try e catch, a falha é registrada e o pedido continua sendo processado.
+p: Procure Promises criadas sem await nem .catch | Envolva operações críticas em try e catch | Use Promise.allSettled quando as falhas forem independentes | Registre os erros com contexto suficiente | Configure um tratador global apenas como última linha de defesa
+e: chamar funções async sem await e sem .catch => Uma rejeição não tratada derruba o processo Node.js. | usar Promise.all quando uma falha não deveria cancelar as outras => Um único erro faz o código ignorar os resultados bem-sucedidos. | capturar o erro e não fazer nada => A falha some e o sistema segue com dados incompletos.
+b: Aguarde ou trate toda Promise criada. | Escolha entre Promise.all e Promise.allSettled conforme a necessidade. | Registre erros com identificadores do contexto. | Ative regras de lint que detectam Promises soltas.
+t: rejeição não tratada :: Promise rejeitada sem nenhum tratador de erro. | Promise.allSettled :: Método que aguarda todas as Promises e informa o resultado de cada uma. | propagação de erro :: Repasse de uma exceção para quem chamou a função.
+q: try e catch funciona com Promises? :: Sim, quando a Promise é aguardada com await dentro do bloco try. | O que acontece com o processo em uma rejeição não tratada? :: Nas versões atuais do Node.js, o processo é encerrado com erro.
+u: serviços Node.js com muitas operações de rede | rotinas que disparam várias tarefas em paralelo
+x: código síncrono simples, em que try e catch comum basta | tratamento global como substituto do tratamento local
+r: js-fetch-api, js-event-emitter
+
+@ js-event-emitter | JavaScript e Node.js | EventEmitter no Node.js | nodejs, eventemitter, eventos, assíncrono
+d: EventEmitter é a classe do Node.js que permite a objetos emitir eventos nomeados e a outras partes do código registrar ouvintes para esses eventos.
+d2: Streams, servidores HTTP e sockets do Node.js são baseados em EventEmitter, e a mesma classe pode ser usada para desacoplar módulos da aplicação.
+f: on registra um ouvinte, once registra um que roda apenas uma vez, e emit dispara o evento de forma síncrona para todos os ouvintes na ordem de registro. O evento especial error derruba o processo se não houver ouvinte. Por padrão, o Node avisa quando mais de dez ouvintes são registrados para o mesmo evento, sinal comum de vazamento.
+ex: Um módulo de pedidos estende EventEmitter e emite pedidoPago. O módulo de notificações registra um ouvinte que envia o e-mail, sem que o módulo de pedidos precise importá-lo.
+p: Defina nomes de eventos claros e documentados | Registre os ouvintes na inicialização dos módulos | Sempre registre um ouvinte para o evento error | Remova ouvintes quando o objeto deixar de ser usado | Delegue trabalho pesado para fora do ouvinte
+e: emitir o evento error sem ouvinte registrado => O processo Node.js é encerrado com uma exceção não tratada. | registrar ouvintes repetidamente a cada requisição => A memória cresce e o aviso de possível vazamento aparece no log. | supor que emit é assíncrono => Um ouvinte lento atrasa o código que emitiu o evento.
+b: Registre sempre um tratador para error. | Remova ouvintes com off ou use once quando apropriado. | Mantenha os ouvintes rápidos. | Documente os eventos e seus dados.
+t: ouvinte :: Função registrada para reagir a um evento. | emit :: Método que dispara um evento e chama os ouvintes de forma síncrona. | once :: Registro de ouvinte que é removido após a primeira execução.
+q: EventEmitter substitui uma fila de mensagens? :: Não. Ele funciona dentro de um processo e não guarda eventos se o processo cair. | Posso aguardar um evento com await? :: Sim, com a função events.once, que devolve uma Promise.
+u: comunicação desacoplada entre módulos do mesmo processo | integração com streams e sockets do Node.js
+x: comunicação entre serviços diferentes | eventos que precisam ser persistidos e reprocessados
+r: padrao-observer, js-erros-assincronos
+
+@ js-worker-threads | JavaScript e Node.js | worker threads no Node.js | nodejs, worker-threads, concorrência, desempenho
+d: Worker threads são threads adicionais do Node.js que executam JavaScript em paralelo à thread principal, indicadas para tarefas que usam muita CPU.
+d2: Como o laço de eventos do Node roda em uma única thread, cálculos pesados travam o servidor; worker threads tiram esse trabalho da thread principal.
+f: Cada worker tem seu próprio motor JavaScript e laço de eventos. A comunicação é feita por mensagens, copiadas entre as threads, ou por memória compartilhada com SharedArrayBuffer. Criar um worker tem custo, por isso o comum é manter um conjunto fixo de workers reaproveitados.
+ex: Uma API que gera relatórios em PDF passou a responder lentamente em todas as rotas durante a geração. Ao mover a montagem do PDF para um conjunto de quatro workers, as demais rotas voltaram a responder em milissegundos.
+p: Confirme com medições que a tarefa ocupa a CPU | Isole a tarefa em um arquivo próprio para o worker | Crie um conjunto fixo de workers reaproveitáveis | Envie apenas os dados necessários nas mensagens | Trate erros e encerramentos inesperados dos workers
+e: usar workers para operações de entrada e saída => O código fica mais complexo sem ganho, pois o Node já faz essas operações de forma assíncrona. | criar um worker novo a cada requisição => O custo de inicialização supera o ganho e a memória cresce rapidamente. | enviar objetos enormes nas mensagens => A cópia dos dados consome mais tempo do que o processamento.
+b: Use workers apenas para tarefas limitadas por CPU. | Reaproveite workers em um conjunto de tamanho fixo. | Transfira buffers em vez de copiá-los quando possível. | Monitore a fila de tarefas pendentes.
+t: worker :: Thread adicional que executa JavaScript isoladamente. | postMessage :: Método para enviar mensagens entre threads. | SharedArrayBuffer :: Área de memória compartilhada entre threads.
+q: Worker threads e cluster são a mesma coisa? :: Não. O cluster cria processos separados para atender requisições; workers são threads para tarefas específicas. | Workers compartilham variáveis? :: Não. Cada worker tem seu próprio escopo; o compartilhamento é explícito, por mensagens ou memória compartilhada.
+u: geração de relatórios, compressão e processamento de imagens | cálculos pesados em serviços que precisam continuar respondendo
+x: chamadas de rede e acesso a banco | tarefas curtas em que a troca de mensagens custa mais que o cálculo
+r: py-gil-multiprocessing, js-streams-backpressure
+
+@ js-dotenv-config | JavaScript e Node.js | configuração com variáveis de ambiente no Node.js | nodejs, dotenv, configuracao, variaveis-de-ambiente
+d: Configurar uma aplicação Node.js por variáveis de ambiente significa ler endereços, portas e credenciais de process.env, em vez de deixá-los fixos no código.
+d2: Variáveis de ambiente separam a configuração do código: o mesmo programa roda em desenvolvimento, teste e produção apenas trocando valores externos.
+f: Em desenvolvimento, bibliotecas como dotenv, ou a opção --env-file das versões recentes do Node, carregam um arquivo .env para process.env. Em produção, os valores vêm da plataforma de execução ou de um cofre de segredos. Todos os valores chegam como texto e precisam ser convertidos e validados.
+ex: A aplicação lê DB_HOST, DB_PORT e TYPESENSE_API_KEY de process.env. Um módulo de configuração converte a porta para número, aplica padrões seguros e encerra a inicialização com uma mensagem clara se a chave obrigatória estiver ausente.
+p: Liste todas as configurações que variam entre ambientes | Centralize a leitura em um único módulo de configuração | Converta tipos e valide valores na inicialização | Mantenha um .env.example versionado sem segredos | Ignore o arquivo .env no controle de versão
+e: versionar o arquivo .env com segredos reais => Credenciais ficam expostas no histórico do repositório mesmo depois de removidas. | ler process.env diretamente em vários pontos do código => Não há visão única das configurações e erros de digitação passam despercebidos. | tratar valores de ambiente como números ou booleanos sem conversão => O texto "false" é avaliado como verdadeiro e a porta chega como texto.
+b: Centralize e valide as configurações na inicialização. | Versione apenas um arquivo de exemplo sem valores reais. | Falhe cedo quando uma configuração obrigatória estiver ausente. | Use um cofre de segredos em produção.
+t: variável de ambiente :: Valor definido fora do programa e acessível ao processo. | .env :: Arquivo local com variáveis carregadas em desenvolvimento. | cofre de segredos :: Serviço que armazena e entrega credenciais com controle de acesso.
+q: O dotenv sobrescreve variáveis já definidas? :: Por padrão, não; valores já presentes no ambiente têm prioridade. | Posso usar o .env em produção? :: Pode, mas plataformas e cofres de segredos oferecem mais controle e auditoria.
+u: aplicações executadas em vários ambientes | projetos com credenciais de bancos e serviços externos
+x: valores que fazem parte da lógica e nunca mudam | grandes estruturas de configuração, melhor guardadas em arquivos versionados
+r: gestao-segredos, js-validacao-entrada
+
+@ js-validacao-entrada | JavaScript e Node.js | validação de entrada em APIs Node.js | nodejs, validacao, api, seguranca
+d: Validar a entrada de uma API Node.js é verificar, logo na chegada, se parâmetros, consultas e corpos de requisição têm o formato, o tipo e os limites esperados.
+d2: A validação de entrada impede que dados malformados cheguem às regras de negócio e ao banco, devolvendo erros claros ao cliente.
+f: Bibliotecas de esquema, como Zod, Joi ou Ajv, descrevem a forma dos dados e devolvem os erros encontrados. A validação fica em um middleware ou no início de cada rota. Com TypeScript, o mesmo esquema pode gerar os tipos usados no restante do código.
+ex: A rota de busca valida que q tem entre 1 e 100 caracteres e que pagina é um inteiro positivo. Uma requisição com pagina=-3 recebe status 400 e uma mensagem indicando o campo inválido, sem chegar ao mecanismo de busca.
+p: Liste os campos aceitos por cada rota | Escreva um esquema com tipos, formatos e limites | Valide no início da rota ou em um middleware | Devolva erros 400 com o campo e o motivo | Rejeite campos desconhecidos quando fizer sentido
+e: validar apenas no frontend => Qualquer cliente que chame a API diretamente envia dados inválidos ao servidor. | repassar o corpo da requisição direto para o banco => Campos inesperados alteram colunas que o usuário não deveria controlar. | devolver mensagens com detalhes internos => O cliente recebe rastreamentos e nomes de tabelas que ajudam um atacante.
+b: Valide toda entrada no servidor. | Selecione explicitamente os campos aceitos. | Devolva mensagens de erro úteis e sem detalhes internos. | Reaproveite os esquemas para gerar tipos e documentação.
+t: esquema de validação :: Descrição formal dos campos e regras aceitos. | status 400 :: Código HTTP que indica requisição inválida. | atribuição em massa :: Vulnerabilidade em que campos não previstos são gravados diretamente.
+q: Validar entrada protege contra injeção de SQL? :: Ajuda, mas a proteção principal continua sendo usar consultas parametrizadas. | Onde validar regras de negócio? :: Na camada de negócio; a validação de entrada cuida de formato e limites.
+u: APIs públicas ou consumidas por vários clientes | rotas que gravam dados no banco
+x: dados internos já validados em outra fronteira do mesmo serviço | regras de negócio complexas que dependem do estado do sistema
+r: js-typescript-basico, validacao-sanitizacao
+
+@ js-testes-node | JavaScript e Node.js | testes automatizados com node:test | nodejs, testes, node-test, qualidade
+d: node:test é o executor de testes embutido no Node.js, que permite escrever e rodar testes automatizados sem instalar bibliotecas externas.
+d2: Com node:test e o módulo assert, um projeto Node.js ganha testes de unidade com describe, it, ganchos e relatórios, usando apenas o próprio Node.
+f: Os testes são funções registradas com test ou it, agrupadas com describe. O comando node --test encontra e executa os arquivos de teste. O módulo oferece mocks de funções e de temporizadores, e relatórios de cobertura podem ser gerados com uma opção da linha de comando.
+ex: Um teste chama a função calcularDesconto com um carrinho de três itens e verifica com assert.strictEqual que o total é 90. O script test do package.json passa a ser node --test, sem dependências extras.
+p: Crie uma pasta ou padrão de nomes para os arquivos de teste | Escreva testes para as funções de regra de negócio | Configure o script test no package.json | Use mocks para dependências externas | Execute os testes no pipeline a cada alteração
+e: testar apenas o caminho feliz => Entradas vazias, limites e erros só são descobertos em produção. | deixar testes dependentes de ordem ou de estado compartilhado => Os testes passam isolados e falham quando executados juntos. | usar tempos de espera reais nos testes => A suíte fica lenta e instável.
+b: Cubra casos de erro e valores-limite. | Mantenha cada teste independente. | Use mocks de temporizadores em vez de esperas reais. | Rode a suíte completa no pipeline de integração.
+t: asserção :: Verificação que falha o teste quando o resultado difere do esperado. | gancho :: Função executada antes ou depois dos testes, como beforeEach. | cobertura :: Medida das partes do código executadas pelos testes.
+q: node:test substitui o Jest? :: Para muitos projetos, sim; o Jest ainda oferece recursos extras e um ecossistema maior. | Preciso de cobertura de 100%? :: Não. A cobertura indica áreas não testadas, mas não garante qualidade dos testes.
+u: projetos Node.js que querem testes sem dependências extras | bibliotecas e serviços com regras de negócio importantes
+x: projetos que dependem de recursos específicos de outros executores | testes de interface de navegador, que pedem ferramentas próprias
+r: pyjs-testes-comparados, testes-integracao
+
+@ js-lint-formatacao | JavaScript e Node.js | ESLint e Prettier em projetos JavaScript | javascript, eslint, prettier, qualidade-de-codigo
+d: ESLint é a ferramenta que analisa código JavaScript em busca de erros e padrões problemáticos, e Prettier formata o código automaticamente segundo regras fixas.
+d2: Com ESLint e Prettier, discussões sobre estilo saem da revisão de código: o formatador decide a aparência e o analisador aponta problemas reais.
+f: O ESLint percorre a árvore sintática do código aplicando regras configuráveis, algumas com correção automática. O Prettier reescreve o arquivo inteiro com um estilo consistente. As ferramentas são executadas no editor, em ganchos antes do commit e no pipeline.
+ex: A regra no-floating-promises aponta uma chamada assíncrona sem await que poderia derrubar o serviço. O Prettier, executado ao salvar, garante que todos os arquivos usem a mesma indentação e as mesmas aspas.
+p: Instale e configure ESLint e Prettier no projeto | Desative no ESLint as regras de estilo cobertas pelo Prettier | Configure o editor para formatar ao salvar | Adicione a verificação ao pipeline | Formate todo o código existente em uma única alteração
+e: deixar regras de estilo conflitantes entre as duas ferramentas => Uma ferramenta desfaz o que a outra fez e os arquivos nunca estabilizam. | formatar o código antigo aos poucos, misturado com mudanças de lógica => As revisões ficam cheias de alterações de formatação que escondem as mudanças reais. | ignorar avisos do analisador por hábito => Problemas reais ficam escondidos entre dezenas de avisos tolerados.
+b: Deixe a formatação a cargo do Prettier e os problemas de código a cargo do ESLint. | Faça a formatação inicial em uma alteração separada. | Trate os avisos como erros no pipeline. | Versione a configuração das ferramentas no repositório.
+t: linter :: Ferramenta de análise estática que aponta problemas no código. | formatador :: Ferramenta que reescreve o código em um estilo padronizado. | gancho de pre-commit :: Script executado automaticamente antes de cada commit.
+q: Prettier e ESLint fazem a mesma coisa? :: Não. O Prettier cuida da aparência; o ESLint encontra possíveis erros e más práticas. | Vale a pena em projetos pequenos? :: Sim. A configuração é rápida e evita inconsistências desde o início.
+u: projetos com mais de uma pessoa escrevendo código | repositórios com revisão de código obrigatória
+x: experimentos descartáveis de poucos minutos | código gerado automaticamente que não será editado
+r: pyjs-lint-formatacao, revisao-codigo
+
+@ js-fs-promises | JavaScript e Node.js | arquivos com fs/promises no Node.js | nodejs, arquivos, fs, assíncrono
+d: fs/promises é a versão baseada em Promises do módulo de sistema de arquivos do Node.js, usada para ler, gravar e listar arquivos com async e await.
+d2: Com fs/promises, operações de arquivo não bloqueiam o laço de eventos e se integram naturalmente ao código assíncrono do restante da aplicação.
+f: Funções como readFile, writeFile, mkdir e readdir devolvem Promises. As versões síncronas, como readFileSync, bloqueiam a thread e só devem ser usadas na inicialização ou em scripts. Para arquivos grandes, streams leem e gravam em partes, sem carregar tudo na memória.
+ex: Um serviço lê o arquivo de configuração com await readFile(caminho, 'utf8') na inicialização. Para processar um log de vários gigabytes, usa createReadStream com o módulo readline, linha a linha.
+p: Use fs/promises nas rotas e tarefas assíncronas | Informe a codificação ao ler textos | Crie diretórios com a opção recursive | Use streams para arquivos grandes | Trate erros como arquivo inexistente de forma específica
+e: usar readFileSync dentro de rotas de uma API => Cada leitura bloqueia o servidor e todas as requisições esperam. | carregar arquivos enormes inteiros na memória => O processo excede o limite de memória e é encerrado. | montar caminhos concatenando textos => O código falha em outro sistema operacional ou permite acessar arquivos fora da pasta prevista.
+b: Use as versões assíncronas em código que atende requisições. | Use streams para arquivos grandes. | Monte caminhos com path.join e valide caminhos vindos do usuário. | Trate o código de erro ENOENT para arquivos ausentes.
+t: readFile :: Função que lê o conteúdo completo de um arquivo. | stream :: Fluxo de dados processado em partes. | ENOENT :: Código de erro que indica arquivo ou diretório inexistente.
+q: Funções síncronas são proibidas? :: Não. Em scripts e na inicialização, elas simplificam o código sem prejuízo. | Como evitar que o usuário leia arquivos fora da pasta permitida? :: Resolvendo o caminho final e verificando se ele começa pelo diretório autorizado.
+u: leitura de configurações e arquivos enviados | geração de relatórios e exportações
+x: armazenamento de dados de negócio que pedem um banco | arquivos compartilhados entre várias instâncias da aplicação
+r: js-streams-backpressure, py-pathlib
+
+@ js-streams-backpressure | JavaScript e Node.js | streams e contrapressão no Node.js | nodejs, streams, backpressure, desempenho
+d: Contrapressão é o mecanismo das streams do Node.js que faz uma fonte rápida esperar quando o destino não consegue consumir os dados no mesmo ritmo.
+d2: Com streams bem conectadas, ler um arquivo enorme e enviá-lo pela rede usa pouca memória, porque cada parte só é lida quando a anterior foi consumida.
+f: Uma stream gravável sinaliza, pelo retorno de write, quando seu buffer interno está cheio. A fonte deve então pausar até o evento drain. A função pipeline conecta streams, respeita a contrapressão automaticamente e propaga erros de qualquer etapa.
+ex: Para gerar um CSV com um milhão de linhas a partir do banco, a aplicação conecta o cursor da consulta, uma transformação para CSV e a resposta HTTP com pipeline. O consumo de memória fica estável, mesmo com clientes de conexão lenta.
+p: Identifique transferências que carregam tudo na memória | Represente cada etapa como uma stream | Conecte as etapas com pipeline | Trate erros no retorno do pipeline | Teste com um consumidor lento para observar a memória
+e: ignorar o retorno de write e continuar gravando => O buffer cresce sem limite e o processo consome toda a memória. | conectar streams com pipe sem tratar erros => Uma falha no meio deixa arquivos e conexões abertos. | converter toda a stream em texto antes de processar => A vantagem das streams desaparece e arquivos grandes derrubam o processo.
+b: Use pipeline para conectar streams. | Respeite o retorno de write e o evento drain em código manual. | Processe os dados em partes. | Monitore a memória em testes com volumes reais.
+t: contrapressão :: Sinalização para que a fonte desacelere quando o destino está sobrecarregado. | pipeline :: Função que conecta streams e trata erros e encerramentos. | drain :: Evento que indica que o buffer de escrita esvaziou.
+q: Preciso usar streams em todo lugar? :: Não. Para arquivos e respostas pequenos, ler tudo de uma vez é mais simples. | Streams funcionam com async e await? :: Sim. Streams legíveis podem ser percorridas com for await.
+u: transferência de arquivos grandes e exportações | processamento contínuo de dados vindos da rede
+x: dados pequenos que cabem facilmente na memória | operações que precisam de todos os dados antes de começar
+r: js-fs-promises, py-geradores-pipeline
+
+@ js-websockets | JavaScript e Node.js | WebSockets com Node.js | websockets, nodejs, tempo-real, protocolos
+d: WebSocket é um protocolo que mantém uma conexão bidirecional e persistente entre cliente e servidor, permitindo enviar mensagens a qualquer momento nos dois sentidos.
+d2: Com WebSockets, o servidor avisa o navegador assim que algo acontece, sem que o cliente precise consultar repetidamente se há novidades.
+f: A conexão começa como uma requisição HTTP com pedido de mudança de protocolo. Depois do aceite, os dois lados trocam quadros de dados pela mesma conexão TCP. No Node.js, bibliotecas como ws gerenciam as conexões; em várias instâncias, um intermediário de mensagens distribui os eventos entre servidores.
+ex: Um painel de acompanhamento de entregas recebe, por WebSocket, a nova posição de cada veículo assim que ela chega ao servidor. Antes, a página consultava a API a cada cinco segundos, gerando milhares de requisições sem novidades.
+p: Confirme que a funcionalidade precisa de atualizações em tempo real | Autentique o cliente no momento da conexão | Defina um formato de mensagem com tipo e dados | Implemente reconexão automática no cliente | Use um intermediário para distribuir mensagens entre instâncias
+e: manter o estado das conexões em memória com várias instâncias => Usuários conectados a servidores diferentes deixam de receber parte das mensagens. | aceitar conexões sem autenticação => Qualquer pessoa recebe eventos de outros usuários. | deixar o cliente sem reconexão automática => Uma queda breve de rede deixa a tela parada sem aviso.
+b: Autentique a conexão e autorize cada assinatura. | Implemente sinais de vida para detectar conexões mortas. | Reconecte com espera crescente no cliente. | Use um intermediário de mensagens quando houver várias instâncias.
+t: handshake :: Troca inicial que transforma a conexão HTTP em WebSocket. | quadro :: Unidade de mensagem trafegada na conexão. | sinal de vida :: Mensagem periódica que confirma que a conexão continua ativa.
+q: Quando usar Server-Sent Events em vez de WebSocket? :: Quando apenas o servidor envia atualizações; SSE é mais simples e usa HTTP comum. | WebSockets passam por proxies? :: Na maioria dos casos, sim, desde que o proxy esteja configurado para o protocolo.
+u: chats, painéis e notificações em tempo real | jogos e colaboração simultânea
+x: atualizações raras, em que consultas periódicas bastam | APIs de consulta comuns sem necessidade de tempo real
+r: js-event-emitter, http2-http3

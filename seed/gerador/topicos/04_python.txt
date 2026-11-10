@@ -1,0 +1,197 @@
+# Python — 14 tópicos novos
+
+@ py-context-managers | Python | gerenciadores de contexto em Python | python, with, context-managers, recursos
+d: Gerenciadores de contexto são objetos usados com a instrução with para garantir que um recurso seja preparado e liberado corretamente, mesmo quando ocorre um erro.
+d2: Em Python, o bloco with abre um arquivo, uma conexão ou um bloqueio e garante o fechamento ao final, sem depender de try e finally espalhados pelo código.
+f: O objeto implementa os métodos __enter__ e __exit__. O primeiro roda ao entrar no bloco e pode devolver um valor; o segundo roda na saída e recebe informações sobre uma eventual exceção. O decorador contextlib.contextmanager permite escrever gerenciadores simples com uma função geradora.
+ex: Com with open('relatorio.csv', encoding='utf-8') as f, o arquivo é fechado mesmo que uma linha inválida gere exceção no meio da leitura. Um gerenciador próprio pode medir o tempo de um trecho de código e registrar o resultado na saída do bloco.
+p: Identifique recursos que precisam ser liberados após o uso | Use with com os gerenciadores da biblioteca padrão | Crie gerenciadores próprios com contextlib.contextmanager | Garanta a liberação no bloco finally da função geradora | Teste o comportamento quando o bloco lança exceção
+e: abrir arquivos e conexões sem with => Recursos ficam abertos quando ocorre uma exceção, e o processo esgota descritores ou conexões. | engolir exceções no __exit__ sem querer => Erros reais desaparecem porque o método retornou um valor verdadeiro. | colocar o yield fora de um try e finally no contextmanager => A limpeza não acontece quando o bloco lança exceção.
+b: Use with sempre que lidar com arquivos, conexões e bloqueios. | Use try e finally em volta do yield nos gerenciadores baseados em geradores. | Retorne verdadeiro no __exit__ apenas para suprimir exceções de propósito. | Combine vários recursos com contextlib.ExitStack.
+t: __enter__ :: Método executado na entrada do bloco with. | __exit__ :: Método executado na saída do bloco, inclusive em caso de exceção. | ExitStack :: Utilitário que gerencia um número variável de gerenciadores de contexto.
+q: O with fecha o arquivo se eu usar return dentro do bloco? :: Sim. A saída do bloco, por qualquer motivo, aciona o __exit__. | Posso usar with com objetos assíncronos? :: Sim, com async with e os métodos __aenter__ e __aexit__.
+u: arquivos, conexões de banco e bloqueios | medições e configurações temporárias que precisam ser desfeitas
+x: objetos sem recursos a liberar | lógica de negócio que não envolve preparação e limpeza
+r: py-pathlib, py-sqlite3
+
+@ py-pathlib | Python | pathlib e manipulação de caminhos em Python | python, pathlib, arquivos, sistema-de-arquivos
+d: pathlib é o módulo da biblioteca padrão do Python que representa caminhos de arquivos como objetos, com métodos para juntar, inspecionar, ler e gravar.
+d2: Com pathlib, caminhos deixam de ser textos montados à mão e passam a ser objetos que funcionam da mesma forma no Linux, no macOS e no Windows.
+f: A classe Path usa o operador / para juntar partes de caminhos. Métodos como exists, glob, read_text e mkdir substituem chamadas espalhadas pelos módulos os e os.path. Path(__file__).resolve().parent localiza arquivos relativos ao próprio script, independentemente da pasta de execução.
+ex: dados = Path(__file__).resolve().parent / 'data' / 'clientes.csv' encontra o arquivo ao lado do script, seja ele executado da raiz do projeto ou de outra pasta. dados.read_text(encoding='utf-8') lê o conteúdo em uma linha.
+p: Substitua concatenações de texto por objetos Path | Localize arquivos a partir de Path(__file__) | Use mkdir com parents e exist_ok para criar pastas | Informe a codificação em read_text e write_text | Use glob para listar arquivos por padrão
+e: montar caminhos com barras fixas no texto => O código quebra ao rodar em outro sistema operacional. | usar caminhos relativos à pasta de execução => O script funciona no terminal do desenvolvedor e falha quando chamado por outra ferramenta. | ler arquivos sem informar a codificação => O resultado depende da configuração regional da máquina.
+b: Use Path em vez de manipular caminhos como texto. | Resolva caminhos a partir da localização do script. | Sempre informe encoding na leitura e gravação. | Prefira os métodos de Path aos equivalentes do módulo os.
+t: Path :: Classe que representa um caminho no sistema de arquivos. | resolve :: Método que transforma o caminho em absoluto, resolvendo atalhos. | glob :: Busca de arquivos por padrão de nome, como *.csv.
+q: pathlib substitui completamente o os.path? :: Para a maioria das tarefas, sim; funções específicas do sistema ainda podem exigir o módulo os. | Posso passar Path para open? :: Sim. Funções da biblioteca padrão aceitam objetos Path.
+u: scripts que leem e gravam arquivos do projeto | ferramentas executadas em sistemas operacionais diferentes
+x: caminhos remotos, como URLs de armazenamento em nuvem | código legado em que a troca não traz ganho imediato
+r: py-context-managers, py-argparse
+
+@ py-argparse | Python | linha de comando com argparse | python, argparse, cli, automacao
+d: argparse é o módulo da biblioteca padrão do Python para criar programas de linha de comando com argumentos, opções, valores padrão e mensagens de ajuda.
+d2: Com argparse, um script deixa de depender de valores fixos no código e passa a aceitar parâmetros documentados, como --destino ou --verbose.
+f: O programa declara os argumentos esperados em um ArgumentParser, com tipo, valor padrão e texto de ajuda. Ao executar parse_args, o módulo valida a entrada, converte tipos e gera mensagens de erro e a opção --help automaticamente. Subcomandos permitem organizar ferramentas maiores.
+ex: Um script de exportação declara --destino com tipo Path e valor padrão seed/data. Ao rodar com --help, o usuário vê a descrição de cada opção; ao passar um valor inválido, recebe uma mensagem clara antes de qualquer processamento.
+p: Liste os valores que hoje estão fixos no script | Declare cada um como argumento ou opção | Defina tipos, valores padrão e textos de ajuda | Valide combinações inválidas logo após a leitura | Retorne códigos de saída diferentes para sucesso e erro
+e: ler sys.argv manualmente => Opções em ordens diferentes quebram o script e não há mensagem de ajuda. | usar o mesmo código de saída para sucesso e falha => Ferramentas de automação não conseguem saber se o script funcionou. | colocar senhas como argumentos de linha de comando => Os valores ficam visíveis na lista de processos e no histórico do terminal.
+b: Escreva textos de ajuda para todas as opções. | Retorne zero no sucesso e valores diferentes de zero nas falhas. | Leia segredos de variáveis de ambiente ou arquivos protegidos. | Use subcomandos quando a ferramenta tiver ações distintas.
+t: argumento posicional :: Valor obrigatório identificado pela posição. | opção :: Argumento nomeado, geralmente iniciado por dois hífens. | código de saída :: Número retornado ao sistema operacional para indicar sucesso ou falha.
+q: Vale a pena usar bibliotecas externas como Click ou Typer? :: Para ferramentas grandes, podem simplificar; para scripts simples, o argparse evita dependências. | Como testar um script com argparse? :: Chamando parse_args com uma lista de argumentos no próprio teste.
+u: scripts de automação usados por várias pessoas | ferramentas chamadas por pipelines e agendadores
+x: funções internas de bibliotecas | interações que pedem interface gráfica
+r: py-pathlib, py-logging
+
+@ py-logging | Python | módulo logging do Python | python, logging, logs, diagnostico
+d: O módulo logging é o sistema padrão de registro de eventos do Python, com níveis de gravidade, formatação configurável e envio para vários destinos.
+d2: Trocar print por logging permite controlar o que aparece em cada ambiente, incluir data e origem nas mensagens e enviar registros para arquivos ou serviços centrais.
+f: Cada módulo obtém um logger com logging.getLogger(__name__). Os registros passam por níveis, como DEBUG, INFO, WARNING e ERROR, e são entregues a handlers, que definem o destino, com formatters, que definem a aparência. A configuração é feita uma vez, no ponto de entrada da aplicação.
+ex: Um serviço configura logs em JSON para produção e em texto colorido para desenvolvimento. O código registra logger.info('pedido processado', extra={'pedido_id': 123}) da mesma forma nos dois ambientes.
+p: Crie um logger por módulo com getLogger(__name__) | Configure handlers e formato apenas no ponto de entrada | Escolha o nível adequado para cada mensagem | Use logger.exception dentro de blocos except | Ajuste o nível por variável de ambiente
+e: configurar o logging dentro de bibliotecas => Aplicações que usam a biblioteca recebem mensagens duplicadas ou formatadas de forma inesperada. | montar a mensagem com f-string em logs de depuração frequentes => O texto é formatado mesmo quando o nível está desligado, desperdiçando processamento. | registrar exceções sem o rastreamento => A mensagem informa que algo falhou, mas não onde nem por quê.
+b: Deixe a configuração de logging para a aplicação, não para as bibliotecas. | Use a formatação preguiçosa com argumentos do próprio logger. | Use logger.exception para registrar o rastreamento completo. | Padronize os campos registrados em todos os módulos.
+t: logger :: Objeto que recebe as chamadas de registro de um módulo. | handler :: Componente que envia os registros a um destino. | formatter :: Componente que define o formato final de cada registro.
+q: Por que não usar print? :: Porque print não tem níveis, data, origem nem destinos configuráveis, e mistura saída do programa com diagnóstico. | Posso ter níveis diferentes por módulo? :: Sim. Cada logger pode ter seu próprio nível, herdado dos loggers pais quando não definido.
+u: aplicações e serviços de longa duração | scripts executados por agendadores sem terminal visível
+x: saída principal de ferramentas de linha de comando, que deve ir para stdout | depurações rápidas e temporárias em ambiente local
+r: logging-estruturado, py-argparse
+
+@ py-collections | Python | módulo collections do Python | python, collections, estruturas-de-dados, dicionarios
+d: O módulo collections reúne estruturas de dados especializadas do Python, como Counter, defaultdict, deque, namedtuple e OrderedDict.
+d2: Com collections, tarefas comuns como contar ocorrências, agrupar valores e manter filas eficientes deixam de exigir código manual.
+f: Counter conta elementos e oferece most_common. defaultdict cria automaticamente um valor padrão para chaves novas. deque permite inserir e remover nas duas pontas em tempo constante. namedtuple cria tuplas com campos nomeados, leves e imutáveis.
+ex: Para contar palavras de um texto, Counter(texto.split()).most_common(10) devolve as dez mais frequentes. Para agrupar pedidos por cliente, um defaultdict(list) evita verificar se a chave já existe antes de cada append.
+p: Identifique laços que contam ou agrupam valores manualmente | Substitua contagens manuais por Counter | Use defaultdict para agrupamentos | Troque listas usadas como fila por deque | Meça o ganho em clareza e desempenho
+e: usar list.pop(0) em filas grandes => Cada remoção desloca todos os elementos e o tempo cresce com o tamanho da lista. | acessar chaves inexistentes de um defaultdict para leitura => Chaves vazias são criadas sem querer e poluem o dicionário. | usar namedtuple para dados que precisam mudar => Cada alteração exige criar uma nova tupla, e o código fica confuso.
+b: Use deque para filas e pilhas com operações nas duas pontas. | Use get ou in para consultas em defaultdict quando não quiser criar chaves. | Prefira dataclasses quando os dados precisarem ser alterados. | Use Counter para contagens e rankings simples.
+t: Counter :: Dicionário especializado em contar ocorrências. | defaultdict :: Dicionário que cria valores padrão para chaves ausentes. | deque :: Fila de duas pontas com inserção e remoção eficientes.
+q: Counter funciona com qualquer tipo? :: Funciona com elementos que possam ser chaves de dicionário, ou seja, objetos hasháveis. | O dicionário comum não é ordenado? :: Desde o Python 3.7, dicionários mantêm a ordem de inserção; OrderedDict ainda oferece operações extras de reordenação.
+u: contagens, agrupamentos e rankings | filas de processamento em memória
+x: grandes volumes tabulares, mais adequados a bibliotecas de análise | estruturas que precisam ser compartilhadas entre processos
+r: py-itertools, ed-heaps
+
+@ py-itertools | Python | itertools e processamento preguiçoso | python, itertools, iteradores, desempenho
+d: itertools é o módulo do Python com funções que criam e combinam iteradores de forma eficiente, processando elementos sob demanda, sem carregar tudo na memória.
+d2: Com itertools, operações como agrupar, fatiar, encadear e combinar sequências são feitas de modo preguiçoso, elemento por elemento.
+f: Funções como chain, islice, groupby e product devolvem iteradores que só calculam o próximo valor quando ele é pedido. Isso permite processar arquivos enormes ou sequências infinitas. Como cada iterador só pode ser percorrido uma vez, é preciso cuidado ao reutilizá-lo.
+ex: Para ler as primeiras mil linhas válidas de um arquivo de vinte gigabytes, islice(filter(valida, arquivo), 1000) processa apenas o necessário. batched, disponível nas versões recentes, divide um fluxo em lotes para inserção no banco.
+p: Identifique processamentos que carregam listas inteiras na memória | Troque listas intermediárias por iteradores | Combine etapas com funções do itertools | Materialize em lista apenas o resultado final necessário | Meça o consumo de memória antes e depois
+e: usar groupby sem ordenar os dados pela chave => Grupos iguais aparecem separados, porque groupby só agrupa elementos consecutivos. | percorrer o mesmo iterador duas vezes => A segunda passagem não retorna nada, e o erro passa despercebido. | encadear iteradores longos sem nomes intermediários => O código fica compacto, mas ninguém consegue entender o fluxo.
+b: Ordene pela mesma chave antes de usar groupby. | Converta para lista quando precisar percorrer os dados mais de uma vez. | Dê nomes às etapas intermediárias do processamento. | Use islice para limitar fluxos grandes ou infinitos.
+t: iterador :: Objeto que produz elementos um de cada vez com next. | avaliação preguiçosa :: Estratégia de calcular valores apenas quando são necessários. | islice :: Função que fatia iteradores sem criar listas.
+q: Iteradores são sempre mais rápidos que listas? :: Não necessariamente mais rápidos, mas consomem muito menos memória em grandes volumes. | Qual a relação com geradores? :: Geradores são uma forma simples de criar iteradores, e combinam bem com itertools.
+u: processamento de arquivos e fluxos grandes | combinações e produtos cartesianos de parâmetros
+x: coleções pequenas acessadas várias vezes | código em que a clareza de uma lista simples é suficiente
+r: py-collections, py-geradores-pipeline
+
+@ py-geradores-pipeline | Python | pipelines de dados com geradores em Python | python, geradores, pipeline, streams
+d: Pipelines com geradores encadeiam funções que recebem e devolvem iteradores, processando dados em etapas sem carregar o conjunto inteiro na memória.
+d2: Em um pipeline de geradores, cada etapa, como ler, filtrar e transformar, é uma função pequena que entrega os itens à próxima conforme são pedidos.
+f: Cada etapa usa yield para entregar um item de cada vez. Quando a etapa final pede um novo item, o pedido percorre a cadeia de trás para frente até a leitura. O resultado é um fluxo em que apenas um item, ou um pequeno lote, está em processamento por vez.
+ex: Para importar um log de vários gigabytes, ler_linhas entrega linhas, interpretar converte cada linha em dicionário, filtrar_erros mantém apenas falhas e em_lotes agrupa de mil em mil para gravação. O consumo de memória fica estável do início ao fim.
+p: Divida o processamento em etapas com uma única responsabilidade | Escreva cada etapa como uma função geradora | Encadeie as etapas passando o gerador anterior como argumento | Agrupe os itens em lotes antes de gravar | Teste cada etapa isoladamente com listas pequenas
+e: transformar o gerador em lista no meio do pipeline => Todo o volume é carregado na memória e a vantagem desaparece. | tratar exceções apenas na etapa final => Uma linha inválida interrompe todo o processamento sem indicar onde ocorreu. | gravar item a item no banco => O pipeline fica preso no tempo de ida e volta de cada inserção.
+b: Mantenha o fluxo preguiçoso do início ao fim. | Trate erros de interpretação na etapa que os causa e registre a origem. | Grave em lotes. | Teste cada etapa com entradas pequenas e conhecidas.
+t: função geradora :: Função que usa yield para produzir valores sob demanda. | lote :: Grupo de itens processados ou gravados juntos. | contrapressão :: Controle do ritmo em que uma etapa entrega itens à seguinte.
+q: Geradores funcionam com código assíncrono? :: Sim, por meio de geradores assíncronos com async for. | Quando não vale a pena? :: Quando os dados são pequenos e cabem confortavelmente na memória.
+u: importação de arquivos grandes | transformações em etapas reutilizáveis
+x: conjuntos pequenos que precisam ser ordenados por completo | etapas que dependem de ver todos os dados antes de começar
+r: py-itertools, etl-elt
+
+@ py-gil-multiprocessing | Python | GIL, threads e multiprocessing em Python | python, gil, multiprocessing, concorrência
+d: O GIL é um bloqueio global do interpretador CPython que permite apenas uma thread executando código Python por vez, o que influencia a escolha entre threads e processos.
+d2: Para tarefas que esperam rede ou disco, threads funcionam bem em Python; para tarefas que usam muita CPU, o módulo multiprocessing distribui o trabalho em processos separados.
+f: Durante operações de entrada e saída, o GIL é liberado e outras threads avançam. Em cálculos puros, as threads se revezam e não ganham paralelismo real. Processos têm interpretadores próprios e rodam em núcleos diferentes, ao custo de mais memória e de copiar dados entre processos. Versões recentes do Python oferecem uma variante experimental sem GIL.
+ex: Baixar quinhentas páginas com um ThreadPoolExecutor reduz o tempo de minutos para segundos. Já redimensionar dez mil imagens só aproveita os oito núcleos da máquina com um ProcessPoolExecutor.
+p: Classifique a tarefa como limitada por entrada e saída ou por CPU | Use concurrent.futures para trocar facilmente entre threads e processos | Defina o número de trabalhadores conforme núcleos e recursos externos | Envie aos processos apenas os dados necessários | Meça o tempo total com e sem paralelismo
+e: usar threads para acelerar cálculos pesados em Python puro => O tempo não melhora e às vezes piora por causa da troca de contexto. | enviar objetos enormes a cada tarefa de um processo => O custo de serializar e copiar dados supera o ganho do paralelismo. | criar processos sem a proteção if __name__ == '__main__' => Em alguns sistemas, cada processo filho tenta criar novos processos indefinidamente.
+b: Use threads ou asyncio para tarefas de rede e disco. | Use processos para cálculos pesados em Python puro. | Proteja o ponto de entrada com if __name__ == '__main__'. | Prefira bibliotecas que executam o cálculo fora do GIL, como NumPy.
+t: GIL :: Bloqueio global do interpretador CPython. | ProcessPoolExecutor :: Executor que distribui tarefas entre processos. | limitado por CPU :: Característica de tarefas cujo tempo depende do processamento, não de espera.
+q: O GIL torna o Python lento? :: Limita o paralelismo de threads em código Python puro, mas não afeta tarefas de entrada e saída nem bibliotecas que liberam o GIL. | Asyncio resolve o problema do GIL? :: Não. Asyncio melhora a concorrência em entrada e saída, mas continua usando uma única thread.
+u: processamento em lote de imagens, arquivos e cálculos | coleta de dados de muitas fontes pela rede
+x: tarefas curtas em que criar processos custa mais que executá-las | código que compartilha muito estado mutável
+r: py-concorrencia-async, so-trocas-contexto
+
+@ py-pyproject | Python | empacotamento com pyproject.toml | python, empacotamento, pyproject, dependências
+d: O arquivo pyproject.toml é o padrão atual para descrever um projeto Python: nome, versão, dependências, ferramentas de build e configurações de outras ferramentas.
+d2: Com pyproject.toml, as informações que antes ficavam espalhadas em setup.py, setup.cfg e arquivos de configuração passam a ficar em um único lugar.
+f: A seção build-system indica qual ferramenta constrói o pacote. A seção project lista metadados e dependências com faixas de versão. Ferramentas como pytest, ruff e mypy leem suas configurações de seções próprias do mesmo arquivo. Arquivos de travamento, gerados por gerenciadores como pip-tools ou uv, fixam as versões exatas.
+ex: Um projeto declara dependencies = ["requests>=2.31", "psycopg[binary]>=3.2"] e configura o pytest em [tool.pytest.ini_options]. Um novo integrante instala tudo com um único comando e roda os testes com as mesmas opções da equipe.
+p: Crie o pyproject.toml com nome, versão e versão mínima do Python | Liste as dependências com faixas de versão compatíveis | Separe dependências de desenvolvimento em um grupo opcional | Mova configurações de ferramentas para o arquivo | Gere um arquivo de travamento para ambientes reproduzíveis
+e: fixar versões exatas em uma biblioteca publicada => Projetos que usam a biblioteca entram em conflito com outras dependências. | deixar dependências sem nenhuma restrição de versão => Uma atualização incompatível quebra o projeto de um dia para o outro. | misturar dependências de teste com as de produção => A imagem final fica maior e com mais superfície de ataque.
+b: Use faixas de versão em bibliotecas e travamento em aplicações. | Separe dependências de desenvolvimento. | Centralize configurações de ferramentas no pyproject.toml. | Versione o arquivo de travamento das aplicações.
+t: build-system :: Seção que define a ferramenta usada para construir o pacote. | dependência opcional :: Grupo de pacotes instalado apenas quando solicitado. | arquivo de travamento :: Lista de versões exatas resolvidas para reproduzir o ambiente.
+q: Ainda preciso do requirements.txt? :: Não necessariamente; muitos projetos o mantêm apenas por compatibilidade com ferramentas antigas. | pyproject.toml serve para aplicações ou só para bibliotecas? :: Serve para os dois, com estratégias de versão diferentes.
+u: bibliotecas publicadas e aplicações com várias dependências | projetos com várias ferramentas de qualidade configuradas
+x: scripts avulsos de um único arquivo sem dependências | ambientes que dependem de ferramentas muito antigas
+r: py-argparse, pyjs-gerenciadores-pacotes
+
+@ py-requests-http | Python | consumo de APIs HTTP com requests | python, requests, http, api
+d: requests é a biblioteca mais popular do Python para fazer requisições HTTP, com uma interface simples para enviar dados, ler respostas e tratar erros.
+d2: Com requests, consumir uma API se resume a chamar get ou post, verificar o status da resposta e ler o corpo em JSON.
+f: Cada chamada monta a requisição com método, URL, cabeçalhos e corpo, envia pela rede e devolve um objeto Response. Uma Session reaproveita conexões e configurações entre chamadas. Por padrão, não há tempo limite, por isso a requisição pode ficar presa indefinidamente se o servidor não responder.
+ex: Um script consulta uma API de cotações com session.get(url, timeout=5) e chama raise_for_status para transformar respostas 4xx e 5xx em exceção. Em caso de erro temporário, tenta de novo até três vezes com espera crescente.
+p: Crie uma Session para reaproveitar conexões | Defina sempre um tempo limite | Verifique o status com raise_for_status | Configure novas tentativas apenas para erros temporários | Leia credenciais de variáveis de ambiente
+e: fazer requisições sem tempo limite => Um servidor lento trava o programa por tempo indeterminado. | desabilitar a verificação de certificados para contornar um erro => As requisições ficam vulneráveis a interceptação. | repetir automaticamente requisições que alteram dados => Uma falha de rede gera pedidos ou pagamentos duplicados.
+b: Defina timeout em todas as chamadas. | Mantenha a verificação de certificados habilitada. | Repita apenas operações idempotentes ou com chave de idempotência. | Use Session em chamadas repetidas ao mesmo servidor.
+t: Session :: Objeto que mantém conexões e configurações entre requisições. | timeout :: Tempo máximo de espera por conexão e resposta. | raise_for_status :: Método que gera exceção para respostas com erro HTTP.
+q: requests funciona com código assíncrono? :: Não. Para asyncio, use bibliotecas assíncronas como httpx ou aiohttp. | Como enviar JSON? :: Passando o dicionário no parâmetro json, que serializa o corpo e ajusta o cabeçalho de conteúdo.
+u: scripts e serviços que consomem APIs REST | integrações simples e síncronas
+x: milhares de requisições simultâneas, mais adequadas a clientes assíncronos | comunicações de baixa latência entre serviços internos
+r: py-concorrencia-async, idempotencia
+
+@ py-concorrencia-async | Python | concorrência com asyncio em aplicações reais | python, asyncio, assíncrono, concorrência
+d: Usar asyncio em aplicações reais envolve organizar tarefas concorrentes, limitar o paralelismo e tratar cancelamentos e erros sem bloquear o laço de eventos.
+d2: Depois de aprender async e await, o desafio prático é coordenar centenas de tarefas, impor limites e evitar que uma chamada bloqueante pare todo o programa.
+f: Tarefas são criadas com TaskGroup ou gather e executadas pelo laço de eventos. Semáforos limitam quantas tarefas acessam um recurso ao mesmo tempo. Chamadas bloqueantes, como bibliotecas síncronas, devem ir para uma thread com asyncio.to_thread. O cancelamento propaga uma exceção que a tarefa precisa respeitar.
+ex: Um coletor consulta duas mil URLs com um semáforo de vinte requisições simultâneas e um TaskGroup. Se uma consulta falhar de forma inesperada, o grupo cancela as demais e a exceção é tratada em um único ponto.
+p: Identifique quais operações esperam rede ou disco | Use bibliotecas com suporte nativo a asyncio | Agrupe tarefas com TaskGroup | Limite o paralelismo com semáforos | Envie chamadas bloqueantes para threads com to_thread
+e: chamar funções bloqueantes dentro de corrotinas => O laço de eventos para e todas as tarefas ficam esperando. | disparar milhares de tarefas sem limite => O servidor remoto recusa conexões e o programa esgota descritores de arquivo. | criar tarefas sem guardar referência => Tarefas podem ser coletadas antes de terminar e exceções desaparecem.
+b: Use TaskGroup para criar e acompanhar tarefas. | Limite a concorrência com semáforos. | Use to_thread para código bloqueante. | Defina tempos limite com asyncio.timeout.
+t: TaskGroup :: Estrutura que cria tarefas e aguarda todas, cancelando as demais em caso de erro. | semáforo :: Primitiva que limita quantas tarefas usam um recurso ao mesmo tempo. | cancelamento :: Interrupção de uma tarefa por meio de uma exceção específica.
+q: Asyncio deixa qualquer código mais rápido? :: Não. O ganho aparece quando há muita espera por rede ou disco; cálculos pesados não melhoram. | Posso misturar threads e asyncio? :: Sim, com to_thread e run_coroutine_threadsafe, mas com atenção a estado compartilhado.
+u: coletores e integrações com muitas chamadas de rede | servidores que mantêm muitas conexões abertas
+x: processamento numérico intenso | scripts simples com poucas chamadas sequenciais
+r: py-gil-multiprocessing, pyjs-async-comparado
+
+@ py-sqlite3 | Python | banco SQLite com o módulo sqlite3 | python, sqlite, banco-de-dados, sql
+d: O módulo sqlite3 da biblioteca padrão do Python permite usar o SQLite, um banco de dados relacional completo armazenado em um único arquivo, sem servidor.
+d2: Com sqlite3, um script ganha tabelas, índices, transações e SQL sem instalar nenhum serviço, o que é útil para ferramentas locais, testes e protótipos.
+f: A conexão abre ou cria o arquivo do banco. Consultas são executadas com parâmetros para evitar injeção de SQL. As alterações ficam pendentes até o commit, e usar a conexão como gerenciador de contexto confirma ou desfaz a transação automaticamente. O modo WAL melhora leituras concorrentes.
+ex: Uma ferramenta de linha de comando guarda o histórico de execuções em historico.db. Com with conexao: conexao.execute('INSERT INTO execucoes (comando, duracao) VALUES (?, ?)', (cmd, tempo)), a gravação é confirmada ou desfeita em caso de erro.
+p: Crie a conexão apontando para um arquivo do projeto | Crie as tabelas com IF NOT EXISTS na inicialização | Use parâmetros com ? em todas as consultas | Agrupe alterações em transações com with | Ative o modo WAL se houver leituras concorrentes
+e: montar consultas com f-strings e valores do usuário => O programa fica vulnerável a injeção de SQL. | esquecer o commit => As alterações desaparecem quando o programa termina. | usar SQLite como banco de uma aplicação web com muitas escritas simultâneas => As escritas ficam enfileiradas e surgem erros de banco bloqueado.
+b: Use sempre consultas parametrizadas. | Use a conexão como gerenciador de contexto para transações. | Reserve o SQLite para aplicações locais ou com poucas escritas concorrentes. | Faça backup copiando o arquivo apenas com o banco fechado ou pela API de backup.
+t: SQLite :: Banco relacional embutido, armazenado em um único arquivo. | modo WAL :: Modo de registro que permite leituras simultâneas a uma escrita. | consulta parametrizada :: Consulta em que os valores são enviados separados do texto SQL.
+q: SQLite serve para produção? :: Serve para muitas aplicações locais, embarcadas e de baixa concorrência de escrita. | Posso usar SQLite nos testes de um sistema PostgreSQL? :: Pode, mas diferenças de comportamento entre os bancos podem esconder erros; testar com o banco real é mais seguro.
+u: ferramentas locais, aplicativos embarcados e protótipos | caches e armazenamento de configurações
+x: aplicações com muitas escritas simultâneas | sistemas que dependem de recursos específicos do PostgreSQL
+r: py-pathlib, banco-chave-valor
+
+@ py-mock-testes | Python | dublês de teste com unittest.mock | python, mock, testes, pytest
+d: unittest.mock é o módulo do Python para criar dublês de teste, objetos que substituem dependências reais e registram como foram chamados.
+d2: Com mock, um teste verifica o comportamento de uma função sem acessar a rede, o banco ou o relógio de verdade.
+f: Um Mock aceita qualquer chamada e permite configurar valores de retorno e exceções. A função patch substitui temporariamente um objeto no local onde ele é usado. Depois da execução, o teste verifica as chamadas com métodos como assert_called_once_with. O parâmetro autospec garante que o dublê respeite a assinatura do objeto real.
+ex: Para testar o envio de lembretes, o teste aplica patch no cliente de e-mail usado pelo módulo de lembretes e verifica se ele foi chamado uma vez com o endereço correto, sem enviar nenhuma mensagem real.
+p: Identifique as dependências externas da função testada | Aplique patch no local em que a dependência é importada | Use autospec para manter a assinatura real | Configure retornos e exceções para cada cenário | Verifique as chamadas e o resultado
+e: aplicar patch no módulo de origem em vez do local de uso => O código testado continua usando o objeto real, e o teste acessa a rede. | substituir tantas dependências que nada real é testado => O teste passa mesmo quando o código está quebrado. | criar mocks sem autospec => Chamadas com argumentos errados passam no teste e falham em produção.
+b: Aplique patch onde a dependência é usada. | Use autospec para que os dublês respeitem a assinatura. | Substitua apenas o que é externo ou lento. | Complemente com testes de integração que usem as dependências reais.
+t: Mock :: Objeto substituto configurável que registra suas chamadas. | patch :: Função que troca temporariamente um objeto por um dublê. | autospec :: Opção que faz o dublê imitar a assinatura do objeto original.
+q: Qual a diferença entre mock e stub? :: O stub apenas fornece respostas prontas; o mock também permite verificar como foi chamado. | Mocks substituem testes de integração? :: Não. Eles verificam a lógica isolada, mas não garantem que a integração real funciona.
+u: código que chama APIs externas, e-mail e serviços de pagamento | cenários de erro difíceis de reproduzir
+x: lógica pura sem dependências externas | integrações cujo comportamento real precisa ser validado
+r: injecao-dependencia, testes-dubles
+
+@ py-enum | Python | enumerações com o módulo enum | python, enum, tipagem, modelagem
+d: O módulo enum do Python cria tipos com um conjunto fixo de valores nomeados, como os status possíveis de um pedido.
+d2: Com Enum, valores mágicos como "pago" ou 3 espalhados pelo código são substituídos por membros nomeados e verificáveis, como Status.PAGO.
+f: Cada membro tem nome e valor e é único dentro da enumeração. É possível iterar pelos membros, converter a partir do valor e comparar por identidade. StrEnum e IntEnum permitem que os membros se comportem como textos ou números em integrações. Verificadores de tipo detectam usos de valores fora da enumeração.
+ex: class Status(StrEnum): PENDENTE = 'pendente'; PAGO = 'pago'. O código compara pedido.status == Status.PAGO, e o banco continua recebendo o texto 'pago', compatível com a restrição CHECK da tabela.
+p: Localize valores fixos repetidos que representam um conjunto fechado | Crie a enumeração com nomes claros | Substitua os textos e números soltos pelos membros | Converta na fronteira, ao ler do banco ou da API | Use o verificador de tipos para encontrar usos inválidos
+e: comparar membros com textos soltos em parte do código => Erros de digitação passam despercebidos e condições nunca são verdadeiras. | renomear o valor de um membro já gravado no banco => Registros antigos deixam de ser convertidos e a aplicação falha ao ler. | usar enumeração para conjuntos que mudam com frequência por cadastro => Cada novo valor exige uma nova versão do código.
+b: Use os membros da enumeração em todo o código. | Mantenha estáveis os valores gravados em banco e APIs. | Use StrEnum para integração com JSON e bancos. | Guarde em tabela os conjuntos que os usuários podem alterar.
+t: membro :: Cada valor nomeado de uma enumeração. | StrEnum :: Enumeração cujos membros também são textos. | valor mágico :: Literal sem nome que representa uma regra implícita no código.
+q: Enum é mais lento que texto? :: A diferença é desprezível na maioria dos programas, e o ganho em clareza compensa. | Como gravar um Enum no banco? :: Gravando o valor do membro e convertendo de volta ao ler.
+u: status, tipos e categorias fixos no código | parâmetros de funções com poucas opções válidas
+x: listas que os usuários cadastram e alteram | conjuntos com centenas de valores vindos de fontes externas
+r: py-mock-testes, maquina-estados

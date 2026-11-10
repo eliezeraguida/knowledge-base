@@ -202,25 +202,86 @@ O diagrama entidade-relacionamento e a documentação da modelagem estão dispon
 
 O projeto utiliza registros fictícios para demonstrar o funcionamento da persistência e da recuperação de informações.
 
-A consolidação inicial reuniu dados de duas fontes independentes: Claude e Antigravity.
+A massa é formada por duas partes:
 
-**Resultado atualmente carregado no PostgreSQL:**
+1. **Base consolidada (1.000 artigos):** resultado da consolidação inicial de duas fontes independentes (Claude e Antigravity), exportado do banco `knowledge_base`.
+2. **Expansão (4.000 artigos):** artigos fictícios gerados de forma reproduzível a partir de 200 tópicos técnicos novos, escritos à mão, que não repetem os tópicos da base.
 
-| Registro | Quantidade |
-|---|---:|
-| Artigos | 1.000 |
-| Autores | 54 |
-| Categorias | 17 |
-| Tags | 385 |
-| Relações artigo-autor | 1.439 |
-| Relações artigo-categoria | 1.593 |
-| Relações artigo-tag | 2.523 |
+**Massa completa importada pelo Seeder:**
+
+| Registro | Base | Expansão | Total |
+|---|---:|---:|---:|
+| Artigos | 1.000 | 4.000 | 5.000 |
+| Autores | 54 | — (reutiliza os da base) | 54 |
+| Categorias | 17 | — (reutiliza as da base) | 17 |
+| Tags | 385 | 310 novas | 695 |
+| Relações artigo-autor | 1.439 | 5.832 | 7.271 |
+| Relações artigo-categoria | 1.593 | 5.880 | 7.473 |
+| Relações artigo-tag | 2.523 | 9.495 | 12.018 |
+
+Os totais foram conferidos em um ambiente descartável (PostgreSQL e Typesense temporários). O ambiente local de desenvolvimento passa a ter os 5.000 artigos depois que `npm run seed` for executado nele.
 
 Os dados foram produzidos para fins de demonstração acadêmica.
 
 Os arquivos originais e os materiais de consolidação permanecem no repositório enquanto sua necessidade é avaliada.
 
-**Pendente:** ampliar a massa de dados e finalizar um procedimento de carga reproduzível, capaz de popular uma instalação limpa sem depender dos bancos de preparação utilizados na consolidação inicial.
+### Massa versionada e Seeder
+
+A massa consolidada foi **exportada do banco `knowledge_base`** (não é reconstruída a partir dos bancos originais) e está versionada em `seed/data/`:
+
+| Arquivo | Conteúdo |
+|---|---|
+| `autores.json` | 54 autores (`nome`, `email`, `biografia`) |
+| `categorias.json` | 17 categorias (`nome`, `descricao`) |
+| `tags.json` | 385 tags (`nome`) |
+| `artigos.jsonl` | 1.000 artigos, um por linha, com os vínculos por chave natural (e-mail do autor, nome da categoria e da tag) |
+| `artigos_expansao.jsonl` | 4.000 artigos da expansão, no mesmo formato de `artigos.jsonl` |
+| `tags_expansao.json` | 310 tags novas usadas pela expansão (nenhuma duplica uma tag da base) |
+
+Os quatro arquivos da base consolidada não são alterados pela expansão; a integridade deles é conferida por hash SHA-256.
+
+#### Como a expansão foi gerada
+
+O gerador fica em `seed/gerador/` e não é executado pelo `npm run seed` — o Seeder apenas importa os arquivos já gerados e versionados.
+
+- `topicos/*.txt`: 200 tópicos escritos à mão (definições, funcionamento, exemplo, passos, erros, boas práticas, termos, perguntas e situações de uso).
+- `gerar_expansao.py`: monta 20 artigos por tópico, cada um em um formato diferente (guia, tutorial, estudos de caso, comparações, checklist, glossário, exercícios etc.), usando partes diferentes do tópico. Usa semente fixa: duas execuções produzem arquivos idênticos.
+- Os autores são escolhidos entre os que já publicam na área do tópico na base; categorias e tags existentes são reaproveitadas, e tags novas só são criadas quando não há equivalente.
+- `verificar_expansao.py`: confere, sem acessar bancos, quantidades, unicidade de títulos e slugs (inclusive contra a base), vínculos obrigatórios, tags e indicadores de diversidade do texto.
+
+```bash
+.venv/bin/python seed/gerador/gerar_expansao.py      # regenera seed/data/*_expansao.*
+.venv/bin/python seed/gerador/verificar_expansao.py  # verificação somente leitura
+```
+
+Os IDs não são exportados: o PostgreSQL gera novos IDs e o Seeder resolve os vínculos pelas chaves naturais, que são únicas no schema (`LOWER(email)`, `LOWER(nome)`, `LOWER(slug)`).
+
+O Seeder (`seed/seed.py`, em Python) é executado com um único comando:
+
+```bash
+npm run seed
+```
+
+Ele:
+
+1. Lê a base e a expansão e valida os 5.000 artigos em conjunto (campos obrigatórios, tamanhos, status, datas, duplicidades e referências) antes de acessar o banco.
+2. Importa autores, categorias, tags, artigos e vínculos em **uma única transação**. As regras do schema "artigo com pelo menos um autor e uma categoria" são conferidas no `COMMIT`; se algo falhar, nada é gravado.
+3. É **idempotente**: registros já existentes (mesmo e-mail, nome ou slug) são ignorados e nunca atualizados. Reexecutar não duplica dados.
+4. Só depois de a importação ser confirmada, verifica a coleção do Typesense: **cria apenas se não existir** (nunca apaga nem recria) e sincroniza os documentos com `upsert`, reutilizando `src/services/sincronizarTypesense.js`.
+
+Códigos de saída: `0` sucesso; `1` erro de validação ou de PostgreSQL (o Typesense não é acionado); `2` PostgreSQL importado, mas falha no Typesense (os dados importados são preservados; basta rodar `npm run seed` novamente).
+
+O Seeder não altera o schema, não cria tabelas e não apaga bancos, dados ou coleções.
+
+#### Sobre o `seed/exportar.py`
+
+O script `seed/exportar.py` foi usado para extrair a **base consolidada original de 1.000 artigos** do banco `knowledge_base` (somente leitura, saída determinística). Ele exporta tudo o que estiver no banco.
+
+**Não o execute sobre `seed/data` depois da importação da expansão** sem uma decisão específica: ele gravaria os 5.000 artigos nos arquivos da base, misturando base e expansão e duplicando os artigos de `artigos_expansao.jsonl`. Para apenas inspecionar o banco, use uma pasta fora de `seed/data`:
+
+```bash
+.venv/bin/python seed/exportar.py --destino /tmp/exportacao
+```
 
 ## 7. Mecanismo de busca — Typesense
 
@@ -248,11 +309,9 @@ Isso significa que uma correspondência no título recebe prioridade maior do qu
 
 ### Estado da indexação
 
-A carga inicial de 1.000 artigos foi executada com sucesso:
+A carga inicial de 1.000 artigos foi executada com sucesso no ambiente de desenvolvimento (1.000 documentos, 0 falhas).
 
-- Documentos processados: 1.000.
-- Importações bem-sucedidas: 1.000.
-- Falhas: 0.
+Com a expansão, o Seeder sincroniza os 5.000 artigos. Em ambiente descartável, a sincronização resultou em 5.000 documentos na coleção, igual ao total do PostgreSQL. A coleção existente é preservada: os documentos são enviados com `upsert`, sem apagar nem recriar a coleção.
 
 A sincronização automática do índice após futuras alterações nos artigos permanece como etapa de desenvolvimento.
 
@@ -389,7 +448,8 @@ O objetivo é facilitar a demonstração prática da recuperação de informaç�
 ```text
 knowledge-base/
 ├── .gitignore
-├── .env
+├── .env              (não versionado)
+├── .env.example
 ├── docker-compose.yml
 ├── package.json
 ├── package-lock.json
@@ -409,6 +469,24 @@ knowledge-base/
 ├── docs/
 │   ├── DER.md
 │   └── MODELAGEM_LOGICA.md
+│
+├── seed/
+│   ├── data/                 (massa versionada: 5.000 artigos)
+│   │   ├── artigos.jsonl             (base consolidada: 1.000)
+│   │   ├── artigos_expansao.jsonl    (expansão: 4.000)
+│   │   ├── autores.json
+│   │   ├── categorias.json
+│   │   ├── tags.json
+│   │   └── tags_expansao.json
+│   ├── gerador/              (gerador e verificador da expansão)
+│   │   ├── topicos/                  (200 tópicos escritos à mão)
+│   │   ├── gerar_expansao.py
+│   │   ├── textos.py
+│   │   └── verificar_expansao.py
+│   ├── executar.js           (lançador do "npm run seed")
+│   ├── exportar.py           (exportou a base original de 1.000 artigos; ver seção 6)
+│   ├── requirements.txt
+│   └── seed.py               (Seeder)
 │
 ├── scripts/
 │   └── consolidacao/
@@ -448,11 +526,16 @@ knowledge-base/
 - Docker.
 - Docker Compose.
 - Node.js versão 22 a 24.
+- Python 3.10 ou superior, com o módulo `venv` (no Debian/Ubuntu: `sudo apt install python3-venv`).
 - Git.
 
 ### Variáveis de ambiente
 
-O projeto utiliza um arquivo `.env` para armazenar configurações de conexão.
+O projeto utiliza um arquivo `.env` para armazenar configurações de conexão. Crie-o a partir do modelo e troque a senha e a chave:
+
+```bash
+cp .env.example .env
+```
 
 As variáveis necessárias são:
 
@@ -463,7 +546,9 @@ As variáveis necessárias são:
 - `DB_PORT`
 - `TYPESENSE_API_KEY`
 
-O arquivo `.env` não deve ser enviado ao GitHub.
+Opcionais: `TYPESENSE_HOST` (padrão `localhost`), `TYPESENSE_PORT` (padrão `8108`) e `TYPESENSE_COLLECTION` (padrão `artigos`).
+
+O mesmo `.env` é lido pelo Docker Compose, pela API e pelo Seeder. O arquivo `.env` não deve ser enviado ao GitHub.
 
 ### Inicialização dos contêineres
 
@@ -495,9 +580,19 @@ cat database/schema/01_schema.sql | docker exec -i knowledge-base-postgres psql 
 
 Os valores de usuário e banco devem corresponder às configurações do arquivo `.env`.
 
-A carga de dados e a criação da coleção de busca também precisam ser executadas antes de testar a pesquisa em um ambiente vazio. Os procedimentos definitivos de inicialização e carga serão documentados após a conclusão dos scripts reproduzíveis.
+### Carga dos dados (Seeder)
+
+Com os contêineres ativos e o schema aplicado:
+
+```bash
+npm run seed
+```
+
+Na primeira execução, o comando cria o ambiente virtual `.venv` e instala as dependências Python (`seed/requirements.txt`). Em seguida importa a massa de `seed/data/` no PostgreSQL e sincroniza o Typesense (detalhes na seção 6). Pode ser executado novamente a qualquer momento sem duplicar registros.
 
 ### Inicialização da API
+
+O comando abaixo apenas inicia a API; ele **não** executa o Seeder.
 
 Modo de desenvolvimento:
 
@@ -597,14 +692,31 @@ As decisões técnicas, adaptações, testes e utilização da IA deverão ser r
 - [x] Criação da interface web para demonstração.
 - [x] Testes da navegação entre artigos.
 
-### Em desenvolvimento
+### Concluídas nesta entrega — Seeder com 1.000 artigos
 
-- [ ] Ampliar a massa de dados para milhares de registros.
-- [ ] Criar carga inicial reproduzível em ambiente limpo.
-- [ ] Implementar sincronização automática entre PostgreSQL e Typesense.
-- [ ] Documentar integralmente a execução da aplicação.
-- [ ] Revisar e completar o arquivo `IA_LOG.md`.
-- [ ] Validar a instalação completa em ambiente limpo.
+- [x] Exportação da massa consolidada do banco `knowledge_base` para `seed/data/` (versionada).
+- [x] Seeder em Python com carga reproduzível em ambiente limpo (`npm run seed`).
+- [x] Importação em transação única e reexecução sem duplicar registros.
+- [x] Criação da coleção do Typesense somente quando inexistente e sincronização dos 1.000 artigos.
+- [x] Validação do Seeder em banco e Typesense vazios, incluindo os cenários de falha.
+- [x] Documentação da configuração e da execução (`.env.example`, Docker, schema, Seeder e API).
+- [x] Atualização do `IA_LOG.md`.
+
+### Concluídas nesta entrega — expansão para 5.000 artigos
+
+- [x] Geração reproduzível de 4.000 artigos fictícios a partir de 200 tópicos novos (`seed/gerador/`).
+- [x] Preservação dos arquivos da base consolidada, conferida por hash.
+- [x] Seeder lendo base e expansão, com validação conjunta dos 5.000 artigos antes de acessar o banco.
+- [x] Teste em ambiente descartável: 5.000 artigos no PostgreSQL e no Typesense, 0 duplicações na reexecução e base original inalterada.
+
+### Pendente nesta entrega
+
+- [ ] Importar a expansão no ambiente de desenvolvimento (após backup), com `npm run seed`.
+
+### Melhorias futuras
+
+- [ ] Implementar sincronização automática entre PostgreSQL e Typesense após alterações nos artigos.
+- [ ] Validar a instalação completa a partir de um clone novo do repositório.
 - [ ] Revisar o histórico de commits e a participação da dupla.
 - [ ] Preparar a demonstração da recuperação de informação.
 - [ ] Realizar testes comparativos de desempenho da busca.
@@ -621,4 +733,4 @@ O projeto também possui uma interface web complementar, que permite demonstrar 
 
 O desenvolvimento prioriza a integridade dos dados, a recuperação de informações, a organização da arquitetura e a reprodução do ambiente por meio de ferramentas de conteinerização.
 
-O projeto permanece em desenvolvimento até a conclusão dos requisitos de massa de dados, sincronização, documentação e validação final.
+Nesta entrega, o projeto conta com uma carga reproduzível de 5.000 artigos: 1.000 consolidados e 4.000 da expansão. As melhorias listadas na seção 14 seguem como próximas etapas.

@@ -2,9 +2,10 @@
 import 'dotenv/config';
 import { pool } from '../config/database.js';
 
-const TYPESENSE_URL = 'http://localhost:8108';
+const TYPESENSE_URL = `http://${process.env.TYPESENSE_HOST || 'localhost'}:${process.env.TYPESENSE_PORT || 8108}`;
 const API_KEY = process.env.TYPESENSE_API_KEY;
 const TAMANHO_LOTE = 250;
+const COLECAO = process.env.TYPESENSE_COLLECTION || 'artigos';
 
 async function buscarArtigos() {
     const resultado = await pool.query(`
@@ -53,7 +54,7 @@ async function importarLote(artigos) {
         .join('\n');
 
     const resposta = await fetch(
-        `${TYPESENSE_URL}/collections/artigos/documents/import?action=upsert`,
+        `${TYPESENSE_URL}/collections/${COLECAO}/documents/import?action=upsert`,
         {
             method: 'POST',
             headers: {
@@ -107,6 +108,10 @@ async function sincronizar() {
     console.log('\nSincronização finalizada.');
     console.log(`Sucessos: ${sucessos}`);
     console.log(`Falhas: ${falhas}`);
+
+    if (falhas > 0) {
+        throw new Error(`${falhas} documento(s) não foram importados no Typesense.`);
+    }
 }
 
 try {

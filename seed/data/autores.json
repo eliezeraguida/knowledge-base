@@ -1,0 +1,272 @@
+[
+ {
+  "nome": "Adriana Furtado",
+  "email": "adriana.furtado@kb-exemplo.com.br",
+  "biografia": "Adriana Furtado é autora fictícia da Knowledge Base, com cerca de 8 anos de experiência em estruturas de dados e análise de algoritmos. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Alexandre Ventura",
+  "email": "alexandre.ventura@kb-exemplo.com.br",
+  "biografia": "Alexandre Ventura é autor fictício da Knowledge Base, com cerca de 4 anos de experiência em virtualização e infraestrutura como código. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Aline Rezende Cordeiro",
+  "email": "aline.cordeiro@knowledgebase.example",
+  "biografia": "Arquiteta de dados em uma empresa de logística. Escreve sobre modelagem, migrações de esquema sem parada e governança de dados."
+ },
+ {
+  "nome": "André Luiz Benevides",
+  "email": "andre.benevides@knowledgebase.example",
+  "biografia": "Engenheiro de redes em nuvem pública. Escreve sobre sub-redes, balanceadores, DNS e a conexão entre redes locais e provedores."
+ },
+ {
+  "nome": "Beatriz Nogueira Faria",
+  "email": "beatriz.faria@knowledgebase.example",
+  "biografia": "Líder técnica em equipes de produto. Escreve sobre arquitetura evolutiva, testes automatizados e a convivência entre prazos e qualidade de código."
+ },
+ {
+  "nome": "Bianca Lacerda",
+  "email": "bianca.lacerda@kb-exemplo.com.br",
+  "biografia": "Bianca Lacerda é autora fictícia da Knowledge Base, com cerca de 17 anos de experiência em paradigmas de programação e código limpo. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Bruno Cavalcante Neri",
+  "email": "bruno.neri@knowledgebase.example",
+  "biografia": "Engenheiro de busca que passou de motores de texto para recuperação semântica. Escreve sobre índices invertidos, relevância e a combinação de busca textual e vetorial."
+ },
+ {
+  "nome": "Caio Bittencourt",
+  "email": "caio.bittencourt@kb-exemplo.com.br",
+  "biografia": "Caio Bittencourt é autor fictício da Knowledge Base, com cerca de 16 anos de experiência em computação serverless e FinOps. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Camila Furtado Reis",
+  "email": "camila.reis@knowledgebase.example",
+  "biografia": "Cientista de dados que trabalha com Python desde a versão 2.7. Publica sobre bibliotecas científicas, tipagem gradual e experimentos reproduzíveis."
+ },
+ {
+  "nome": "Carolina Duarte Lacerda",
+  "email": "carolina.lacerda@knowledgebase.example",
+  "biografia": "Desenvolvedora de aplicações orientadas a dados. Escreve sobre migrações, ORMs, transações em código de aplicação e testes com banco real."
+ },
+ {
+  "nome": "Cecília Dantas",
+  "email": "cecilia.dantas@kb-exemplo.com.br",
+  "biografia": "Cecília Dantas é autora fictícia da Knowledge Base, com cerca de 12 anos de experiência em contêineres e Docker. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Daniela Antunes Rocha",
+  "email": "daniela.rocha@knowledgebase.example",
+  "biografia": "Engenheira de aprendizado de máquina em produto de busca. Escreve sobre representações vetoriais, avaliação de relevância e monitoramento de modelos em produção."
+ },
+ {
+  "nome": "Débora Guimarães",
+  "email": "debora.guimaraes@kb-exemplo.com.br",
+  "biografia": "Débora Guimarães é autora fictícia da Knowledge Base, com cerca de 9 anos de experiência em arquitetura em nuvem. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Eduardo Bastos",
+  "email": "eduardo.bastos@kb-exemplo.com.br",
+  "biografia": "Eduardo Bastos é autor fictício da Knowledge Base, com cerca de 6 anos de experiência em criptografia e gestão de identidades. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Eduardo Marques Brandão",
+  "email": "eduardo.brandao@knowledgebase.example",
+  "biografia": "Engenheiro de plataforma que empacota aplicações em contêineres desde 2015. Escreve sobre imagens enxutas, redes do Docker e entrega contínua."
+ },
+ {
+  "nome": "Fábio Henrique Dantas",
+  "email": "fabio.dantas@knowledgebase.example",
+  "biografia": "Analista de segurança que conduz testes de invasão autorizados em aplicações web. Escreve sobre autenticação, criptografia aplicada e revisão de código sob a ótica de ataque."
+ },
+ {
+  "nome": "Fernanda Brito Alcântara",
+  "email": "fernanda.alcantara@knowledgebase.example",
+  "biografia": "Consultora em segurança de contêineres. Escreve sobre imagens confiáveis, privilégios mínimos e varredura de vulnerabilidades em pipelines."
+ },
+ {
+  "nome": "Fernando Salgado",
+  "email": "fernando.salgado@kb-exemplo.com.br",
+  "biografia": "Fernando Salgado é autor fictício da Knowledge Base, com cerca de 5 anos de experiência em programação concorrente e desempenho. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Gabriel Nogueira",
+  "email": "gabriel.nogueira@kb-exemplo.com.br",
+  "biografia": "Gabriel Nogueira é autor fictício da Knowledge Base, com cerca de 9 anos de experiência em testes automatizados e arquitetura de código. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Gustavo Peixoto Lemos",
+  "email": "gustavo.lemos@knowledgebase.example",
+  "biografia": "Pesquisador em aprendizado de máquina com foco em processamento de linguagem natural. Gosta de avaliar modelos com métricas honestas e conjuntos de teste bem separados."
+ },
+ {
+  "nome": "Helena Prado",
+  "email": "helena.prado@kb-exemplo.com.br",
+  "biografia": "Helena Prado é autora fictícia da Knowledge Base, com cerca de 4 anos de experiência em Bancos de dados relacionais e modelagem. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Helena Cardoso Vidal",
+  "email": "helena.vidal@knowledgebase.example",
+  "biografia": "Analista de sistemas e instrutora de SQL. Prefere ensinar com exemplos pequenos, escritos na hora, e com bastante atenção a erros comuns de iniciantes."
+ },
+ {
+  "nome": "Henrique Salgado Barros",
+  "email": "henrique.barros@knowledgebase.example",
+  "biografia": "Engenheiro de confiabilidade de bancos de dados em nuvem. Escreve sobre backups, ponto de recuperação, particionamento e custos de armazenamento."
+ },
+ {
+  "nome": "Isabela Menezes Cunha",
+  "email": "isabela.cunha@knowledgebase.example",
+  "biografia": "Desenvolvedora backend em Python e instrutora em bootcamps. Escreve sobre código legível, tratamento de exceções e automação de tarefas."
+ },
+ {
+  "nome": "Isadora Lemos",
+  "email": "isadora.lemos@kb-exemplo.com.br",
+  "biografia": "Isadora Lemos é autora fictícia da Knowledge Base, com cerca de 10 anos de experiência em aprendizado de máquina. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Juliana Siqueira Prado",
+  "email": "juliana.prado@knowledgebase.example",
+  "biografia": "Administradora de sistemas Linux, apaixonada por automação e por documentação clara. Escreve sobre processos, memória, permissões e isolamento."
+ },
+ {
+  "nome": "Júlio Matias",
+  "email": "julio.matias@kb-exemplo.com.br",
+  "biografia": "Júlio Matias é autor fictício da Knowledge Base, com cerca de 7 anos de experiência em redes corporativas e roteamento. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Larissa Campos Ferraz",
+  "email": "larissa.ferraz@knowledgebase.example",
+  "biografia": "Arquiteta de soluções em nuvem. Escreve sobre custos, observabilidade e a escolha entre serviços gerenciados e infraestrutura própria."
+ },
+ {
+  "nome": "Leandro Pacheco Nunes",
+  "email": "leandro.nunes@knowledgebase.example",
+  "biografia": "Desenvolvedor full stack especializado em JavaScript no servidor. Escreve sobre assincronismo, desempenho de APIs e manutenção de projetos Node.js de longa duração."
+ },
+ {
+  "nome": "Leonardo Veiga",
+  "email": "leonardo.veiga@kb-exemplo.com.br",
+  "biografia": "Leonardo Veiga é autor fictício da Knowledge Base, com cerca de 17 anos de experiência em processamento de linguagem natural e busca semântica. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Letícia Camargo",
+  "email": "leticia.camargo@kb-exemplo.com.br",
+  "biografia": "Letícia Camargo é autora fictícia da Knowledge Base, com cerca de 16 anos de experiência em desenvolvimento com Python. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Luciana Pires Machado",
+  "email": "luciana.machado@knowledgebase.example",
+  "biografia": "Gerente de engenharia que ainda escreve código aos domingos. Escreve sobre revisão de código, dívida técnica e cultura de equipe."
+ },
+ {
+  "nome": "Marcela Tavares",
+  "email": "marcela.tavares@kb-exemplo.com.br",
+  "biografia": "Marcela Tavares é autora fictícia da Knowledge Base, com cerca de 18 anos de experiência em SQL avançado e PostgreSQL. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Marcelo Sampaio Duarte",
+  "email": "marcelo.duarte@knowledgebase.example",
+  "biografia": "Técnico em redes que migrou para administração de servidores. Escreve sobre sockets, balanceamento de carga e ajuste fino do sistema operacional."
+ },
+ {
+  "nome": "Marina Albuquerque Teles",
+  "email": "marina.teles@knowledgebase.example",
+  "biografia": "Administradora de bancos de dados com quinze anos de experiência em ambientes de alta disponibilidade. Escreve sobre modelagem relacional, replicação e recuperação de desastres."
+ },
+ {
+  "nome": "Mônica Rangel",
+  "email": "monica.rangel@kb-exemplo.com.br",
+  "biografia": "Mônica Rangel é autora fictícia da Knowledge Base, com cerca de 11 anos de experiência em engenharia de software e processos ágeis. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Otávio Brandão",
+  "email": "otavio.brandao@kb-exemplo.com.br",
+  "biografia": "Otávio Brandão é autor fictício da Knowledge Base, com cerca de 10 anos de experiência em otimização de consultas e indexação. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Otávio Meireles Fontes",
+  "email": "otavio.fontes@knowledgebase.example",
+  "biografia": "Programador de sistemas em C e Rust. Escreve sobre memória, concorrência e a relação entre o código que escrevemos e o que a máquina executa."
+ },
+ {
+  "nome": "Patrícia Moraes Gouveia",
+  "email": "patricia.gouveia@knowledgebase.example",
+  "biografia": "Engenheira de redes com experiência em provedores regionais. Interessa-se por roteamento, DNS e por tudo o que torna um diagnóstico de rede mais rápido."
+ },
+ {
+  "nome": "Paulo Cezar Villela",
+  "email": "paulo.villela@knowledgebase.example",
+  "biografia": "Doutor em ciência da computação, pesquisa algoritmos em grafos e aprendizado de máquina. Gosta de provas curtas e de exemplos numéricos."
+ },
+ {
+  "nome": "Pedro Henrique Valadão",
+  "email": "pedro.valadao@kb-exemplo.com.br",
+  "biografia": "Pedro Henrique Valadão é autor fictício da Knowledge Base, com cerca de 15 anos de experiência em algoritmos em grafos e ensino de computação. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Priscila Amaral",
+  "email": "priscila.amaral@kb-exemplo.com.br",
+  "biografia": "Priscila Amaral é autora fictícia da Knowledge Base, com cerca de 14 anos de experiência em segurança de aplicações. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Rafael Oliveira Quintino",
+  "email": "rafael.quintino@knowledgebase.example",
+  "biografia": "Professor de algoritmos e competidor de maratonas de programação. Explica estruturas clássicas com desenhos e contagem de operações."
+ },
+ {
+  "nome": "Renata Vasconcelos Assis",
+  "email": "renata.assis@knowledgebase.example",
+  "biografia": "Especialista em segurança de aplicações e em ciclo de desenvolvimento seguro. Escreve sobre modelagem de ameaças, segredos e dependências vulneráveis."
+ },
+ {
+  "nome": "Renata Quintana",
+  "email": "renata.quintana@kb-exemplo.com.br",
+  "biografia": "Renata Quintana é autora fictícia da Knowledge Base, com cerca de 13 anos de experiência em sistemas operacionais e kernel Linux. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Rodrigo Falcão",
+  "email": "rodrigo.falcao@kb-exemplo.com.br",
+  "biografia": "Rodrigo Falcão é autor fictício da Knowledge Base, com cerca de 11 anos de experiência em administração de bancos de dados e alta disponibilidade. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Rodrigo Esteves Matos",
+  "email": "rodrigo.matos@knowledgebase.example",
+  "biografia": "Engenheiro de dados que passou a última década otimizando consultas em PostgreSQL. Gosta de planos de execução, estatísticas do planejador e relatórios que rodam em segundos."
+ },
+ {
+  "nome": "Sandra Vasconcelos",
+  "email": "sandra.vasconcelos@kb-exemplo.com.br",
+  "biografia": "Sandra Vasconcelos é autora fictícia da Knowledge Base, com cerca de 15 anos de experiência em infraestrutura de redes e protocolos. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Sérgio Monteiro Arantes",
+  "email": "sergio.arantes@knowledgebase.example",
+  "biografia": "Administrador de datacenter por vocação. Escreve sobre armazenamento, sistemas de arquivos, desempenho de disco e planejamento de capacidade."
+ },
+ {
+  "nome": "Tatiana Guedes Leal",
+  "email": "tatiana.leal@knowledgebase.example",
+  "biografia": "Desenvolvedora que alterna entre Node.js e Python conforme o problema. Escreve sobre integração entre serviços, filas e scripts de automação."
+ },
+ {
+  "nome": "Tiago Azambuja",
+  "email": "tiago.azambuja@kb-exemplo.com.br",
+  "biografia": "Tiago Azambuja é autor fictício da Knowledge Base, com cerca de 18 anos de experiência em DevOps e integração contínua. Escreve artigos técnicos voltados a estudantes e profissionais."
+ },
+ {
+  "nome": "Tiago Bernardes Lopes",
+  "email": "tiago.lopes@knowledgebase.example",
+  "biografia": "Desenvolvedor de sistemas embarcados e entusiasta de algoritmos. Escreve sobre complexidade, estruturas de dados e depuração de programas concorrentes."
+ },
+ {
+  "nome": "Vinícius Tavares Moura",
+  "email": "vinicius.moura@knowledgebase.example",
+  "biografia": "Engenheiro de software que mantém bibliotecas de código aberto em JavaScript. Escreve sobre testes, empacotamento e compatibilidade entre versões."
+ },
+ {
+  "nome": "Vinícius Peixoto",
+  "email": "vinicius.peixoto@kb-exemplo.com.br",
+  "biografia": "Vinícius Peixoto é autor fictício da Knowledge Base, com cerca de 8 anos de experiência em desenvolvimento web com JavaScript e Node.js. Escreve artigos técnicos voltados a estudantes e profissionais."
+ }
+]

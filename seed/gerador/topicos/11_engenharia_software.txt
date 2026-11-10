@@ -1,0 +1,211 @@
+# Engenharia de Software — 15 tópicos novos
+
+@ revisao-codigo | Engenharia de Software | revisão de código | code-review, pull-request, qualidade-de-codigo, trabalho-em-equipe
+d: Revisão de código é a prática em que outras pessoas da equipe examinam uma alteração antes que ela seja integrada, buscando defeitos, riscos e oportunidades de melhoria.
+d2: Além de encontrar erros, a revisão de código espalha conhecimento pela equipe e mantém o padrão do projeto consistente.
+f: O autor abre um pedido de integração com descrição, contexto e evidências de teste. Revisores leem a mudança, comentam e aprovam ou pedem ajustes. Verificações automáticas, como testes e lint, rodam antes, para que a revisão humana se concentre em lógica, design e segurança.
+ex: Uma revisão de uma rota nova identifica que o parâmetro de paginação não tinha limite máximo, permitindo consultas que retornariam milhões de linhas. O autor acrescenta a validação antes da integração, e o caso vira item do checklist da equipe.
+p: Divida o trabalho em alterações pequenas e coesas | Escreva uma descrição com contexto, decisões e como testar | Deixe as verificações automáticas rodarem antes da revisão | Comente com sugestões concretas e tom respeitoso | Responda a todos os comentários antes de integrar
+e: enviar alterações enormes para revisão => Os revisores passam por cima de partes importantes e defeitos chegam à produção. | usar a revisão para discutir preferências de formatação => O tempo da equipe é gasto em detalhes que uma ferramenta resolveria. | aprovar sem ler para não atrasar a entrega => A revisão vira formalidade e perde seu valor de prevenção.
+b: Mantenha as alterações pequenas. | Automatize formatação, lint e testes. | Foque a revisão em correção, clareza, segurança e design. | Defina um prazo esperado para respostas de revisão.
+t: pedido de integração :: Solicitação para incorporar uma alteração ao ramo principal. | aprovação :: Indicação formal de que a alteração pode ser integrada. | checklist de revisão :: Lista de pontos a verificar em cada revisão.
+q: Quantos revisores são necessários? :: Em geral, um revisor atento basta; mudanças críticas podem exigir dois. | Revisão de código atrasa as entregas? :: Pode atrasar se as alterações forem grandes; com mudanças pequenas e respostas rápidas, o atraso é mínimo.
+u: equipes com mais de uma pessoa trabalhando no mesmo código | mudanças em áreas críticas, como pagamentos e segurança
+x: correções urgentes sem revisão posterior combinada | discussões de estilo que ferramentas podem resolver
+r: pyjs-lint-formatacao, pair-programming
+
+@ historias-usuario | Engenharia de Software | histórias de usuário e critérios de aceitação | requisitos, historias-de-usuario, agil, produto
+d: Histórias de usuário descrevem uma necessidade sob o ponto de vista de quem usa o sistema, e critérios de aceitação definem de forma verificável quando a história está pronta.
+d2: Uma boa história explica quem precisa, o que precisa e por quê; os critérios de aceitação transformam essa intenção em condições testáveis.
+f: O formato comum é "como um tipo de usuário, quero uma ação, para obter um benefício". Os critérios de aceitação listam cenários, muitas vezes no formato dado, quando, então. A equipe refina a história em conversas, estima o esforço e divide histórias grandes em partes que entregam valor isoladamente.
+ex: "Como leitor, quero filtrar artigos por categoria para encontrar conteúdos do meu interesse." Um critério diz: dado que existem artigos em Redes, quando eu selecionar Redes, então vejo apenas artigos dessa categoria, com a contagem correta.
+p: Escreva a história com usuário, ação e benefício | Converse com quem conhece o problema para esclarecer detalhes | Liste os critérios de aceitação como cenários verificáveis | Divida histórias grandes em entregas menores | Use os critérios como base para os testes
+e: escrever histórias que descrevem a solução técnica em vez da necessidade => A equipe perde a chance de propor alternativas mais simples. | deixar a história sem critérios de aceitação => Cada pessoa entende algo diferente e a entrega gera retrabalho. | criar histórias grandes demais para um ciclo => O trabalho fica pela metade e nenhum valor chega ao usuário.
+b: Foque a história no problema do usuário. | Defina critérios de aceitação antes de começar. | Divida histórias até caberem em poucos dias de trabalho. | Revise as histórias com quem vai usá-las.
+t: história de usuário :: Descrição curta de uma necessidade na perspectiva do usuário. | critério de aceitação :: Condição verificável que define quando a história está pronta. | refinamento :: Atividade de esclarecer, detalhar e dividir histórias.
+q: Histórias substituem a documentação de requisitos? :: Elas organizam o trabalho, mas decisões e regras importantes ainda precisam ser registradas. | Quem escreve as histórias? :: Normalmente o responsável pelo produto, com a colaboração da equipe.
+u: equipes ágeis que planejam em ciclos curtos | funcionalidades voltadas a usuários finais
+x: tarefas puramente técnicas sem usuário direto | contratos que exigem especificações formais detalhadas
+r: kanban, testes-e2e
+
+@ kanban | Engenharia de Software | método Kanban | kanban, agil, fluxo, gestao
+d: Kanban é um método de gestão do trabalho que torna o fluxo visível em um quadro, limita a quantidade de tarefas em andamento e busca entregar de forma contínua.
+d2: No Kanban, em vez de planejar ciclos fixos, a equipe puxa novas tarefas quando termina as atuais, respeitando limites que evitam acúmulo.
+f: O quadro tem colunas que representam etapas, como a fazer, em desenvolvimento, em revisão e concluído. Cada coluna pode ter um limite de itens. Métricas como tempo de ciclo e vazão mostram a velocidade real do fluxo. Gargalos aparecem quando itens se acumulam em uma etapa.
+ex: Uma equipe percebeu que tarefas ficavam dias paradas em revisão. Com limite de três itens nessa coluna, os desenvolvedores passaram a revisar antes de começar algo novo, e o tempo de ciclo caiu de nove para quatro dias.
+p: Mapeie as etapas reais por onde o trabalho passa | Monte o quadro com essas etapas | Defina limites de trabalho em andamento | Meça tempo de ciclo e vazão | Revise o fluxo periodicamente para remover gargalos
+e: criar um quadro sem limites de trabalho em andamento => Todos começam muitas tarefas e quase nenhuma termina. | colocar no quadro etapas que não existem de verdade => O quadro deixa de refletir o trabalho e ninguém confia nele. | usar o quadro apenas como lista de tarefas => Os gargalos continuam invisíveis e o fluxo não melhora.
+b: Mantenha limites de trabalho em andamento. | Priorize terminar tarefas antes de começar novas. | Acompanhe métricas de fluxo. | Ajuste o quadro conforme o processo real.
+t: trabalho em andamento :: Itens iniciados e ainda não concluídos. | tempo de ciclo :: Tempo entre o início e a conclusão de um item. | vazão :: Número de itens concluídos por período.
+q: Kanban e Scrum são incompatíveis? :: Não. Muitas equipes usam o quadro Kanban dentro de sprints do Scrum. | Kanban serve para equipes de suporte? :: Serve muito bem, porque lida naturalmente com demandas que chegam de forma contínua.
+u: equipes com demandas contínuas e imprevisíveis | times que querem visualizar e reduzir gargalos
+x: projetos que exigem marcos fixos sem flexibilidade | equipes que não mantêm o quadro atualizado
+r: historias-usuario, trunk-based
+
+@ feature-flags | Engenharia de Software | feature flags | feature-flags, deploy, entrega-continua, experimentacao
+d: Feature flags são chaves de configuração que ligam ou desligam funcionalidades em tempo de execução, sem precisar publicar uma nova versão do sistema.
+d2: Com feature flags, a equipe separa a implantação do código da liberação da funcionalidade, podendo ativá-la para poucos usuários e desligá-la rapidamente se algo der errado.
+f: O código consulta o estado da flag antes de executar o novo comportamento. As flags podem valer para todos, para grupos específicos ou para uma porcentagem dos usuários. Um painel ou serviço de configuração altera o estado sem reiniciar a aplicação. Flags temporárias devem ser removidas depois da liberação completa.
+ex: Uma nova tela de busca é implantada desligada. A equipe a ativa para funcionários, depois para 10% dos usuários e acompanha os erros. Um problema de desempenho aparece, a flag é desligada em segundos e a correção é feita sem pressa.
+p: Defina o nome e o objetivo da flag | Envolva o novo comportamento na verificação da flag | Implante o código com a flag desligada | Ative gradualmente para grupos maiores | Remova a flag e o código antigo após a liberação completa
+e: acumular flags antigas no código => O código fica cheio de caminhos alternativos que ninguém sabe se ainda são usados. | testar apenas com a flag ligada => O comportamento com a flag desligada quebra sem que ninguém perceba. | usar flags para controlar permissões de segurança => Uma configuração errada libera acesso a dados restritos.
+b: Defina uma data de remoção para cada flag temporária. | Teste os dois estados da flag. | Registre quem alterou cada flag e quando. | Use mecanismos de autorização próprios para regras de acesso.
+t: flag de liberação :: Flag temporária usada para liberar uma funcionalidade aos poucos. | liberação gradual :: Ativação progressiva para porcentagens crescentes de usuários. | interruptor de emergência :: Flag que desliga rapidamente uma funcionalidade problemática.
+q: Feature flags deixam o código mais complexo? :: Sim, temporariamente; por isso flags de liberação devem ser removidas rapidamente. | Preciso de um serviço pago? :: Não. Para casos simples, uma tabela ou arquivo de configuração resolve.
+u: liberação gradual de funcionalidades arriscadas | testes de novas experiências com parte dos usuários
+x: regras de autorização e segurança | funcionalidades pequenas sem risco de impacto
+r: deploy-blue-green-canario, trunk-based
+
+@ versionamento-semantico | Engenharia de Software | versionamento semântico | semver, versionamento, dependências, releases
+d: Versionamento semântico é a convenção de numerar versões como maior.menor.correção, indicando pelo número que tipo de mudança aconteceu.
+d2: Com versionamento semântico, quem usa uma biblioteca sabe que a versão 2.4.1 corrige erros da 2.4.0, e que a 3.0.0 pode quebrar a compatibilidade.
+f: A versão de correção aumenta em ajustes compatíveis. A versão menor aumenta com funcionalidades novas compatíveis. A versão maior aumenta quando há mudanças incompatíveis na interface pública. Gerenciadores de pacotes usam essas regras para decidir quais atualizações aplicar automaticamente.
+ex: Uma biblioteca remove um parâmetro obsoleto de uma função pública. Como a mudança quebra quem usava o parâmetro, a versão passa de 1.9.3 para 2.0.0, e o registro de mudanças explica como migrar.
+p: Defina claramente qual é a interface pública do projeto | Classifique cada mudança como correção, funcionalidade ou incompatibilidade | Atualize a versão conforme a classificação | Mantenha um registro de mudanças para cada versão | Automatize a geração de versões a partir das mensagens de commit
+e: publicar mudanças incompatíveis em uma versão menor => Projetos que aceitam atualizações automáticas quebram sem aviso. | manter o projeto eternamente na versão 0.x => Os usuários não têm garantia nenhuma de estabilidade. | deixar de registrar o que mudou em cada versão => Quem atualiza não sabe o que testar nem como migrar.
+b: Siga as regras de incremento de forma rigorosa. | Documente a interface pública. | Mantenha um registro de mudanças legível. | Anuncie depreciações antes de remover funcionalidades.
+t: versão maior :: Número incrementado em mudanças incompatíveis. | versão menor :: Número incrementado em funcionalidades novas compatíveis. | registro de mudanças :: Documento que descreve as alterações de cada versão.
+q: Aplicações precisam de versionamento semântico? :: É mais importante em bibliotecas e APIs; aplicações podem usar datas ou números de build. | O que significa ^1.2.3 no package.json? :: Que o npm aceita atualizações compatíveis dentro da versão maior 1.
+u: bibliotecas, pacotes e APIs públicas | projetos com consumidores externos
+x: aplicações internas sem consumidores de suas interfaces | projetos sem disciplina para classificar mudanças
+r: docker-tags-versionamento, adrs
+
+@ ddd | Engenharia de Software | design orientado ao domínio (DDD) | ddd, modelagem, arquitetura, dominio
+d: Design orientado ao domínio é uma abordagem de desenvolvimento que coloca o modelo do negócio no centro do software, construído em colaboração com especialistas do domínio.
+d2: Com DDD, o código usa a mesma linguagem que os especialistas do negócio e é dividido em contextos com fronteiras claras.
+f: A equipe constrói uma linguagem ubíqua, usada nas conversas e no código. O sistema é dividido em contextos delimitados, cada um com seu próprio modelo. Dentro deles, entidades, objetos de valor e agregados representam conceitos e regras. A integração entre contextos é feita por contratos explícitos.
+ex: Em uma seguradora, a palavra apólice significa coisas diferentes para vendas e para sinistros. Com dois contextos separados, cada um tem seu modelo de apólice adequado, e a integração troca apenas os dados necessários.
+p: Converse com especialistas e registre a linguagem do negócio | Identifique os contextos delimitados e suas fronteiras | Modele entidades, objetos de valor e agregados de cada contexto | Defina contratos de integração entre contextos | Revise o modelo à medida que o entendimento evolui
+e: aplicar todos os padrões de DDD em um sistema simples de cadastro => A estrutura fica pesada sem regras de negócio que justifiquem o esforço. | criar um modelo único para toda a empresa => Conceitos com significados diferentes entram em conflito e o modelo fica confuso. | modelar sem conversar com especialistas => O código reflete suposições da equipe técnica, e não o negócio real.
+b: Use DDD em domínios com regras complexas. | Mantenha a linguagem do negócio no código. | Respeite as fronteiras dos contextos. | Trabalhe junto com especialistas do domínio.
+t: linguagem ubíqua :: Vocabulário comum entre especialistas e desenvolvedores. | contexto delimitado :: Fronteira dentro da qual um modelo tem significado consistente. | agregado :: Conjunto de objetos tratado como uma unidade de consistência.
+q: DDD exige microsserviços? :: Não. Contextos delimitados podem ser módulos de um mesmo sistema. | Quando DDD não vale a pena? :: Em sistemas com pouca regra de negócio, como cadastros simples.
+u: sistemas com regras de negócio complexas e em evolução | organizações com vários times trabalhando em partes do mesmo domínio
+x: aplicações simples de cadastro e consulta | projetos sem acesso a especialistas do negócio
+r: arquitetura-hexagonal, maquina-estados
+
+@ arquitetura-hexagonal | Engenharia de Software | arquitetura hexagonal | arquitetura, portas-e-adaptadores, acoplamento, testes
+d: A arquitetura hexagonal, também chamada de portas e adaptadores, organiza o sistema com a lógica de negócio no centro e as tecnologias externas, como banco, web e filas, conectadas por adaptadores.
+d2: Com a arquitetura hexagonal, trocar o banco de dados ou a forma de entrada da aplicação não exige reescrever as regras de negócio.
+f: O núcleo define portas, que são interfaces para o que ele oferece e para o que precisa. Adaptadores implementam essas portas usando tecnologias concretas: um controlador HTTP, um repositório PostgreSQL, um cliente de busca. As dependências apontam sempre para o centro, nunca o contrário.
+ex: O caso de uso buscar artigos depende de uma porta MotorDeBusca. Em produção, o adaptador usa o Typesense; nos testes, um adaptador em memória devolve resultados conhecidos. A regra de paginação é testada sem subir nenhum serviço.
+p: Identifique as regras de negócio que não dependem de tecnologia | Defina portas para entradas e saídas do núcleo | Implemente adaptadores para cada tecnologia | Monte as dependências em um ponto de composição | Teste o núcleo com adaptadores em memória
+e: deixar o núcleo importar bibliotecas de banco ou de web => Qualquer mudança de tecnologia exige alterar as regras de negócio. | criar portas para tudo, mesmo sem variação => O projeto ganha camadas que só repassam chamadas. | colocar regra de negócio dentro dos adaptadores => A lógica se espalha e fica impossível testá-la isoladamente.
+b: Mantenha o núcleo livre de dependências de infraestrutura. | Crie portas onde há integração externa real. | Mantenha os adaptadores finos. | Teste o núcleo sem infraestrutura.
+t: porta :: Interface que define como o núcleo se comunica com o exterior. | adaptador :: Implementação de uma porta com uma tecnologia concreta. | caso de uso :: Operação de negócio executada pelo núcleo.
+q: Arquitetura hexagonal é o mesmo que arquitetura limpa? :: São abordagens parecidas, com a mesma ideia de manter as regras de negócio independentes da infraestrutura. | Vale para projetos pequenos? :: Uma versão leve, com poucas portas, já traz benefícios em testabilidade.
+u: sistemas com regras de negócio importantes e várias integrações | projetos que precisam de testes rápidos e independentes
+x: scripts e protótipos | sistemas que são apenas uma fachada sobre o banco
+r: ddd, injecao-dependencia
+
+@ testes-integracao | Engenharia de Software | testes de integração | testes, integracao, qualidade, banco-de-dados
+d: Testes de integração verificam se componentes funcionam corretamente juntos, como a aplicação com o banco de dados real, uma fila ou um serviço externo.
+d2: Enquanto testes de unidade isolam a lógica, testes de integração confirmam que consultas, configurações e contratos funcionam de verdade.
+f: O teste sobe as dependências necessárias, geralmente em contêineres descartáveis, prepara dados conhecidos, executa a operação e verifica o resultado no próprio recurso. Cada teste deve limpar ou isolar seus dados para não interferir nos demais.
+ex: Um teste de integração do seeder sobe um PostgreSQL vazio, aplica o schema, executa a importação duas vezes e verifica que as contagens são iguais nas duas execuções, provando que a reexecução não duplica registros.
+p: Escolha os fluxos em que a integração é mais arriscada | Suba dependências reais em contêineres descartáveis | Prepare dados conhecidos para cada teste | Verifique o resultado no recurso real | Rode os testes no pipeline a cada alteração
+e: usar o banco de desenvolvimento compartilhado nos testes => Dados de testes se misturam com dados manuais e os resultados ficam imprevisíveis. | substituir o banco por outro mais simples nos testes => Diferenças de comportamento escondem erros que só aparecem em produção. | depender da ordem de execução dos testes => Rodar um teste isolado falha porque ele esperava dados criados por outro.
+b: Use dependências descartáveis criadas para os testes. | Teste com a mesma tecnologia usada em produção. | Mantenha cada teste independente. | Execute os testes de integração no pipeline.
+t: dependência descartável :: Recurso criado para o teste e destruído ao final. | dados de preparação :: Registros conhecidos inseridos antes do teste. | pirâmide de testes :: Modelo que equilibra testes de unidade, integração e ponta a ponta.
+q: Testes de integração são lentos? :: São mais lentos que os de unidade, mas contêineres modernos tornam a execução viável a cada alteração. | Devo testar serviços externos de terceiros? :: Use ambientes de teste do fornecedor ou simuladores, além de testes de contrato.
+u: consultas SQL, migrações e cargas de dados | integrações com filas, caches e mecanismos de busca
+x: regras de negócio puras, mais bem cobertas por testes de unidade | serviços de terceiros sem ambiente de teste
+r: testes-e2e, docker-ci
+
+@ testes-e2e | Engenharia de Software | testes de ponta a ponta | testes, e2e, qualidade, automacao
+d: Testes de ponta a ponta simulam o uso real do sistema, do início ao fim, exercitando interface, API, banco e integrações como um usuário faria.
+d2: Um teste de ponta a ponta abre o navegador, faz uma busca, clica em um resultado e confere se o artigo correto aparece.
+f: Ferramentas de automação de navegador executam ações na interface e verificam o que aparece na tela. O ambiente precisa estar completo, com dados de teste conhecidos. Por serem lentos e mais frágeis, esses testes cobrem apenas os fluxos mais importantes.
+ex: Um teste automatizado acessa a página inicial, pesquisa por índices, abre o primeiro resultado e verifica que a seção de artigos relacionados mostra pelo menos um item. Ele roda antes de cada publicação.
+p: Escolha os poucos fluxos mais críticos do sistema | Prepare um ambiente completo com dados conhecidos | Use seletores estáveis para localizar elementos | Espere por condições, não por tempos fixos | Registre capturas de tela e vídeos nas falhas
+e: tentar cobrir todos os casos com testes de ponta a ponta => A suíte fica lenta, instável e cara de manter. | usar esperas fixas em vez de condições => Os testes falham em máquinas lentas e desperdiçam tempo em máquinas rápidas. | localizar elementos por textos ou classes de estilo que mudam com frequência => Pequenas mudanças visuais quebram dezenas de testes.
+b: Limite os testes de ponta a ponta aos fluxos essenciais. | Use atributos estáveis para identificar elementos. | Espere por estados da página. | Guarde evidências das falhas para depuração.
+t: teste de ponta a ponta :: Teste que exercita o sistema completo como um usuário. | teste instável :: Teste que falha de forma intermitente sem mudança no código. | seletor :: Expressão usada para localizar um elemento na página.
+q: Testes de ponta a ponta substituem os de unidade? :: Não. Eles complementam, cobrindo fluxos que dependem de muitas partes juntas. | Por que esses testes falham de forma intermitente? :: Geralmente por esperas mal feitas, dados compartilhados ou dependências externas instáveis.
+u: fluxos críticos como login, busca e compra | verificação final antes de publicar uma versão
+x: validação detalhada de regras de negócio | casos de borda que testes menores cobrem com mais rapidez
+r: testes-integracao, historias-usuario
+
+@ testes-dubles | Engenharia de Software | dublês de teste: stubs, mocks e fakes | testes, mocks, stubs, qualidade
+d: Dublês de teste são objetos que substituem dependências reais durante os testes, como stubs que devolvem respostas prontas, mocks que verificam chamadas e fakes com implementações simplificadas.
+d2: Escolher o dublê certo permite testar uma regra de negócio sem banco, rede ou relógio reais, e sem tornar o teste frágil.
+f: Um stub fornece valores para que o código siga um caminho específico. Um mock registra as chamadas e permite verificar se uma interação aconteceu. Um fake é uma implementação funcional e leve, como um repositório em memória. Spies observam chamadas a objetos reais.
+ex: Para testar o cálculo de juros por atraso, o teste usa um relógio stub fixado em 10 de março. Para testar o envio de lembretes, usa um mock do serviço de e-mail. Para testar a listagem paginada, usa um repositório fake em memória.
+p: Identifique as dependências externas da unidade testada | Escolha o tipo de dublê conforme o objetivo do teste | Prefira verificar resultados a verificar chamadas | Mantenha os fakes simples e testados | Complemente com testes de integração reais
+e: verificar cada chamada interna com mocks => Qualquer refatoração quebra os testes, mesmo sem mudar o comportamento. | criar fakes com comportamento diferente do real => Os testes passam com o fake e o sistema falha com a dependência verdadeira. | substituir a própria unidade que está sendo testada => O teste verifica o dublê, não o código.
+b: Use mocks apenas para interações que são o objetivo do teste. | Verifique resultados observáveis sempre que possível. | Mantenha fakes alinhados ao contrato real. | Substitua apenas dependências externas ou lentas.
+t: stub :: Dublê que devolve respostas predefinidas. | mock :: Dublê que verifica as chamadas recebidas. | fake :: Implementação simplificada e funcional de uma dependência.
+q: Qual dublê usar por padrão? :: Stubs e fakes costumam gerar testes mais estáveis; mocks são úteis quando a interação é o comportamento esperado. | Dublês substituem testes de integração? :: Não. Eles isolam a lógica; a integração real precisa de testes próprios.
+u: testes de unidade com dependências externas | simulação de erros difíceis de reproduzir
+x: lógica pura sem dependências | verificação de integrações reais
+r: py-mock-testes, testes-integracao
+
+@ trunk-based | Engenharia de Software | desenvolvimento baseado em tronco | trunk-based, git, integração-contínua, branches
+d: Desenvolvimento baseado em tronco é a prática em que todos integram pequenas alterações no ramo principal com frequência, evitando ramos longos e divergentes.
+d2: Em vez de ramos que duram semanas, a equipe integra mudanças pequenas várias vezes por dia, protegidas por testes automatizados e feature flags.
+f: Cada pessoa cria ramos curtos, de horas ou poucos dias, e os integra após revisão e testes. Funcionalidades incompletas ficam escondidas por flags. O ramo principal permanece sempre em condição de ser publicado, e conflitos de integração ficam pequenos.
+ex: Uma equipe que mantinha ramos de funcionalidades por três semanas gastava dias resolvendo conflitos antes de cada entrega. Ao adotar ramos de no máximo dois dias e feature flags, os conflitos se tornaram raros e as entregas, semanais.
+p: Garanta uma suíte de testes automatizados confiável | Combine o tamanho máximo e a duração dos ramos | Use feature flags para trabalho incompleto | Integre ao principal pelo menos uma vez por dia | Corrija imediatamente qualquer quebra no ramo principal
+e: adotar integração frequente sem testes automatizados => O ramo principal quebra com frequência e a equipe perde a confiança nele. | integrar funcionalidades incompletas sem flags => Usuários veem telas pela metade em produção. | deixar o ramo principal quebrado por horas => Todos ficam bloqueados ou integram sobre uma base com erro.
+b: Mantenha o ramo principal sempre publicável. | Use ramos curtos e alterações pequenas. | Esconda trabalho incompleto com flags. | Trate quebras no ramo principal como prioridade máxima.
+t: tronco :: Ramo principal do repositório. | ramo curto :: Ramo que dura horas ou poucos dias antes da integração. | integração contínua :: Prática de integrar e testar mudanças com frequência.
+q: Trunk-based funciona com revisão de código? :: Sim, com pedidos de integração pequenos e revisões rápidas. | É adequado para projetos acadêmicos? :: Pode ser, desde que haja testes e acordos claros entre os integrantes.
+u: equipes com testes automatizados e entregas frequentes | projetos com várias pessoas alterando o mesmo código
+x: equipes sem testes automatizados | produtos que mantêm várias versões antigas em paralelo
+r: feature-flags, kanban
+
+@ adrs | Engenharia de Software | registros de decisões de arquitetura (ADR) | adr, arquitetura, documentacao, decisoes
+d: Um registro de decisão de arquitetura, ou ADR, é um documento curto que descreve uma decisão técnica importante, o contexto em que foi tomada, as alternativas e as consequências.
+d2: ADRs respondem, meses depois, à pergunta "por que fizemos assim?", evitando que decisões sejam rediscutidas do zero ou desfeitas sem entender o motivo.
+f: Cada ADR recebe um número, um título e um estado, como proposto, aceito ou substituído. O texto descreve o contexto, a decisão e as consequências positivas e negativas. Os registros ficam no repositório, junto do código, e nunca são apagados: uma decisão nova substitui a antiga com referência a ela.
+ex: O ADR 0007 registra a escolha do Typesense em vez de usar apenas a busca textual do PostgreSQL, citando relevância, facetas e a exigência da trilha do projeto. Quando um novo integrante questiona a decisão, o registro explica os critérios usados.
+p: Identifique decisões difíceis de reverter ou de impacto amplo | Escreva o contexto e as alternativas consideradas | Registre a decisão e suas consequências | Guarde o documento no repositório com numeração sequencial | Atualize o estado quando a decisão for substituída
+e: registrar apenas a decisão, sem o contexto => Quem lê depois não entende as restrições da época e julga a escolha de forma injusta. | escrever ADRs para decisões triviais => O volume desestimula a leitura e as decisões importantes se perdem. | apagar registros de decisões antigas => O histórico de evolução da arquitetura desaparece.
+b: Registre decisões com impacto duradouro. | Mantenha os ADRs curtos e objetivos. | Guarde os registros junto do código. | Substitua decisões antigas com referência explícita.
+t: ADR :: Documento curto que registra uma decisão de arquitetura. | contexto :: Situação e restrições que motivaram a decisão. | consequência :: Efeito positivo ou negativo esperado da decisão.
+q: Quem pode escrever um ADR? :: Qualquer pessoa da equipe, com revisão como qualquer outra alteração. | ADR substitui a documentação de arquitetura? :: Complementa: registra o porquê das decisões, enquanto outros documentos descrevem o estado atual.
+u: escolhas de tecnologia, padrões e integrações | projetos com rotatividade de pessoas
+x: detalhes de implementação facilmente reversíveis | decisões pessoais de estilo de código
+r: documentacao-tecnica, versionamento-semantico
+
+@ deploy-blue-green-canario | Engenharia de Software | implantações blue-green e canário | deploy, blue-green, canario, entrega-continua
+d: Implantações blue-green e canário são estratégias para publicar novas versões com risco reduzido, permitindo comparar versões e voltar atrás rapidamente.
+d2: No blue-green, duas cópias completas do ambiente se alternam; no canário, a nova versão recebe primeiro uma pequena parte do tráfego.
+f: No blue-green, a versão nova sobe no ambiente inativo, é testada e recebe todo o tráfego por uma troca no balanceador; a antiga fica pronta para retorno imediato. No canário, uma fração crescente dos usuários é enviada à nova versão enquanto métricas de erro e latência são comparadas.
+ex: Uma nova versão da API recebe 5% do tráfego. A taxa de erros sobe de 0,1% para 2% nessa fatia, e a liberação é interrompida automaticamente antes de afetar os outros 95% dos usuários.
+p: Automatize a implantação e o retorno à versão anterior | Defina métricas de saúde para comparar versões | Escolha entre troca completa e liberação gradual | Garanta compatibilidade das migrações de banco com as duas versões | Monitore as métricas durante e após a liberação
+e: fazer migrações de banco incompatíveis com a versão anterior => O retorno rápido fica impossível porque a versão antiga não funciona com o novo schema. | liberar o canário sem métricas comparativas => Problemas passam despercebidos porque ninguém sabe o que observar. | manter os dois ambientes blue-green com configurações divergentes => A versão funciona em um ambiente e falha no outro após a troca.
+b: Faça migrações compatíveis com as duas versões durante a transição. | Defina critérios automáticos de interrupção. | Mantenha os ambientes idênticos por automação. | Treine o procedimento de retorno.
+t: blue-green :: Estratégia com dois ambientes completos que se alternam. | canário :: Liberação para uma pequena parcela do tráfego antes da expansão. | retorno :: Volta rápida para a versão anterior.
+q: Qual estratégia é mais barata? :: O canário costuma exigir menos infraestrutura extra do que manter dois ambientes completos. | Essas estratégias substituem os testes? :: Não. Elas reduzem o impacto de problemas que escaparam dos testes.
+u: sistemas com muitos usuários e alto custo de indisponibilidade | publicações frequentes em produção
+x: sistemas internos com poucos usuários e janelas de manutenção aceitáveis | mudanças de banco que não podem conviver com duas versões
+r: feature-flags, k8s-pods-deployments
+
+@ documentacao-tecnica | Engenharia de Software | documentação técnica e README | documentação, readme, onboarding, qualidade
+d: Documentação técnica reúne as informações necessárias para entender, instalar, executar e manter um sistema, começando por um README claro na raiz do repositório.
+d2: Uma boa documentação permite que uma pessoa nova coloque o projeto para rodar sem depender de conversas com quem o criou.
+f: O README apresenta o objetivo, os pré-requisitos, a configuração, os comandos principais e onde encontrar mais detalhes. Documentos complementares descrevem a arquitetura, as decisões e os procedimentos de operação. A documentação fica no repositório e é revisada junto com as mudanças de código.
+ex: Um avaliador clona o repositório, segue o README, copia o .env.example, sobe os contêineres, executa npm run seed e npm run dev, e consegue testar a busca em quinze minutos, sem nenhuma ajuda.
+p: Escreva o objetivo do projeto em poucas linhas | Liste pré-requisitos com versões | Descreva a configuração e os comandos na ordem de execução | Inclua exemplos de uso e de verificação | Teste o passo a passo em uma máquina limpa
+e: documentar comandos que não funcionam mais => Quem segue o README falha logo no início e perde a confiança no documento. | colocar segredos reais em exemplos de configuração => Credenciais ficam expostas para qualquer leitor do repositório. | espalhar informações essenciais em conversas e mensagens => O conhecimento se perde quando as pessoas saem do projeto.
+b: Atualize a documentação na mesma alteração que muda o comportamento. | Use valores fictícios em exemplos. | Teste o passo a passo periodicamente em ambiente limpo. | Mantenha o README curto e aponte para documentos detalhados.
+t: README :: Documento de entrada de um repositório. | onboarding :: Processo de integração de uma pessoa nova ao projeto. | documentação viva :: Documentação mantida junto do código e atualizada com ele.
+q: Quanto detalhe o README deve ter? :: O suficiente para instalar e executar; detalhes extensos vão para documentos complementares. | Quem é responsável pela documentação? :: Toda a equipe, como parte da definição de pronto.
+u: projetos acadêmicos e de código aberto | sistemas mantidos por várias pessoas ao longo do tempo
+x: textos longos que ninguém revisa | documentos duplicados em vários lugares
+r: adrs, revisao-codigo
+
+@ pair-programming | Engenharia de Software | programação em par | pair-programming, colaboracao, qualidade, aprendizado
+d: Programação em par é a prática em que duas pessoas trabalham juntas na mesma tarefa, uma escrevendo o código e a outra revisando e pensando na estratégia, alternando os papéis.
+d2: Na programação em par, a revisão acontece em tempo real, e o conhecimento sobre o código é compartilhado enquanto ele é escrito.
+f: Quem está no teclado se concentra na implementação imediata, enquanto o navegador observa, aponta erros e pensa nos próximos passos. Os papéis trocam em intervalos curtos. A prática pode ser presencial ou remota, com compartilhamento de tela ou editores colaborativos.
+ex: Uma desenvolvedora experiente e um estagiário implementam juntos a validação de uma API. Em duas horas, a funcionalidade fica pronta, o estagiário entende o padrão do projeto e um caso de borda é percebido antes mesmo dos testes.
+p: Escolha tarefas complexas, críticas ou de aprendizado | Defina o objetivo da sessão | Alterne os papéis em intervalos de 20 a 30 minutos | Faça pausas regulares | Registre decisões e pendências ao final
+e: deixar sempre a mesma pessoa no teclado => A outra se desliga da tarefa e o benefício de aprendizado desaparece. | fazer sessões longas sem pausas => O cansaço reduz a atenção e aumenta os erros. | usar a prática para todas as tarefas, inclusive as triviais => O tempo de duas pessoas é gasto em atividades que uma resolveria sozinha.
+b: Alterne papéis com frequência. | Reserve a prática para tarefas que se beneficiam dela. | Faça pausas planejadas. | Mantenha um clima de respeito e perguntas abertas.
+t: piloto :: Pessoa que está escrevendo o código. | navegador :: Pessoa que revisa e orienta a estratégia. | programação em grupo :: Variante em que toda a equipe trabalha na mesma tarefa.
+q: Programação em par dobra o custo? :: Não necessariamente. Menos defeitos e menos retrabalho compensam parte do tempo investido. | Funciona remotamente? :: Sim, com ferramentas de compartilhamento de tela e edição colaborativa.
+u: tarefas complexas ou críticas | integração de pessoas novas à equipe
+x: tarefas simples e repetitivas | sessões sem objetivo definido
+r: revisao-codigo, documentacao-tecnica

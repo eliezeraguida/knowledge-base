@@ -60,6 +60,34 @@ A IA foi utilizada como copiloto técnico. As implementações, execuções de c
 
 **Adaptação humana:** conferência das informações e atualização da documentação conforme o estado real do projeto.
 
+### 2.7. Seeder com 1.000 artigos consolidados
+
+**Objetivo:** permitir popular uma instalação limpa com um único comando (`npm run seed`), sem depender dos bancos de preparação usados na consolidação.
+
+**Atuação da IA:** o ChatGPT analisou os requisitos e preparou as instruções; o Claude Code inspecionou as alterações pendentes, criou o script de exportação do banco `knowledge_base` para `seed/data/`, revisou o Seeder em Python (transação única, reexecução sem duplicidade, criação da coleção do Typesense apenas quando inexistente), corrigiu um trecho corrompido do `style.css`, passou a ler host, porta e coleção do Typesense pelo `.env` e atualizou o README.
+
+**Adaptação humana:** definição das regras da etapa (não alterar o schema, não apagar dados nem coleções, manter os 1.000 artigos existentes), revisão dos resultados e execução exclusiva das operações Git.
+
+**Validação:** a exportação reproduziu byte a byte a massa versionada; o Seeder foi testado em contêineres descartáveis (banco vazio, falha no PostgreSQL, falha no Typesense e reexecução) e no ambiente real, sem inserir duplicatas.
+
+### 2.8. Expansão para 5.000 artigos
+
+**Objetivo:** acrescentar 4.000 artigos fictícios à base consolidada, preservando integralmente os 1.000 artigos originais.
+
+**Atuação da IA:** o ChatGPT organizou as etapas (análise, geração, integração e importação) e as instruções. O Claude Code analisou a base, propôs o plano, escreveu 200 tópicos técnicos novos e o gerador `seed/gerador/gerar_expansao.py` (20 formatos de artigo por tópico, semente fixa, autores escolhidos pelas áreas em que já publicam, reaproveitamento de categorias e tags), criou o verificador `verificar_expansao.py`, ajustou o Seeder para ler base e expansão e atualizou a documentação.
+
+**Adaptação humana:** definição das regras (não alterar os 1.000 originais nem o schema, arquivos de expansão separados, conteúdo variado, autorização prévia para cada alteração e para gravações no ambiente real), aprovação de cada etapa e execução exclusiva das operações Git.
+
+**Validação:**
+
+- Hashes SHA-256 dos quatro arquivos da base e do schema idênticos antes e depois.
+- Duas execuções do gerador produziram arquivos idênticos.
+- Verificação sem erros: títulos, slugs, resumos e conteúdos únicos; todos os artigos com autor e categoria; nenhuma tag nova duplicando tag da base.
+- Diversidade medida por reaproveitamento de frases: 42% das frases são exclusivas de um artigo (5,7% na base original), e nenhum par de artigos tem todas as frases em comum (1.107 pares na base original).
+- Teste em contêineres descartáveis: 5.000 artigos, 54 autores, 17 categorias e 695 tags no PostgreSQL; 5.000 documentos no Typesense; reexecução sem duplicação; impressão digital dos 1.000 artigos originais igual antes e depois da expansão.
+
+**Limitação registrada:** os artigos da expansão são compostos a partir de blocos de texto escritos por tópico; artigos do mesmo tópico compartilham parte das frases, embora em proporção menor que a base original.
+
 ## 3. Correções e adaptações técnicas
 
 Durante o desenvolvimento, foram identificadas situações que exigiram ajustes:
