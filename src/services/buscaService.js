@@ -1,21 +1,30 @@
-import typesense from '../config/typesense.js';
+import typesense, { COLECAO } from '../config/typesense.js';
 import { pool } from '../config/database.js';
 
-// Pesquisa textual no Typesense
-export async function buscarArtigos(termo, pagina = 1, limite = 10) {
+// Pesquisa textual no Typesense.
+// status: null (todos os status) ou um valor já validado pelo controller
+// ('publicado', 'rascunho' ou 'arquivado'), aplicado como filtro exato.
+export async function buscarArtigos(termo, pagina = 1, limite = 10, status = null) {
+    const parametros = {
+        q: termo,
+        query_by: 'titulo,resumo,conteudo',
+        query_by_weights: '5,3,1',
+        page: pagina,
+        per_page: limite
+    };
+
+    if (status) {
+        parametros.filter_by = `status:=${status}`;
+    }
+
     const resultado = await typesense
-        .collections(process.env.TYPESENSE_COLLECTION || 'artigos')
+        .collections(COLECAO)
         .documents()
-        .search({
-            q: termo,
-            query_by: 'titulo,resumo,conteudo',
-            query_by_weights: '5,3,1',
-            page: pagina,
-            per_page: limite
-        });
+        .search(parametros);
 
     return {
         termo,
+        status,
         total: resultado.found,
         pagina: resultado.page,
         limite,
@@ -23,8 +32,20 @@ export async function buscarArtigos(termo, pagina = 1, limite = 10) {
     };
 }
 
-// Busca artigos que compartilham categorias e tags
+// Busca artigos que compartilham categorias e tags.
+// Considera somente artigos publicados como relacionados (decisão D-001);
+// o artigo de origem pode ter qualquer status.
+// Devolve null quando o artigo de origem não existe.
 export async function buscarArtigosRelacionados(idArtigo) {
+
+    const origem = await pool.query(
+        'SELECT 1 FROM artigos WHERE id = $1',
+        [idArtigo]
+    );
+
+    if (origem.rowCount === 0) {
+        return null;
+    }
 
     const consulta = `
         WITH categorias_base AS (
@@ -72,12 +93,15 @@ export async function buscarArtigosRelacionados(idArtigo) {
             a.id,
             a.titulo,
             a.resumo,
+            a.status,
             p.relevancia
 
         FROM pontuacao p
 
         INNER JOIN artigos a
             ON a.id = p.artigo_id
+
+        WHERE a.status = 'publicado'
 
         ORDER BY
             p.relevancia DESC,

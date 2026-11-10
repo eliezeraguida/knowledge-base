@@ -47,8 +47,16 @@ if (executar(pythonVenv, ['-c', 'import psycopg']).status !== 0) {
     }
 }
 
+// O projeto exige Node.js 22 a 24 (package.json, campo engines; .nvmrc). Apenas avisa.
+const versaoNode = Number(process.versions.node.split('.')[0]);
+if (versaoNode < 22 || versaoNode > 24) {
+    console.warn(`AVISO: Node.js ${process.version} em uso; o projeto requer a versão 22 a 24 (execute "nvm use").`);
+}
+
+// KB_NODE: o Seeder Python executa o sincronizador do Typesense com o MESMO Node.js
+// que iniciou este processo, em vez de procurar "node" no PATH.
 const resultado = executar(pythonVenv, ['seed/seed.py'], {
     stdio: 'inherit',
-    env: { ...process.env, PYTHONIOENCODING: 'utf-8' }
+    env: { ...process.env, PYTHONIOENCODING: 'utf-8', KB_NODE: process.execPath }
 });
 process.exit(resultado.status ?? 1);

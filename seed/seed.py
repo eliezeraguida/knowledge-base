@@ -338,7 +338,9 @@ def sincronizar_typesense(cfg):
         raise RuntimeError("TYPESENSE_API_KEY não definida no .env.")
     situacao = ts.garantir_colecao()
     print(f"  Coleção '{ts.colecao}': {situacao}.")
-    node = shutil.which("node")
+    # KB_NODE é definido por seed/executar.js com o Node.js que iniciou "npm run seed";
+    # sem ele (execução direta do seed.py), usa o "node" encontrado no PATH.
+    node = os.environ.get("KB_NODE") or shutil.which("node")
     if not node:
         raise RuntimeError("Node.js não encontrado (necessário para o sincronizador existente).")
     env = {**os.environ, **{k: v for k, v in cfg.items() if v is not None}}

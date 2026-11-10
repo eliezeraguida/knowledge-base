@@ -2,6 +2,9 @@
 import 'dotenv/config';
 import Typesense from 'typesense';
 
+// Nome da coleção usada pela busca e pela indexação.
+export const COLECAO = process.env.TYPESENSE_COLLECTION || 'artigos';
+
 const typesense = new Typesense.Client({
     nodes: [
         {
