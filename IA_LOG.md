@@ -187,3 +187,17 @@ A Inteligência Artificial foi utilizada como copiloto técnico, e não como sub
 - validar os resultados apresentados.
 
 As decisões de comportamento do sistema estão registradas em `docs/DECISOES.md`.
+
+---
+
+## 6. Segunda entrega — evolução por etapas
+
+Objetivo da entrega: importar artigos por JSON pela interface, com validação, prévia, bloqueio de reenvio e transação única por lote. O trabalho é feito em etapas pequenas, cada uma revisada e autorizada pelo aluno antes de avançar.
+
+### Etapa 1 — Validação compartilhada
+
+- **Pedido principal:** extrair a validação do cadastro (`POST /api/artigos`) para um módulo reutilizável pela futura importação e acrescentar a verificação do formato do e-mail dos autores.
+- **Orientação recebida:** mover as regras sem alterar comportamento (`src/validacoes/artigo.js`, função `validarArtigo`), manter `gerarSlug` no service e só então acrescentar `emailValido`. O e-mail é conferido apenas quanto ao formato: a existência do autor continua no service (422).
+- **Decisão e participação do aluno:** definiu a ordem dos passos (extrair, conectar o controller, validar e-mail), revisou cada diff antes de autorizar o seguinte e definiu que e-mail malformado passa a responder 400, sem consulta ao banco nessa validação.
+- **Verificação:** sintaxe conferida; testes isolados da função (aceita `ana@sub.dominio.com.br`; rejeita `ana@`, `ana@.com`, `ana@dominio.`, entre outros); regressão da API em contêineres descartáveis, com a API rodando de uma cópia sem `.env`: 201 (válido), 400 (e-mails malformados, inclusive `ana@`), 409 (slug duplicado) e 422 (autor inexistente), sem gravações nos casos de erro. Ambiente removido ao final; contêineres e dados do projeto não foram usados.
+- **Commit:** _pendente (informado pelo aluno)._

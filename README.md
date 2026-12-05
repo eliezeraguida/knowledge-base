@@ -492,11 +492,13 @@ O endpoint retorna até 10 artigos, ordenados conforme a pontuação de relevân
 | `resumo` | Sim | Texto não vazio |
 | `conteudo` | Sim | Texto não vazio |
 | `status` | Não | `publicado`, `rascunho` ou `arquivado` (sem diferenciar maiúsculas). Padrão: `rascunho` |
-| `autores` | Sim | Lista de **e-mails** de autores já cadastrados (ao menos 1, até 20) |
+| `autores` | Sim | Lista de **e-mails** de autores já cadastrados (ao menos 1, até 20), no formato `nome@dominio.extensao` |
 | `categorias` | Sim | Lista de **nomes** de categorias já cadastradas (ao menos 1, até 20) |
 | `tags` | Não | Lista de nomes (até 50 caracteres cada, até 20). Tags inexistentes são **criadas automaticamente**; existentes são reaproveitadas sem diferenciar maiúsculas |
 
 Autores e categorias são localizados sem diferenciar maiúsculas e **nunca são criados** pela API. Itens repetidos nas listas são ignorados. Campos fora da tabela (por exemplo, `slug` ou `id`) são rejeitados.
+
+As regras do corpo ficam em `src/validacoes/artigo.js` (`validarArtigo`), módulo que também será usado pela importação de artigos por JSON. O e-mail de cada autor é conferido apenas quanto ao **formato** (sem espaços, um único `@`, domínio com ao menos um ponto e sem partes vazias entre os pontos, até 254 caracteres): `ana@`, `ana@dominio.`, `ana@.x.com` ou `ana@a..com` geram **400**; um e-mail bem formado que não está cadastrado continua gerando **422**.
 
 **Funcionamento:**
 
@@ -556,7 +558,7 @@ Até a indexação ser concluída, o artigo é encontrado em `GET /api/artigos/:
 | Situação | Status HTTP | Corpo |
 |---|---|---|
 | Artigo criado (indexado ou com indexação pendente) | 201 | `mensagem`, `artigo`, `tags_criadas`, `indexacao`; cabeçalho `Location` |
-| Corpo inválido: campo obrigatório ausente, tamanho excedido, `status` inválido, listas vazias, campo não aceito, corpo que não é objeto JSON | 400 | `erro` e `detalhes` (lista de problemas) |
+| Corpo inválido: campo obrigatório ausente, tamanho excedido, `status` inválido, listas vazias, e-mail de autor em formato inválido, campo não aceito, corpo que não é objeto JSON | 400 | `erro` e `detalhes` (lista de problemas) |
 | JSON malformado | 400 | Resposta padrão do Express (HTML) |
 | Autor ou categoria inexistente | **422** | `erro`, `autores_inexistentes`, `categorias_inexistentes` |
 | Já existe artigo com o mesmo slug (títulos que diferem só em acentos, maiúsculas ou pontuação geram o mesmo slug) | 409 | `erro` e `slug` |
