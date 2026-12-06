@@ -166,7 +166,7 @@ Executada com autorização específica, reenviando somente os 2 documentos (sem
 ## D-003 — Importação de artigos por arquivo JSON
 
 **Data:** 05/12/2026
-**Estado:** decidida; implementação não iniciada (Etapa 0 — registro das decisões).
+**Estado:** em implementação; backend concluído (validação, prévia, acesso de administrador e confirmação com indexação). Falta a tela de importação.
 
 ### Contexto
 
@@ -210,6 +210,7 @@ O que já existe e será reaproveitado:
 | Autor citado por e-mail que não existe no banco nem está declarado | Erro de validação: lote rejeitado. O mesmo vale para categorias. |
 | Autor declarado que já existe (mesmo e-mail) | Reaproveitado **sem atualizar** nome nem biografia; aviso se o nome do arquivo for diferente. |
 | Categoria declarada que já existe (mesmo nome) | Reaproveitada **sem atualizar** a descrição; aviso se a descrição do arquivo for diferente. |
+| Autor ou categoria declarado criado por outro cadastro entre a análise e a gravação | Reaproveitado sem ser alterado (`ON CONFLICT DO NOTHING`); o lote continua. |
 | Autor ou categoria declarado e não usado | **Não é criado**; aviso na prévia. "Usado" significa citado por pelo menos um artigo que será criado (artigos ignorados não contam). |
 | Tag inexistente | **Criada automaticamente**, como no cadastro unitário, e listada na prévia como tag nova. |
 | Mesmo arquivo enviado de novo | O arquivo não é registrado. Os artigos já importados têm slug existente e são ignorados; se nenhum for novo, nada é gravado. |
@@ -322,5 +323,6 @@ Cada etapa é revisada e testada antes da seguinte. Testes que gravam dados são
    - Acesso de administrador protegendo o cadastro e a importação.
 4. Importação transacional (`POST /api/importacoes`).
 5. Indexação do lote depois do `COMMIT`.
+   - As etapas 4 e 5 foram implementadas juntas, na confirmação: `confirmarImportacao` refaz a análise e grava o lote com `gravarArtigo` em uma transação; o controller indexa os artigos criados com limite de 30 s e responde 201 (`indexacao.status` `indexado` ou `pendente`, com os ids e o comando). Sem artigo novo, responde 200 sem gravar; erro em um artigo desfaz o lote (409 para slug criado durante a gravação, 500 para outras falhas), com a posição do artigo.
 6. Tela de importação na interface web.
 7. Documentação (README e IA_LOG).

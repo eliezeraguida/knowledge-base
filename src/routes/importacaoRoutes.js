@@ -4,7 +4,7 @@
 // parser próprio abaixo, com limite de 1 MB, enquanto o limite global (100 KB) não muda.
 
 import express, { Router } from 'express';
-import { previa } from '../controllers/importacaoController.js';
+import { confirmar, previa } from '../controllers/importacaoController.js';
 import { exigirAdmin } from '../middlewares/exigirAdmin.js';
 
 const LIMITE_ARQUIVO = '1mb';
@@ -26,6 +26,7 @@ function exigirJson(req, res, next) {
 const lerJson = express.json({ limit: LIMITE_ARQUIVO });
 
 router.post('/previa', exigirJson, lerJson, previa);
+router.post('/', exigirJson, lerJson, confirmar);
 
 // Erros na leitura do corpo, respondidos em JSON (sem a página HTML padrão do Express)
 router.use((erro, req, res, next) => {

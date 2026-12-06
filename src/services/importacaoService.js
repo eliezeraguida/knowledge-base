@@ -1,15 +1,15 @@
 // Importação de artigos por arquivo JSON (decisão D-003).
 //
-// Nesta etapa: somente a PRÉVIA. O banco é consultado em uma transação READ ONLY (o próprio
-// PostgreSQL recusa qualquer escrita) e nada é gravado no PostgreSQL nem no Typesense.
-//
 // Divisão:
 //   * consultarExistentes(cliente, dados): leitura do que já existe no banco;
 //   * montarPrevia(dados, existentes): classificação pura (sem banco), testável isoladamente;
-//   * gerarPrevia(dados): junta as duas.
+//   * gerarPrevia(dados): prévia em transação READ ONLY; nada é gravado;
+//   * confirmarImportacao(dados): refaz a análise e grava o lote em UMA transação.
 // "dados" é o resultado válido de validarImportacao (src/validacoes/importacao.js).
+// A indexação no Typesense não é feita aqui: o controller indexa depois do COMMIT (D-002).
 
 import { pool } from '../config/database.js';
+import { ErroCadastro, gravarArtigo } from './artigoService.js';
 
 const chave = texto => texto.toLowerCase();
 
@@ -216,6 +216,96 @@ export async function gerarPrevia(dados) {
         return montarPrevia(dados, existentes);
     } finally {
         await cliente.query('ROLLBACK').catch(() => {});
+        cliente.release();
+    }
+}
+
+// -------------------------------------------------------------- confirmação
+
+// Cria os autores declarados e usados. ON CONFLICT: se outro cadastro criou o mesmo e-mail
+// depois da consulta, o registro existente é reaproveitado sem ser alterado.
+async function inserirAutores(cliente, autores) {
+    if (autores.length === 0) return [];
+    const resultado = await cliente.query(
+        `INSERT INTO autores (nome, email, biografia)
+         SELECT * FROM unnest($1::text[], $2::text[], $3::text[])
+         ON CONFLICT ((lower(email))) DO NOTHING
+         RETURNING id::text AS id, nome, email`,
+        [autores.map(a => a.nome), autores.map(a => a.email), autores.map(a => a.biografia)]
+    );
+    return resultado.rows;
+}
+
+// Cria as categorias declaradas e usadas, com a mesma regra dos autores.
+async function inserirCategorias(cliente, categorias) {
+    if (categorias.length === 0) return [];
+    const resultado = await cliente.query(
+        `INSERT INTO categorias (nome, descricao)
+         SELECT * FROM unnest($1::text[], $2::text[])
+         ON CONFLICT ((lower(nome))) DO NOTHING
+         RETURNING id::text AS id, nome`,
+        [categorias.map(c => c.nome), categorias.map(c => c.descricao)]
+    );
+    return resultado.rows;
+}
+
+// Confirma a importação. Refaz toda a análise dentro da transação de gravação (o banco pode
+// ter mudado desde a prévia) e grava autores, categorias, tags e artigos novos em UMA transação.
+// Artigos com slug existente são ignorados, nunca sobrescritos. Qualquer erro desfaz o lote
+// inteiro (ROLLBACK); erros de um artigo são lançados como ErroCadastro com a "posicao".
+// Devolve:
+//   { erros }                                   autor ou categoria inexistente e não declarado;
+//   { previa, gravado: false }                  nenhum artigo novo, nada gravado;
+//   { previa, gravado: true, criados, autores, categorias, tags }  lote gravado (COMMIT feito).
+export async function confirmarImportacao(dados) {
+    const cliente = await pool.connect();
+    try {
+        await cliente.query('BEGIN');
+
+        // 1. Mesma análise da prévia, agora na transação que vai gravar
+        const existentes = await consultarExistentes(cliente, dados);
+        const resultado = montarPrevia(dados, existentes);
+        if (resultado.erros || !resultado.previa.pode_confirmar) {
+            await cliente.query('ROLLBACK');
+            return resultado.erros ? resultado : { previa: resultado.previa, gravado: false };
+        }
+        const { previa } = resultado;
+
+        // 2. Autores e categorias do arquivo que serão criados (com biografia e descrição)
+        const declaradosAutores = porChave(dados.autores, 'email');
+        const declaradasCategorias = porChave(dados.categorias, 'nome');
+        const autores = await inserirAutores(cliente,
+            previa.autores.criar.map(a => declaradosAutores.get(chave(a.email))));
+        const categorias = await inserirCategorias(cliente,
+            previa.categorias.criar.map(c => declaradasCategorias.get(chave(c.nome))));
+
+        // 3. Artigos novos, na ordem do arquivo, com a mesma gravação do cadastro unitário
+        const criados = [];
+        const tags = [];
+        for (const [i, artigo] of dados.artigos.entries()) {
+            if (existentes.artigos.has(chave(artigo.slug))) continue;
+            const posicao = `artigos[${i}]`;
+            try {
+                const criado = await gravarArtigo(cliente, artigo);
+                criados.push({ posicao, id: criado.id, titulo: artigo.titulo, slug: criado.slug, status: artigo.status });
+                tags.push(...criado.tagsCriadas);
+            } catch (erro) {
+                if (erro instanceof ErroCadastro) {
+                    throw new ErroCadastro(erro.status, erro.message, { posicao, ...erro.detalhes });
+                }
+                erro.posicao = posicao;
+                throw erro;
+            }
+        }
+
+        // 4. Confirma (os gatilhos adiados conferem autor e categoria de cada artigo aqui)
+        await cliente.query('COMMIT');
+        return { previa, gravado: true, criados, autores, categorias, tags };
+
+    } catch (erro) {
+        await cliente.query('ROLLBACK').catch(() => {});
+        throw erro;
+    } finally {
         cliente.release();
     }
 }
