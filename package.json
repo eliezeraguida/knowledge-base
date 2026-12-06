@@ -10,7 +10,8 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "seed": "node seed/executar.js",
-    "sync:typesense": "node src/services/sincronizarTypesense.js"
+    "sync:typesense": "node src/services/sincronizarTypesense.js",
+    "test": "node --test \"tests/**/*.test.js\""
   },
   "repository": {
     "type": "git",

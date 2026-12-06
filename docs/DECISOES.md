@@ -160,3 +160,159 @@ Executada com autorização específica, reenviando somente os 2 documentos (sem
 | Artigos 221 e 1447 no Typesense | "máquina" e "requisição" presentes; as formas corrompidas não existem mais |
 | PostgreSQL | impressão digital idêntica antes e depois |
 | Coleção `artigos` | 5.000 documentos, mesma data de criação |
+
+---
+
+## D-003 — Importação de artigos por arquivo JSON
+
+**Data:** 05/12/2026
+**Estado:** decidida; implementação não iniciada (Etapa 0 — registro das decisões).
+
+### Contexto
+
+Para a segunda entrega, o Knowledge Base passa a permitir que vários artigos sejam incluídos de uma vez, enviando um arquivo JSON pela interface web. Hoje só existe o cadastro unitário `POST /api/artigos`, usado pelo Postman; a interface web apenas pesquisa e exibe artigos.
+
+O que já existe e será reaproveitado:
+
+- **validação compartilhada** (`src/validacoes/artigo.js`): `validarArtigo` valida cada artigo com as mesmas regras do cadastro, incluindo o formato do e-mail dos autores;
+- **gravação transacional** (`src/services/artigoService.js`): localização de autores por e-mail e categorias por nome, geração do slug, criação de tags e vínculos; hoje abre a própria transação e precisará gravar dentro de uma transação recebida;
+- **duplicidade de artigos**: reconhecida pelo **slug** gerado do título (sem acentos, minúsculo, com hífens), protegido pelo índice único `LOWER(slug)`;
+- **regras do schema**: índices únicos sem diferenciar maiúsculas em e-mail de autor, nome de categoria, nome de tag e slug; gatilhos adiados que exigem ao menos 1 autor e 1 categoria por artigo no `COMMIT`;
+- **indexação** (`indexarArtigos(ids)`, D-002): aceita vários artigos, importa em lotes e verifica a consistência; o comando `npm run sync:typesense -- --ids ...` conclui indexações pendentes.
+
+### Decisão
+
+**Formato do arquivo:** um objeto JSON com três listas, e nenhuma outra chave:
+
+| Chave | Obrigatória | Conteúdo |
+|---|---|---|
+| `autores` | Não | Autores **novos** que os artigos usam: `nome` (obrigatório, até 150 caracteres), `email` (obrigatório, formato de e-mail, até 254) e `biografia` (opcional) |
+| `categorias` | Não | Categorias **novas** que os artigos usam: `nome` (obrigatório, até 100 caracteres) e `descricao` (opcional) |
+| `artigos` | Sim | De 1 a 100 artigos, cada um com **os mesmos campos e regras** do `POST /api/artigos` (`titulo`, `resumo`, `conteudo`, `status`, `autores` por e-mail, `categorias` por nome, `tags`) |
+
+**Fluxo:**
+
+1. Na interface, o usuário escolhe o arquivo `.json`.
+2. **Prévia** — `POST /api/importacoes/previa`: o navegador envia o conteúdo do arquivo como JSON; o servidor valida tudo e consulta o banco **somente para leitura**, inclusive para saber quais slugs já existem. Nada é gravado. A resposta mostra erros, artigos a criar, artigos a ignorar, autores, categorias e tags a criar e avisos.
+3. O usuário confirma (botão habilitado só se o lote for válido e houver artigo novo).
+4. **Confirmação** — `POST /api/importacoes`: o navegador reenvia o mesmo arquivo; o servidor **refaz toda a análise** (o banco pode ter mudado desde a prévia) e grava o lote em **uma transação**.
+5. Depois do `COMMIT`, os artigos criados são indexados no Typesense, e a resposta informa o resultado.
+
+**Regras:**
+
+| Situação | Comportamento |
+|---|---|
+| Artigo cujo slug já existe no banco | **Ignorado**, nunca sobrescrito; listado na prévia e no resultado. Os demais são importados. O conteúdo do arquivo não é comparado com o do banco. |
+| Todos os artigos já existem | A prévia informa que nenhum artigo novo será criado; nada é gravado. |
+| Artigo com texto igual ao de um existente, mas título que gera outro slug | Tratado como **novo**. A detecção por conteúdo fica para uma evolução futura. |
+| Dois artigos do arquivo com o mesmo slug | Lote **rejeitado por inteiro**. |
+| Qualquer artigo, autor ou categoria inválido | Lote **rejeitado por inteiro**; a resposta lista **todos** os erros com a posição (por exemplo, `artigos[3]: "titulo" é obrigatório...`). |
+| Autor citado por e-mail que não existe no banco nem está declarado | Erro de validação: lote rejeitado. O mesmo vale para categorias. |
+| Autor declarado que já existe (mesmo e-mail) | Reaproveitado **sem atualizar** nome nem biografia; aviso se o nome do arquivo for diferente. |
+| Categoria declarada que já existe (mesmo nome) | Reaproveitada **sem atualizar** a descrição; aviso se a descrição do arquivo for diferente. |
+| Autor ou categoria declarado e não usado | **Não é criado**; aviso na prévia. "Usado" significa citado por pelo menos um artigo que será criado (artigos ignorados não contam). |
+| Tag inexistente | **Criada automaticamente**, como no cadastro unitário, e listada na prévia como tag nova. |
+| Mesmo arquivo enviado de novo | O arquivo não é registrado. Os artigos já importados têm slug existente e são ignorados; se nenhum for novo, nada é gravado. |
+| Falha no PostgreSQL durante a gravação | `ROLLBACK`: nada fica gravado; o mesmo arquivo pode ser reenviado. |
+| Falha ou demora do Typesense (limite de **30 s** para o lote) | O cadastro **não é desfeito** (D-002). A resposta informa `indexacao.status = pendente`, os ids e o comando `npm run sync:typesense -- --ids ...`. Esse estado não é gravado no banco. |
+
+**Identificação de artigos repetidos:** pelo **slug**, com a regra e o índice único `LOWER(slug)` que o projeto já tem. A prévia e a importação consultam os slugs existentes antes de gravar; o índice único garante a regra mesmo quando dois envios gravam ao mesmo tempo. Vale para qualquer arquivo: um artigo já importado por outro arquivo também é reconhecido, porque o título gera o mesmo slug.
+
+Nesta fase não há hash do arquivo nem hash por artigo, e nada do arquivo é registrado (nem nome, nem data). Consequência aceita: um artigo com o mesmo texto de outro, mas com título que gere outro slug, entra como artigo novo. Exemplo na base atual: os artigos 151 e 359 têm o mesmo conteúdo, com títulos diferentes. A detecção por conteúdo fica para uma evolução futura.
+
+**Transporte e limites:**
+
+- o conteúdo do arquivo é enviado como corpo `application/json`; a rota de importação usa um `express.json()` próprio, com limite de **1 MB**, e fica registrada **antes** do `express.json()` global, cujo limite (100 KB) não muda;
+- até **100 artigos**, **50 autores** e **50 categorias** declarados por arquivo; cada artigo mantém os limites do cadastro (até 20 autores, categorias e tags, título até 200 caracteres);
+- nenhuma dependência nova e nenhum upload multipart.
+
+**Cuidados com a entrada:**
+
+- extensão e `Content-Type` não são confiáveis;
+- o JSON é interpretado dentro de tratamento de erro;
+- chaves desconhecidas são rejeitadas em todos os níveis;
+- o nome do arquivo fica só na interface: não é enviado ao servidor nem registrado;
+- as consultas continuam parametrizadas;
+- a interface exibe o conteúdo do arquivo apenas com `textContent`.
+
+### Exemplo de arquivo
+
+Supondo que o autor `marina.teles@knowledgebase.example` e a categoria `SQL e PostgreSQL` já existam:
+
+```json
+{
+  "autores": [
+    {
+      "nome": "Rafael Souza",
+      "email": "rafael.souza@knowledgebase.example",
+      "biografia": "Administrador de bancos de dados."
+    }
+  ],
+  "categorias": [
+    {
+      "nome": "Administração de Banco de Dados",
+      "descricao": "Rotinas de manutenção, backup e desempenho."
+    }
+  ],
+  "artigos": [
+    {
+      "titulo": "Rotina de VACUUM no PostgreSQL",
+      "resumo": "Quando e por que executar o VACUUM.",
+      "conteudo": "## Visão geral\n\nO VACUUM recupera o espaço ocupado por linhas removidas.",
+      "status": "publicado",
+      "autores": ["rafael.souza@knowledgebase.example"],
+      "categorias": ["Administração de Banco de Dados"],
+      "tags": ["postgresql", "vacuum"]
+    },
+    {
+      "titulo": "Backup lógico com pg_dump",
+      "resumo": "Cópia de segurança de um banco PostgreSQL.",
+      "conteudo": "## Comando básico\n\nO pg_dump gera um arquivo com a estrutura e os dados.",
+      "autores": ["marina.teles@knowledgebase.example", "rafael.souza@knowledgebase.example"],
+      "categorias": ["SQL e PostgreSQL", "Administração de Banco de Dados"]
+    }
+  ]
+}
+```
+
+Prévia esperada:
+
+- 2 artigos a criar (o segundo como `rascunho`, status padrão);
+- 1 autor e 1 categoria a criar;
+- tags novas: as que ainda não existirem entre `postgresql` e `vacuum`;
+- nenhum aviso.
+
+Se o banco já tivesse um artigo com o slug `rotina-de-vacuum-no-postgresql`, ele seria listado como ignorado, e apenas o segundo artigo seria criado.
+
+### Mudança no banco
+
+Nenhuma. A importação usa as tabelas, os índices únicos e os gatilhos que já existem em `01_schema.sql`. Não há tabela de importações, coluna de hash nem coluna com o estado da indexação, e não é preciso aplicar migração no banco de desenvolvimento.
+
+### Limitação: API sem autenticação
+
+A API não tem autenticação nem controle de permissões (D-001). Qualquer pessoa que alcance o endereço da API pode cadastrar e, com esta decisão, importar artigos. Além disso, o servidor aceita conexões em todas as interfaces de rede da máquina.
+
+Por isso, o MVP deve permanecer em **ambiente local ou rede privada**, sem exposição pública. A autenticação não faz parte desta entrega e não será acrescentada nesta fase.
+
+### Consequências
+
+- Vários artigos podem ser incluídos de uma vez, com prévia antes de gravar e sem risco de sobrescrever artigos existentes.
+- Um lote é gravado por completo ou não é gravado; artigos já existentes são a única parte que fica de fora, e isso aparece antes da confirmação.
+- O cadastro unitário e a importação seguem as mesmas regras de validação, pelo mesmo módulo.
+- A transação de um lote é mais longa que a do cadastro unitário; os limites de tamanho mantêm essa duração pequena.
+- Se outro cadastro gravar o mesmo slug entre a verificação e a gravação do lote, o lote inteiro é desfeito e responde 409; o usuário pode repetir a importação.
+- Artigos com indexação pendente ficam fora da busca até a execução do `sync:typesense`, mesma limitação da D-002.
+- Artigos com o mesmo texto e títulos diferentes não são reconhecidos como repetidos; a detecção por conteúdo fica para uma evolução futura.
+
+### Etapas de implementação
+
+Cada etapa é revisada e testada antes da seguinte. Testes que gravam dados são feitos somente em ambiente descartável.
+
+0. Registro desta decisão.
+1. Validação do arquivo (`src/validacoes/importacao.js`), apenas funções e testes isolados.
+2. Gravação de artigo dentro de uma transação recebida, sem mudar o `POST /api/artigos`.
+3. Prévia (`POST /api/importacoes/previa`), somente leitura no banco.
+4. Importação transacional (`POST /api/importacoes`).
+5. Indexação do lote depois do `COMMIT`.
+6. Tela de importação na interface web.
+7. Documentação (README e IA_LOG).
