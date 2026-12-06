@@ -524,3 +524,67 @@ body {
         font-size: 19px;
     }
 }
+
+/* ==============================
+   ÁREA DO ADMINISTRADOR
+================================ */
+
+.area-admin {
+    max-width: 420px;
+    margin: 40px auto 55px;
+}
+
+.area-admin h2 {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.cartao-admin {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background-color: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.07);
+}
+
+/* O display: flex acima anularia o atributo hidden */
+.cartao-admin[hidden] {
+    display: none;
+}
+
+.cartao-admin input {
+    padding: 10px;
+    font-size: 16px;
+    color: #263445;
+    border: 1px solid #ccd5e0;
+    border-radius: 7px;
+}
+
+.cartao-admin button {
+    margin-top: 8px;
+    background-color: #2463a6;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    padding: 12px 25px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.cartao-admin button:hover {
+    background-color: #174b83;
+}
+
+#mensagem-admin {
+    margin: 15px 0;
+    text-align: center;
+    color: #7b8795;
+}
+
+.area-admin a {
+    color: #2463a6;
+}

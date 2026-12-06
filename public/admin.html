@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>LOGIN ADMINISTRADOR | Knowledge Base</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+
+    <header class="cabecalho">
+        <div class="container">
+            <h1>Knowledge Base</h1>
+            <p>Área do administrador</p>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <section class="area-admin">
+
+            <h2>LOGIN ADMINISTRADOR</h2>
+
+            <form id="form-login" class="cartao-admin">
+                <label for="campo-usuario">Usuário</label>
+                <input type="text" id="campo-usuario" name="usuario" autocomplete="username" required>
+
+                <label for="campo-senha">Senha</label>
+                <input type="password" id="campo-senha" name="senha" autocomplete="current-password" required>
+
+                <button type="submit">Entrar</button>
+            </form>
+
+            <div id="painel-admin" class="cartao-admin" hidden>
+                <p>Sessão de administrador ativa.</p>
+                <p>O cadastro de artigos e a importação por arquivo JSON estão liberados para esta sessão.</p>
+                <button type="button" id="botao-sair">Sair</button>
+            </div>
+
+            <p id="mensagem-admin" role="status" aria-live="polite"></p>
+
+            <p><a href="/">Voltar para a pesquisa</a></p>
+
+        </section>
+
+    </main>
+
+    <footer class="rodape">
+        <div class="container">
+            <p>Knowledge Base</p>
+        </div>
+    </footer>
+
+    <script src="/js/admin.js"></script>
+
+</body>
+</html>

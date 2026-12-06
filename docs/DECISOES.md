@@ -288,11 +288,18 @@ Se o banco já tivesse um artigo com o slug `rotina-de-vacuum-no-postgresql`, el
 
 Nenhuma. A importação usa as tabelas, os índices únicos e os gatilhos que já existem em `01_schema.sql`. Não há tabela de importações, coluna de hash nem coluna com o estado da indexação, e não é preciso aplicar migração no banco de desenvolvimento.
 
-### Limitação: API sem autenticação
+### Acesso de administrador
 
-A API não tem autenticação nem controle de permissões (D-001). Qualquer pessoa que alcance o endereço da API pode cadastrar e, com esta decisão, importar artigos. Além disso, o servidor aceita conexões em todas as interfaces de rede da máquina.
+O cadastro (`POST /api/artigos`) e toda a importação (`/api/importacoes`, prévia e confirmação) exigem login de administrador. Busca, leitura de artigos, relacionados e a interface de pesquisa continuam públicas.
 
-Por isso, o MVP deve permanecer em **ambiente local ou rede privada**, sem exposição pública. A autenticação não faz parte desta entrega e não será acrescentada nesta fase.
+- **Um único administrador**, sem cadastro público nem tabela de usuários. A credencial fica fora do código, no `.env`: `ADMIN_USUARIO` e `ADMIN_SENHA_HASH` (hash scrypt gerado por `npm run admin:senha`; a senha em si não é guardada). Sem essas variáveis, o login responde 503 e as rotas protegidas continuam recusando acesso.
+- **Verificação no backend:** `POST /api/admin/login` confere a senha e cria uma sessão em memória de 2 horas, identificada por um token aleatório em cookie `HttpOnly` e `SameSite=Strict`. A página não contém credencial nem lê o token. As sessões terminam quando o servidor reinicia.
+- **Respostas:** 401 sem login ou com credencial incorreta; 429 após 5 tentativas erradas da mesma origem em 15 minutos. Na importação, a sessão é verificada antes da leitura do arquivo.
+- **Tela:** `/admin.html`, identificada por "LOGIN ADMINISTRADOR".
+
+- **Cookie `Secure`:** sempre em produção (`NODE_ENV=production`) e, fora dela, quando a requisição chega por HTTPS. No desenvolvimento local por HTTP (WSL) o cookie fica sem `Secure`, senão o navegador não o devolveria. Em produção a aplicação precisa ser acessada por HTTPS; por HTTP, o navegador descarta o cookie e o login não se mantém.
+
+Limitação: o servidor aceita conexões em todas as interfaces de rede da máquina e, sem `NODE_ENV=production`, aceita a sessão por HTTP. Por isso, fora de produção com HTTPS, o MVP continua restrito a **ambiente local ou rede privada**.
 
 ### Consequências
 
@@ -312,6 +319,7 @@ Cada etapa é revisada e testada antes da seguinte. Testes que gravam dados são
 1. Validação do arquivo (`src/validacoes/importacao.js`), apenas funções e testes isolados.
 2. Gravação de artigo dentro de uma transação recebida, sem mudar o `POST /api/artigos`.
 3. Prévia (`POST /api/importacoes/previa`), somente leitura no banco.
+   - Acesso de administrador protegendo o cadastro e a importação.
 4. Importação transacional (`POST /api/importacoes`).
 5. Indexação do lote depois do `COMMIT`.
 6. Tela de importação na interface web.
