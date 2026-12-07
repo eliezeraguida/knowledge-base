@@ -8,11 +8,22 @@ const campoSenha = document.getElementById('campo-senha');
 const painelAdmin = document.getElementById('painel-admin');
 const botaoSair = document.getElementById('botao-sair');
 const mensagemAdmin = document.getElementById('mensagem-admin');
+const areaImportacao = document.getElementById('area-importacao');
 
+// Mostra o login ou a área do administrador (painel e importação) e avisa os outros scripts
 function mostrarSessao(autenticado) {
     formularioLogin.hidden = autenticado;
     painelAdmin.hidden = !autenticado;
+    areaImportacao.hidden = !autenticado;
+    document.dispatchEvent(new CustomEvent('sessao-admin', { detail: { autenticado } }));
 }
+
+// A tela de importação avisa quando o servidor responde 401 (sessão expirada ou servidor reiniciado)
+document.addEventListener('sessao-expirada', () => {
+    mensagemAdmin.textContent = 'Sua sessão expirou. Faça login novamente.';
+    mostrarSessao(false);
+    campoUsuario.focus();
+});
 
 async function lerResposta(resposta) {
     try {

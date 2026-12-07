@@ -588,3 +588,80 @@ body {
 .area-admin a {
     color: #2463a6;
 }
+
+/* ==============================
+   IMPORTAÇÃO DE ARTIGOS (JSON)
+================================ */
+
+.area-importacao {
+    max-width: 750px;
+    margin: 0 auto 55px;
+}
+
+.area-importacao h2 {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.ajuda {
+    color: #68778a;
+    font-size: 14px;
+}
+
+.botoes-importacao {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.cartao-admin button:disabled,
+.cartao-admin button:disabled:hover {
+    background-color: #9aa6b5;
+    cursor: not-allowed;
+}
+
+.cartao-admin button:focus-visible,
+.cartao-admin input:focus-visible,
+.resultado-importacao:focus-visible {
+    outline: 3px solid #f2b705;
+    outline-offset: 2px;
+}
+
+#mensagem-importacao {
+    margin: 15px 0;
+    text-align: center;
+    color: #4d5b6b;
+}
+
+.resultado-importacao:not(:empty) {
+    background-color: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.07);
+}
+
+.resultado-importacao h3 {
+    margin: 18px 0 8px;
+    color: #173b63;
+    font-size: 17px;
+}
+
+.resultado-importacao .titulo-resultado {
+    margin-top: 0;
+    font-size: 20px;
+}
+
+.resultado-importacao ul {
+    padding-left: 20px;
+    line-height: 1.6;
+}
+
+.texto-erro,
+.lista-erros li {
+    color: #b3261e;
+}
+
+.texto-aviso,
+.lista-avisos li {
+    color: #7a4f00;
+}

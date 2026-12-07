@@ -36,13 +36,38 @@
 
             <div id="painel-admin" class="cartao-admin" hidden>
                 <p>Sessão de administrador ativa.</p>
-                <p>O cadastro de artigos e a importação por arquivo JSON estão liberados para esta sessão.</p>
+                <p>O cadastro de artigos e a importação por arquivo JSON (abaixo) estão liberados para esta sessão.</p>
                 <button type="button" id="botao-sair">Sair</button>
             </div>
 
             <p id="mensagem-admin" role="status" aria-live="polite"></p>
 
             <p><a href="/">Voltar para a pesquisa</a></p>
+
+        </section>
+
+        <!-- Visível somente com a sessão de administrador ativa -->
+        <section id="area-importacao" class="area-importacao" aria-labelledby="titulo-importacao" hidden>
+
+            <h2 id="titulo-importacao">Importar artigos (JSON)</h2>
+
+            <div class="cartao-admin">
+                <label for="campo-arquivo">Arquivo JSON (até 1 MB)</label>
+                <input type="file" id="campo-arquivo" accept=".json,application/json" aria-describedby="ajuda-arquivo">
+                <p id="ajuda-arquivo" class="ajuda">
+                    O arquivo é analisado primeiro, sem gravar nada. A importação só acontece
+                    depois que você confirmar.
+                </p>
+
+                <div class="botoes-importacao">
+                    <button type="button" id="botao-previa" disabled>Ver prévia</button>
+                    <button type="button" id="botao-confirmar" disabled>Confirmar importação</button>
+                </div>
+            </div>
+
+            <p id="mensagem-importacao" role="status" aria-live="polite"></p>
+
+            <div id="resultado-importacao" class="resultado-importacao" tabindex="-1"></div>
 
         </section>
 
@@ -55,6 +80,7 @@
     </footer>
 
     <script src="/js/admin.js"></script>
+    <script src="/js/importacao.js"></script>
 
 </body>
 </html>
