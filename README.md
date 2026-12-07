@@ -33,6 +33,8 @@ O sistema contempla:
 - Classificação de artigos por tags.
 - Integridade dos relacionamentos.
 - Cadastro estruturado de artigos pela API (`POST /api/artigos`), com transação no PostgreSQL e indexação no Typesense.
+- Importação de vários artigos por arquivo JSON, com prévia antes de gravar.
+- Acesso de administrador para o cadastro e a importação; busca e leitura continuam públicas.
 - Pesquisa textual nos conteúdos.
 - Recuperação de resultados conforme a relevância.
 - Filtro opcional por status (`publicado`, `rascunho`, `arquivado`).
@@ -484,7 +486,7 @@ O endpoint retorna até 10 artigos, ordenados conforme a pontuação de relevân
 
 **Endpoint:**
 
-`POST /api/artigos` — corpo JSON (`Content-Type: application/json`).
+`POST /api/artigos` — corpo JSON (`Content-Type: application/json`). Exige login de administrador (seção 8.8); sem login, responde 401.
 
 | Campo | Obrigatório | Regras |
 |---|---|---|
@@ -610,6 +612,22 @@ Registrados na primeira etapa da API, quando a base tinha 1.000 artigos (as quan
 | Conexão com Typesense | Aprovada |
 | Indexação inicial de 1.000 artigos | Aprovada |
 
+### 8.8. Acesso de administrador e importação JSON
+
+O cadastro e a importação são restritos a um único administrador, configurado no `.env` (seção 11). Regras, limites e exemplo de arquivo estão na [D-003](docs/DECISOES.md#d-003--importação-de-artigos-por-arquivo-json).
+
+| Rota | Função |
+|---|---|
+| `POST /api/admin/login` | Confere `usuario` e `senha` e cria a sessão (cookie `HttpOnly`, 2 horas) |
+| `POST /api/admin/logout` | Encerra a sessão |
+| `GET /api/admin/sessao` | Informa se há sessão ativa |
+| `POST /api/importacoes/previa` | Analisa o arquivo sem gravar: artigos novos e ignorados, autores, categorias, tags, avisos e erros |
+| `POST /api/importacoes` | Analisa de novo e grava o lote em uma transação; indexa os artigos criados depois do `COMMIT` |
+
+- O arquivo é enviado como corpo `application/json`, com até 1 MB e 100 artigos.
+- Artigos cujo slug já existe são ignorados, nunca sobrescritos; erro em qualquer artigo desfaz o lote inteiro.
+- Se o Typesense falhar, a importação é mantida e a resposta indica `indexacao.status = pendente` com o comando `npm run sync:typesense -- --ids ...`.
+
 ## 9. Interface web
 
 Foi desenvolvida uma interface complementar para demonstrar o funcionamento do sistema.
@@ -627,6 +645,7 @@ Foi desenvolvida uma interface complementar para demonstrar o funcionamento do s
 - Navegação entre artigos relacionados.
 - Formatação básica de conteúdo Markdown.
 - Layout responsivo para diferentes tamanhos de tela.
+- Área do administrador (`/admin.html`, "LOGIN ADMINISTRADOR"): login e importação de arquivo JSON com prévia e confirmação.
 
 A interface se comunica com o backend por meio dos endpoints REST.
 
@@ -680,15 +699,21 @@ knowledge-base/
 │   └── seed.py               (Seeder)
 │
 ├── scripts/
+│   ├── gerarHashAdmin.js     ("npm run admin:senha": hash da senha do administrador)
 │   └── consolidacao/         (histórico: consolidação inicial; não faz parte da execução)
 │       ├── 01_comparar_catalogos.py
 │       └── 02_consolidar_bancos.js
+│
+├── tests/                    ("npm test": node:test, sem banco)
 │
 ├── public/
 │   ├── css/
 │   │   └── style.css
 │   ├── js/
-│   │   └── app.js
+│   │   ├── app.js
+│   │   ├── admin.js          (login do administrador)
+│   │   └── importacao.js     (tela de importação)
+│   ├── admin.html
 │   └── index.html
 │
 └── src/
@@ -697,18 +722,29 @@ knowledge-base/
     │   └── typesense.js
     │
     ├── controllers/
+    │   ├── adminController.js        (login, logout e sessão)
     │   ├── artigoController.js       (POST /api/artigos)
-    │   └── buscaController.js
+    │   ├── buscaController.js
+    │   └── importacaoController.js   (prévia e confirmação da importação)
+    │
+    ├── middlewares/
+    │   └── exigirAdmin.js            (rotas restritas ao administrador)
     │
     ├── routes/
+    │   ├── adminRoutes.js
+    │   ├── artigoRoutes.js
     │   ├── buscaRoutes.js
-    │   └── artigoRoutes.js
+    │   └── importacaoRoutes.js
     │
     ├── services/
     │   ├── artigoService.js          (cadastro transacional de artigos)
+    │   ├── autenticacaoAdmin.js      (senha, sessões e bloqueio de tentativas)
+    │   ├── importacaoService.js      (prévia e gravação do lote)
     │   ├── buscaService.js
     │   ├── indexacaoTypesense.js     (preparação, envio e verificação dos documentos)
     │   └── sincronizarTypesense.js   (ferramenta "npm run sync:typesense")
+    │
+    ├── validacoes/                   (regras compartilhadas do artigo e do arquivo de importação)
     │
     └── server.js
 ```
@@ -727,6 +763,7 @@ Na pasta do projeto, depois de clonar o repositório (cada passo é detalhado na
 6. `npm run seed` — importa os 5.000 artigos e sincroniza o Typesense.
 7. `npm run sync:typesense -- --somente-verificar` — confere a consistência (opcional).
 8. `npm run dev` — inicia a API em `http://localhost:3000`.
+9. Configurar o administrador (subseção "Administrador e importação") para cadastrar e importar artigos.
 
 ### Requisitos
 
@@ -754,6 +791,8 @@ As variáveis necessárias são:
 - `TYPESENSE_API_KEY`
 
 Opcionais: `TYPESENSE_HOST` (padrão `localhost`), `TYPESENSE_PORT` (padrão `8108`) e `TYPESENSE_COLLECTION` (padrão `artigos`).
+
+Administrador: `ADMIN_USUARIO` e `ADMIN_SENHA_HASH` (sem elas, o cadastro e a importação ficam indisponíveis). Em produção, acessada por HTTPS, defina também `NODE_ENV=production` para o cookie de sessão usar `Secure`.
 
 O mesmo `.env` é lido pelo Docker Compose, pela API e pelo Seeder. O arquivo `.env` não deve ser enviado ao GitHub.
 
@@ -835,6 +874,16 @@ A API fica disponível em:
 
 `http://localhost:3000`
 
+### Administrador e importação
+
+A senha do administrador não fica no `.env`, apenas o hash. Gere-o com o comando abaixo (a senha é digitada sem aparecer na tela) e copie a linha `ADMIN_SENHA_HASH=...` exibida para o `.env`, junto com `ADMIN_USUARIO`; depois reinicie a API.
+
+```bash
+npm run admin:senha
+```
+
+Para importar, abra `http://localhost:3000/admin.html`, faça login, escolha o arquivo `.json`, clique em **Ver prévia** e, se estiver correta, em **Confirmar importação**. A confirmação grava no PostgreSQL e no Typesense.
+
 ### Teste da rota principal
 
 ```bash
@@ -870,10 +919,11 @@ curl -G "http://localhost:3000/api/busca" --data-urlencode "q=docker" --data-url
 
 ### Teste de cadastro
 
-O corpo de exemplo usa autor, categoria e tag existentes na massa de dados (seção 8.4). Este comando **grava** um artigo no PostgreSQL e no Typesense.
+O corpo de exemplo usa autor, categoria e tag existentes na massa de dados (seção 8.4). O cadastro exige login: o primeiro comando guarda o cookie da sessão em `/tmp/kb_sessao.txt` (fora do repositório), usado pelo segundo, que **grava** um artigo no PostgreSQL e no Typesense.
 
 ```bash
-curl -i -X POST http://localhost:3000/api/artigos -H "Content-Type: application/json" -d '{"titulo":"Índices parciais na prática","resumo":"Como indexar apenas as linhas que interessam.","conteudo":"Um índice parcial cobre somente as linhas que atendem a uma condição.","status":"publicado","autores":["marina.teles@knowledgebase.example"],"categorias":["SQL e PostgreSQL"],"tags":["postgresql","indices-parciais"]}'
+curl -c /tmp/kb_sessao.txt -X POST http://localhost:3000/api/admin/login -H "Content-Type: application/json" -d '{"usuario":"SEU_USUARIO","senha":"SUA_SENHA"}'
+curl -i -b /tmp/kb_sessao.txt -X POST http://localhost:3000/api/artigos -H "Content-Type: application/json" -d '{"titulo":"Índices parciais na prática","resumo":"Como indexar apenas as linhas que interessam.","conteudo":"Um índice parcial cobre somente as linhas que atendem a uma condição.","status":"publicado","autores":["marina.teles@knowledgebase.example"],"categorias":["SQL e PostgreSQL"],"tags":["postgresql","indices-parciais"]}'
 ```
 
 ### Roteiro de demonstração (Postman)
@@ -891,6 +941,8 @@ curl -i -X POST http://localhost:3000/api/artigos -H "Content-Type: application/
 | 9 | `POST /api/artigos` com autor inexistente | 422 |
 | 10 | `GET` na URL do cabeçalho `Location` da requisição 7 | 200, artigo recém-criado |
 | 11 | `GET /api/busca?q=parciais` | 200, inclui o artigo recém-criado |
+
+Antes da requisição 7, faça `POST /api/admin/login` com `usuario` e `senha`; o Postman guarda o cookie da sessão. Sem login, a requisição 7 responde 401.
 
 Depois do cadastro, a quantidade de artigos passa a ser 5.001 no PostgreSQL e no Typesense; a consistência pode ser conferida com `npm run sync:typesense -- --somente-verificar`.
 
@@ -970,6 +1022,13 @@ O arquivo [`IA_LOG.md`](IA_LOG.md) apresenta os prompts consolidados utilizados 
 - [x] Seeder lendo base e expansão, com validação conjunta dos 5.000 artigos antes de acessar o banco.
 - [x] Teste em ambiente descartável: 5.000 artigos no PostgreSQL e no Typesense, 0 duplicações na reexecução e base original inalterada.
 - [x] Backup do banco `knowledge_base` verificado por restauração e importação da expansão no ambiente de desenvolvimento (5.000 artigos no PostgreSQL e no Typesense).
+
+### Concluídas na segunda entrega — importação por JSON
+
+- [x] Validação compartilhada entre o cadastro e a importação, com testes automatizados (`npm test`).
+- [x] Acesso de administrador protegendo o cadastro e a importação.
+- [x] Prévia e confirmação transacional da importação, com indexação do lote no Typesense.
+- [x] Tela de importação na área do administrador.
 
 ### Pendências do MVP
 

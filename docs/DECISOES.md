@@ -166,7 +166,7 @@ Executada com autorização específica, reenviando somente os 2 documentos (sem
 ## D-003 — Importação de artigos por arquivo JSON
 
 **Data:** 05/12/2026
-**Estado:** em implementação; backend concluído (validação, prévia, acesso de administrador e confirmação com indexação). Falta a tela de importação.
+**Estado:** implementada (segunda entrega): validação, prévia, acesso de administrador, confirmação transacional, indexação do lote e tela de importação.
 
 ### Contexto
 
@@ -192,7 +192,7 @@ O que já existe e será reaproveitado:
 
 **Fluxo:**
 
-1. Na interface, o usuário escolhe o arquivo `.json`.
+1. Na área do administrador (`/admin.html`), o usuário escolhe o arquivo `.json`.
 2. **Prévia** — `POST /api/importacoes/previa`: o navegador envia o conteúdo do arquivo como JSON; o servidor valida tudo e consulta o banco **somente para leitura**, inclusive para saber quais slugs já existem. Nada é gravado. A resposta mostra erros, artigos a criar, artigos a ignorar, autores, categorias e tags a criar e avisos.
 3. O usuário confirma (botão habilitado só se o lote for válido e houver artigo novo).
 4. **Confirmação** — `POST /api/importacoes`: o navegador reenvia o mesmo arquivo; o servidor **refaz toda a análise** (o banco pode ter mudado desde a prévia) e grava o lote em **uma transação**.
@@ -296,7 +296,7 @@ O cadastro (`POST /api/artigos`) e toda a importação (`/api/importacoes`, pré
 - **Um único administrador**, sem cadastro público nem tabela de usuários. A credencial fica fora do código, no `.env`: `ADMIN_USUARIO` e `ADMIN_SENHA_HASH` (hash scrypt gerado por `npm run admin:senha`; a senha em si não é guardada). Sem essas variáveis, o login responde 503 e as rotas protegidas continuam recusando acesso.
 - **Verificação no backend:** `POST /api/admin/login` confere a senha e cria uma sessão em memória de 2 horas, identificada por um token aleatório em cookie `HttpOnly` e `SameSite=Strict`. A página não contém credencial nem lê o token. As sessões terminam quando o servidor reinicia.
 - **Respostas:** 401 sem login ou com credencial incorreta; 429 após 5 tentativas erradas da mesma origem em 15 minutos. Na importação, a sessão é verificada antes da leitura do arquivo.
-- **Tela:** `/admin.html`, identificada por "LOGIN ADMINISTRADOR".
+- **Tela:** `/admin.html`, identificada por "LOGIN ADMINISTRADOR"; depois do login, a mesma página mostra a importação (arquivo, prévia e confirmação).
 
 - **Cookie `Secure`:** sempre em produção (`NODE_ENV=production`) e, fora dela, quando a requisição chega por HTTPS. No desenvolvimento local por HTTP (WSL) o cookie fica sem `Secure`, senão o navegador não o devolveria. Em produção a aplicação precisa ser acessada por HTTPS; por HTTP, o navegador descarta o cookie e o login não se mantém.
 
@@ -314,7 +314,7 @@ Limitação: o servidor aceita conexões em todas as interfaces de rede da máqu
 
 ### Etapas de implementação
 
-Cada etapa é revisada e testada antes da seguinte. Testes que gravam dados são feitos somente em ambiente descartável.
+Cada etapa foi revisada e testada antes da seguinte, com testes que gravam dados somente em ambiente descartável. Todas estão concluídas; o registro de cada uma está no `IA_LOG.md`.
 
 0. Registro desta decisão.
 1. Validação do arquivo (`src/validacoes/importacao.js`), apenas funções e testes isolados.
