@@ -1,5 +1,5 @@
 
-import 'dotenv/config';
+import './env.js'; // .env da raiz do projeto (ver env.js)
 import Typesense from 'typesense';
 
 // Nome da coleção usada pela busca e pela indexação.

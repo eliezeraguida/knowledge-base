@@ -842,7 +842,7 @@ npm install
 O Docker Compose cria o banco vazio, mas **não aplica o schema** automaticamente. Em uma instalação nova, depois de iniciar o PostgreSQL, aplique-o uma única vez (o comando lê usuário e banco do `.env`):
 
 ```bash
-set -a; . ./.env; set +a; docker exec -i knowledge-base-postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < database/schema/01_schema.sql
+(set -a; . ./.env; set +a; docker exec -i knowledge-base-postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < database/schema/01_schema.sql)
 ```
 
 O schema cria as tabelas; executá-lo de novo em um banco já preparado resulta em erro de tabela existente, sem alterar os dados.
@@ -895,7 +895,7 @@ O arquivo [`examples/importacao.exemplo.json`](examples/importacao.exemplo.json)
 curl http://localhost:3000/
 ```
 
-A raiz `/` devolve a página da interface web (`public/index.html`), servida antes da rota JSON de verificação definida em `src/server.js`. Para conferir a API, use as rotas `/api` abaixo.
+A raiz `/` responde `{"mensagem": "API Knowledge Base funcionando!"}` para clientes de API (curl, Postman). No navegador, que pede HTML, a mesma raiz abre a página da interface web (`public/index.html`).
 
 ### Teste da busca
 

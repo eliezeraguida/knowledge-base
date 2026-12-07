@@ -1,3 +1,5 @@
+// Primeiro import: carrega o .env da raiz do projeto antes de qualquer módulo que use process.env
+import './config/env.js';
 import express from 'express';
 import buscaRoutes from './routes/buscaRoutes.js';
 import path from 'node:path';
@@ -25,14 +27,20 @@ app.use('/api/admin', adminRoutes);
 
 app.use('/api/artigos', artigoRoutes);
 
-app.use(express.static(path.join(__dirname, '../public')));
-
-// Rota inicial para verificar se a API está funcionando
-app.get('/', (req, res) => {
+// Rota inicial para verificar se a API está funcionando. Registrada ANTES do express.static:
+// do contrário, o public/index.html responderia "/" e este JSON nunca seria alcançado.
+// Navegadores (que pedem text/html) seguem para a página inicial, servida pelo express.static;
+// clientes de API (curl, Postman, Accept: */* ou application/json) recebem o JSON.
+app.get('/', (req, res, next) => {
+    if (req.accepts(['json', 'html']) === 'html') {
+        return next();
+    }
     res.json({
         mensagem: 'API Knowledge Base funcionando!'
     });
 });
+
+app.use(express.static(path.join(__dirname, '../public')));
 
 // Rotas de pesquisa
 app.use('/api/busca', buscaRoutes);
