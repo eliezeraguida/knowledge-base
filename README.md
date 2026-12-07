@@ -675,6 +675,9 @@ knowledge-base/
 │       ├── consolidado/
 │       └── relatorios/
 │
+├── examples/
+│   └── importacao.exemplo.json   (arquivo de exemplo da importação, dados fictícios)
+│
 ├── docs/
 │   ├── DECISOES.md
 │   ├── DER.md
@@ -883,6 +886,8 @@ npm run admin:senha
 ```
 
 Para importar, abra `http://localhost:3000/admin.html`, faça login, escolha o arquivo `.json`, clique em **Ver prévia** e, se estiver correta, em **Confirmar importação**. A confirmação grava no PostgreSQL e no Typesense.
+
+O arquivo [`examples/importacao.exemplo.json`](examples/importacao.exemplo.json) é um exemplo pequeno e válido, com dados fictícios: 1 autor, 1 categoria e 1 artigo, com 1 tag. **Confirmar esse exemplo grava esses dados fictícios no banco e no Typesense**; use a prévia para apenas conferir o formato. Reenviar o arquivo depois não duplica nada: o artigo é ignorado pelo slug.
 
 ### Teste da rota principal
 

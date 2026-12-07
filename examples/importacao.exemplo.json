@@ -1,0 +1,26 @@
+{
+  "autores": [
+    {
+      "nome": "Helena Prado Exemplo",
+      "email": "helena.prado@exemplo.knowledgebase.example",
+      "biografia": "Autora fictícia usada no exemplo de importação."
+    }
+  ],
+  "categorias": [
+    {
+      "nome": "Exemplos de Importação",
+      "descricao": "Categoria fictícia criada pelo arquivo de exemplo."
+    }
+  ],
+  "artigos": [
+    {
+      "titulo": "Exemplo de importação: transações no PostgreSQL",
+      "resumo": "Artigo fictício que demonstra o formato do arquivo de importação.",
+      "conteudo": "## Visão geral\n\nUma transação agrupa comandos que devem ser gravados juntos: ou todos são confirmados com COMMIT, ou nenhum fica gravado, com ROLLBACK.\n\n## Neste exemplo\n\nO artigo, a autora, a categoria e a tag são fictícios.",
+      "status": "publicado",
+      "autores": ["helena.prado@exemplo.knowledgebase.example"],
+      "categorias": ["Exemplos de Importação"],
+      "tags": ["exemplo-importacao"]
+    }
+  ]
+}
