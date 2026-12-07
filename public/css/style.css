@@ -196,6 +196,26 @@ body {
     font-size: 13px;
 }
 
+/* Link discreto para a área do administrador */
+.rodape-admin {
+    margin-top: 6px;
+}
+
+.rodape-admin a {
+    color: #d5e3f2;
+    opacity: 0.85;
+}
+
+.rodape-admin a:hover,
+.rodape-admin a:focus-visible {
+    opacity: 1;
+}
+
+.rodape-admin a:focus-visible {
+    outline: 2px solid #f2b705;
+    outline-offset: 2px;
+}
+
 /* ==============================
    RESPONSIVIDADE
 ================================ */
